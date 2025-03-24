@@ -157,7 +157,7 @@ def remove_cumul(var_cumul,cumul_step):
     var_tmp = mask_resetcumul * var_cumul + (1 - mask_resetcumul) * var_dif
 
     # To have [var] = unit per hour :
-    step_time = var_cumul[var_cumul.dims[0]][1] - var_cumul[var_cumul.dims[0]][0]
+    step_time = var_cumul.time[1] - var_cumul.time[0]
     step_time = float(step_time / np.timedelta64(1, 'h'))
     var_nocumul = var_tmp / step_time
     
