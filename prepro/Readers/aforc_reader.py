@@ -11,9 +11,9 @@ import sys
 # Variable names and conversion coefficients  
 # Unity wanted is written in croco_variables.json
 
-# TP: convert from accumlated m in x hour(s) into cm/day
+# TP: convert from m in x hour(s) into cm/day
 cff_tp = 1000./3600. * 8640 # m in x hour(s) (-> kg m-2 s-1 ->) cm/day
-# TP: convert from accumlated kg m-2 s-1 into cm/day
+# TP: convert from kg m-2 s-1 into cm/day
 cff_tp2 = 8640
 # TP: convert from accumlated kg m-2 in x hour(s) into cm/day
 cff_tp3 = 1/3600 * 8640
