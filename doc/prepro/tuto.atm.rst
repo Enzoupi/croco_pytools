@@ -38,9 +38,15 @@ Here we use the ``era_ecmwf`` style of formatting:
                      ['strd' ,'strd'          ,cff_heat     ,' '      ],\
                    ]
 
+* The 1st column is the name of the dictionary variables. The allowed variables and their names are defined in the croco_variables.json file.
 
-.. note:: 
-    If the different variables are in separate files, you need to add how the variables are named to the file names. 
+* The 2nd column is the name of the raw variables.
+
+* The 3rd column is the coefficient needed to convert the variable's unit to the desired unit (see croco_variables.json).
+
+* The 4th column is a flag for accumulated variables. Set it to 'cumul' if applicable and ' ' otherwise. 
+
+* If the different variables are in separate files (multi_files = True in make_aforc.py), you need to add how the variables are named to the file names in a 5th colomn: 
 
 ::
 
@@ -74,9 +80,25 @@ There are several parts in it:
   input_prefix = 'era_5-copernicus__*'
   multi_files = False 
 
-``data_origin`` input data dictionnary as defined in the Readers/aforc_reader.py.
+``data_origin`` is the input data dictionary as defined in the Readers/aforc_reader.py.
+
+``input_dir`` is the data path. When input_dir = /path/in/, here are the path possibilities:
+
+* your data can be entered directly, (final_pathin = '/path/in/')
+
+* there can be one folder per year with:
+
+  * all the year's data in this folder (final_pathin = '/path/in/YYYY/')
+
+  * data placed in monthly sub-folders (final_pathin = '/path/in/YYYY/MM/')
+
+* monthly folders (final_pathin = '/path/in/MM/')
 
 ``input_prefix`` for multifiles, if the name of the file begin with the variable name, write '*' before sufix.
+
+.. note::
+
+    Input data can be netcdf files or grib files.
 
 ``multi_files`` if one file per variable in input, set True.
 
@@ -87,7 +109,7 @@ There are several parts in it:
   output_dir = '/path/out/'
   output_file_format = "MONTHLY"
 
-``output_file_format`` How output files are split (MONTHLY,DAILY)
+``output_file_format`` How output files will be split (MONTHLY,DAILY). Output files will be netcdf files.
 
 
 * **Grid size**:
@@ -101,6 +123,7 @@ There are several parts in it:
   else:
       lon_min,lon_max,lat_min,lat_max = 4,27,-40,-24
 
+If the extent of atmospheric data allows, a margin of 4 indices is taken on each side. Otherwise, as much as possible.
 
 * **Dates limits**:
 
@@ -119,17 +142,55 @@ There are several parts in it:
 ::
 
   cumul_step = 1
-  READ_PATM = False
-  extrapolation_sst = True
 
-``cumul_step`` data accumulation time in hours.
+``cumul_step`` is the data accumulation time in hours. This variable is used with the 4th column of the dictionary in the Readers/aforc_reader.py script. If the variable is flagged 'cumul', the data will be decumulated. 
+
+.. warning::
+
+    For unit conversion (the 3rd column of the dictionary from aforc_reader.py), the user doesn't need to worry about the number of hours when converting units. Division by the number of hours is handled by the script.
+    For example, if the precipitation is cumulative and unit is kg.m-2 (cumul for a given x hours). The user must indicate the coefficient in aforc_reader.py to convert the unit of the data into cm/day. This coefficient helps the code to convert the data correctly and does not depend on the cumul duration: it's only about unitary units. In this case, the coefficient is cff_tp3 (cf aforc_reader.py), which divides by 3600 to go from kg.m-2 for x hours into kg.m-2 for xx seconds, and multiplies by 8640 to transform kg.m-2.s-1 into cm/day but the user doesn't have to take the x hours into account.
+
+::
+
+  READ_PATM = False
 
 ``READ_PATM`` to convert the atmospheric pressure, set True.
 
-``extrapolation_sst`` is for the case there is no STRD variable in raw data. It will be calculated with STR and SST. SST may or may not be extrapolated to the coast. If it is not, this may result in temperature spike at the coast at certain points. However, note that extrapolation increases pre-processing time. If STRD is in raw data, extrapolation_sst will no be considered. If your variable is not the sea surface temperature but the surface temperature, no need to set True.
+::
 
+  extrapolation_sst = True
+  if extrapolation_sst:
+      data_with_mask = 'sst'
+      sst_interp = 'nearest'
 
-To use ``make_aforc.py``, do:
+``extrapolation_sst`` is used when there is no STRD variable in raw data. STRD will be calculated with STR and SST. SST may or may not be extrapolated to the coast. If it is not, this may result in temperature spike at the coast at certain points. However, note that extrapolation increases pre-processing time. If STRD is in raw data, extrapolation_sst will no be considered. If your variable is not the sea surface temperature but the surface temperature, no need to set True.
+
+``data_with_mask`` is the name of the variable that contains the land mask (usually the 'sst' variable).
+
+``sst_interp`` is the interpolation method: it can be either nearest neighbors or the Clough-Tocher cubic method. It is strongly recommended to use the nearest neighbors method because data extrapolation should depend on the nearest area.
+
+::
+
+drowning = False
+  if drowning:
+      data_with_mask = 'sst'
+      drowning_interp = 'nearest'
+      drowning_plot = True
+      if drowning_plot:
+          drowning_plot_folder = output_dir
+
+``drowning`` enables data extrapolation from the ocean mask to the land mask for all variables.
+ 
+``data_with_mask`` is the name of the variable (from the dictionary in aforc_reader.py) that contains the land mask (usually the 'sst' variable).
+
+``drowning_interp`` is the interpolation method: it can be either nearest neighbors or the Clough-Tocher cubic method. It is strongly recommended to use the nearest neighbors method because data extrapolation should depend on the nearest area.
+
+``drowning_plot`` enables the creation of a figure to represent the data before and after extrapolation to visualize the differences. 
+
+``drowning_plot_folder`` is the output path for the figures.
+ 
+
+To use ``make_aforc.py``, activate your conda environment and do:
 ::
 
   python make_aforc.py
