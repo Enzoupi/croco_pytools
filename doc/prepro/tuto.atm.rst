@@ -171,7 +171,7 @@ If the extent of atmospheric data allows, a margin of 4 indices is taken on each
 
 ::
 
-drowning = False
+  drowning = False
   if drowning:
       data_with_mask = 'sst'
       drowning_interp = 'nearest'
