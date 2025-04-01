@@ -130,7 +130,7 @@ if __name__ == "__main__":
 # -----------------------------------
     if extrapolation_sst or drowning:
         pathin = find_type_path(input_dir,Ystart,Mstart)
-        if multi_files: input_file = find_input(pathin,input_prefix,Ystart,Mstart,multi_files,READ_PATM,variables.get_var(data_with_mask))
+        if multi_files: input_file = find_input(pathin,input_prefix,Ystart,Mstart,multi_files,READ_PATM,variables,data_with_mask)
         else: input_file = find_input(pathin,input_prefix,Ystart,Mstart,multi_files,READ_PATM)
         enginein = find_engine(input_file[0])
         land_mask = xr.open_dataset(input_file[0],engine=enginein)[variables.get_var(data_with_mask)].to_masked_array()
@@ -176,7 +176,7 @@ if __name__ == "__main__":
 # ----------------
                 if multi_files:
                     # Find file names :
-                    input_file = find_input(pathin,input_prefix,year_inprocess,month_inprocess,multi_files,READ_PATM,variables.get_var(var))
+                    input_file = find_input(pathin,input_prefix,year_inprocess,month_inprocess,multi_files,READ_PATM,variables,var)
                     if input_file==[]:
                         continue
                     else:
@@ -192,7 +192,7 @@ if __name__ == "__main__":
                         # Find the needeed variable :
                         var2 = [i for i in range(len(['str','q','uswrf'])) if ['str','q','uswrf'][i] == var]
                         var2 = ['sst', 't2m', 'dswrf'][var2[0]]
-                        input_file = find_input(pathin,input_prefix,year_inprocess,month_inprocess,multi_files,READ_PATM,variables.get_var(var2))
+                        input_file = find_input(pathin,input_prefix,year_inprocess,month_inprocess,multi_files,READ_PATM,variables,var2)
                         if input_file==[]:
                             print('/!\ ', var2, 'files cannot be read and are necessary for calculations relative to', var, '/!\ ')
                             sys.exit()

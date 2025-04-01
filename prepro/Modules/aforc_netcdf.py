@@ -43,7 +43,7 @@ def find_type_path(input_dir,year_inprocess,month_inprocess):
         
     return pathin
 
-def find_input(pathin,input_prefix,year_inprocess,month_inprocess,multi_files,READ_PATM,var=None):
+def find_input(pathin,input_prefix,year_inprocess,month_inprocess,multi_files,READ_PATM,variables,var=None):
 # To find file paths and names
 # ----------------------------
 # variables : class of variables with the name of the variable, his factor of conversion to attempt the needed unity and the nomenclature of the variable file if multifile
@@ -65,9 +65,9 @@ def find_input(pathin,input_prefix,year_inprocess,month_inprocess,multi_files,RE
             pass
         else:
             if input_prefix[0] == '*':
-                input_file=sorted(glob.glob(pathin + var + input_prefix[1:] + str(year_inprocess) + str(month_inprocess).zfill(2)+'*'))
+                input_file=sorted(glob.glob(pathin + variables.get_filename(var) + input_prefix[1:] + str(year_inprocess) + str(month_inprocess).zfill(2)+'*'))
             else:
-                input_file=sorted(glob.glob(pathin + input_prefix + var + '*' + str(year_inprocess) + str(month_inprocess).zfill(2)+'*'))
+                input_file=sorted(glob.glob(pathin + input_prefix + variables.get_filename(var) + '*' + str(year_inprocess) + str(month_inprocess).zfill(2)+'*'))
     else:
         input_file=sorted(glob.glob(pathin + input_prefix[:-1] + str(year_inprocess) + str(month_inprocess).zfill(2) + '*' ))
 
