@@ -58,8 +58,8 @@ else:
 
 # Dates limits
 Yorig = 1950                 # year defining the origin of time as: days since Yorig-01-01
-Ystart, Mstart = 2005,1   # Starting month
-Yend, Mend  = 2005,2  # Ending month
+Ystart, Mstart = 1980,1   # Starting month
+Yend, Mend  = 1980,2  # Ending month
 
 # -------------------------------------------------
 # OPTIONS :
@@ -131,7 +131,7 @@ if __name__ == "__main__":
     if extrapolation_sst or drowning:
         pathin = find_type_path(input_dir,Ystart,Mstart)
         if multi_files: input_file = find_input(pathin,input_prefix,Ystart,Mstart,multi_files,READ_PATM,variables,data_with_mask)
-        else: input_file = find_input(pathin,input_prefix,Ystart,Mstart,multi_files,READ_PATM)
+        else: input_file = find_input(pathin,input_prefix,Ystart,Mstart,multi_files,READ_PATM,variables)
         enginein = find_engine(input_file[0])
         land_mask = xr.open_dataset(input_file[0],engine=enginein)[variables.get_var(data_with_mask)].to_masked_array()
         land_mask = ma.getmask(land_mask[0,:,:])
@@ -204,7 +204,7 @@ if __name__ == "__main__":
 # -----------------------------------------
                 elif flag_frst==True: 
                     # Find file names :
-                    input_file = find_input(pathin,input_prefix,year_inprocess,month_inprocess,multi_files,READ_PATM)
+                    input_file = find_input(pathin,input_prefix,year_inprocess,month_inprocess,multi_files,READ_PATM,variables)
                     # Find if netcdf or grib files
                     enginein = find_engine(input_file[0])
                     # Open data
