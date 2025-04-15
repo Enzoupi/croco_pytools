@@ -35,7 +35,7 @@ import pyinterp.backends.xarray
 # -------------------------------------------------
 # INPUT :
 # -------------------------------------------------
-data_origin = 'era_dataref'
+data_origin = 'era_ecmwf'
 input_dir = '/path/in/'
 input_prefix = 'era_5-copernicus__*' # For multifiles, if the name of the file begin with the variable name, write '*' before sufix
 

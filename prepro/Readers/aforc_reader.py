@@ -43,11 +43,11 @@ def lookvar(data_origin):
                      ['lat'  ,'latitude025'   ,1.         ,' '     ],\
                      ['sst'  ,'sst'           ,1.         ,' '     ],\
                      ['tp'   ,'tp'            ,cff_tp     ,'cumul' ],\
-                     ['ssr'  ,'ssr'           ,cff_heat   ,' '     ],\
+                     ['ssr'  ,'ssr'           ,cff_heat   ,'cumul' ],\
                      ['t2m'  ,'t2m'           ,cff_temp   ,' '     ],\
                      ['u10m' ,'u10'           ,1.         ,' '     ],\
                      ['v10m' ,'v10'           ,1.         ,' '     ],\
-                     ['str'  ,'str'           ,cff_heat   ,' '     ],\
+                     ['str'  ,'str'           ,cff_heat   ,'cumul' ],\
                      ['r'    ,'r'             ,1./100.    ,' '     ],\
                      ['msl'  ,'msl'           ,1.         ,' '     ] \
                    ]
@@ -56,11 +56,11 @@ def lookvar(data_origin):
         var_info = [ ['lon'  ,'longitude'     ,1.         ,' '     ,' '       ],\
                      ['lat'  ,'latitude'      ,1.         ,' '     ,' '       ],\
                      ['tp'   ,'tp'            ,cff_tp     ,'cumul' ,'TP'      ],\
-                     ['ssr'  ,'ssr'           ,cff_heat   ,' '     ,'SSR'     ],\
+                     ['ssr'  ,'ssr'           ,cff_heat   ,'cumul' ,'SSR'     ],\
                      ['t2m'  ,'t2m'           ,cff_temp   ,' '     ,'T2M'     ],\
                      ['u10m' ,'u10'           ,1.         ,' '     ,'U10'     ],\
                      ['v10m' ,'v10'           ,1.         ,' '     ,'V10'     ],\
-                     ['strd' ,'strd'          ,cff_heat   ,' '     ,'STRD'    ],\
+                     ['strd' ,'strd'          ,cff_heat   ,'cumul' ,'STRD'    ],\
                      ['q'    ,'q'             ,1.         ,' '     ,'Q'       ],\
                      ['msl'  ,'msl'           ,1.         ,' '     ,'LSM'     ] \
                    ]
