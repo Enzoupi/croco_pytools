@@ -38,6 +38,7 @@ import pyinterp.backends.xarray
 data_origin = 'era_ecmwf'
 input_dir = '/path/in/'
 input_prefix = 'era_5-copernicus__*' # For multifiles, if the name of the file begin with the variable name, write '*' before sufix
+long_conv_reana = '360' # Longitude convention of the atmospheric data
 
 multi_files = False # If one file per variable in input : True
 
@@ -56,10 +57,15 @@ if ownArea == 0:
 else:
     lon_min,lon_max,lat_min,lat_max = 4,27,-40,-24
 
+# Longitude convention of the croco grid :
+long_conv_grd = '360'       # convention name of the area selection
+                            # 180 -> [-180, 180]
+                            # 360 -> [   0, 360]
+
 # Dates limits
 Yorig = 1950                 # year defining the origin of time as: days since Yorig-01-01
 Ystart, Mstart = 1980,1   # Starting month
-Yend, Mend  = 1980,2  # Ending month
+Yend, Mend  = 1980,1  # Ending month
 
 # -------------------------------------------------
 # OPTIONS :
@@ -118,6 +124,7 @@ with open('./Readers/croco_variables.json', 'r') as jf:
 if ownArea == 0:
     grid = xr.open_dataset(croco_grd)
     lon_min,lon_max,lat_min,lat_max = grid['lon_rho'].min(),grid['lon_rho'].max(),grid['lat_rho'].min(),grid['lat_rho'].max()
+    print("-- Region considered: [lat_min=%.02f - lat_max=%.02f ; lon_min=%.02f - lon_max=%.02f]" % (lat_min, lat_max, lon_min, lon_max))
 
 # *****************************************************************************
 #                                MAIN FUNCTION
@@ -190,8 +197,7 @@ if __name__ == "__main__":
                         # Remove index grib files if necessary
                         if enginein == 'cfgrib': remove_grb_indx(pathin)
                         # Find the needeed variable :
-                        var2 = [i for i in range(len(['str','q','uswrf'])) if ['str','q','uswrf'][i] == var]
-                        var2 = ['sst', 't2m', 'dswrf'][var2[0]]
+                        var2 = ['sst', 't2m', 'dswrf'][['str','q','uswrf'].index(var)]
                         input_file = find_input(pathin,input_prefix,year_inprocess,month_inprocess,multi_files,READ_PATM,variables,var2)
                         if input_file==[]:
                             print('/!\ ', var2, 'files cannot be read and are necessary for calculations relative to', var, '/!\ ')
@@ -234,11 +240,23 @@ if __name__ == "__main__":
                     drop_coords = [coords for coords in dataxr.coords if coords not in ['time', 'lon', 'lat', 'x', 'y']]
                     dataxr = dataxr.drop_vars(drop_coords, errors="ignore")
                     isel_dim = {dim: 0 for dim in drop_dims}
-                    indvar2 = [i for i in range(len(['str','q','uswrf'])) if ['str','q','uswrf'][i] == var]
                     dataxr = dataxr.isel(**isel_dim)
                     if drop_dims != []:
                         print("WARNING : the variable has dimension other than ['time', 'lon', 'lat', 'x', 'y'] \n ",\
                               "the index 0 has been taken :",drop_dims)
+
+# Make longitude convention consistent :
+#---------------------------------------
+                    print("-- (lon_min, lon_max) of dataxr: (%.02f, %.02f)" % \
+                           (dataxr.lon.min(), dataxr.lon.max()))
+
+                    print('-- coordinate names: %s' % str(dataxr.coords))
+                    if long_conv_reana != long_conv_grd:
+                        dataxr.coords["lon"] = (dataxr.coords["lon"] + 180) % 360 - 180
+                        dataxr = dataxr.sortby(dataxr.lon)
+
+                    print("-- UPDATED (lon_min, lon_max) of dataxr: (%.02f, %.02f)" % \
+                           (dataxr.lon.min(), dataxr.lon.max()))
 
 # ------------------------------------
 # SELECT AREA AND TIME :

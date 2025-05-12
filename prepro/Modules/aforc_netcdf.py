@@ -197,8 +197,8 @@ def time_origin(data,Yorig):
     dt_old = ( data['time'] - np.datetime64('1900-01-01T00:00:00.000000000')) 
     time_num = ((dt_old - dt_origins) / np.timedelta64(1, 's')) / (24 * 3600) # en jrs, precision sec
     data['time']=time_num
-    data['time'].encoding['units'] = 'days since ' + str(Yorig) + '-1-1'
-    data['time'].attrs['units'] = 'days since ' + str(Yorig) + '-1-1'
+    data['time'].encoding['units'] = 'days since ' + str(Yorig) + '-01-01 00:00:00'
+    data['time'].attrs['units'] = 'days since ' + str(Yorig) + '-01-01 00:00:00'
     return data
 
 def metadata(data):

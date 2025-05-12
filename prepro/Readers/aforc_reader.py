@@ -7,10 +7,14 @@ Created on Fri Feb  7 15:08:24 2025
 """
 import sys
 
-#
+###############################################################
+#                    CONVERSION COEFFICIENTS                  #
+###############################################################
 # Variable names and conversion coefficients  
 # Unity wanted is written in croco_variables.json
 
+# PRECIPITATION :
+#################
 # TP: convert from m in x hour(s) into cm/day
 cff_tp = 1000./3600. * 8640 # m in x hour(s) (-> kg m-2 s-1 ->) cm/day
 # TP: convert from kg m-2 s-1 into cm/day
@@ -18,26 +22,28 @@ cff_tp2 = 8640
 # TP: convert from accumlated kg m-2 in x hour(s) into cm/day
 cff_tp3 = 1/3600 * 8640
 
-
+# FLUX :
+########
 # Heat flux J m-2 in x hour(s) = W m-2
 cff_heat = 1/3600
 
+# TEMPERATURE :
+###############
 # Convert temperature in Celsius
 cff_temp = 273.15 # If cff_temp == 273.15 then it will be calculate data-cff_temp
 
+
+########
 # Names, conversion coefficients and new units
 # List of possible variables : see reader_list.txt
-
+#
 # T2M : Better to use temperature at 1000 hPa because humidity if given at 1000 hPa
 # Except : CFSR : Humidity given at 2m -> better to use T2M
-
+########
 
 def lookvar(data_origin):
-
-    
 #   ORDER         ['var dict', 'your_var', 'unit_conv', 'cumul or not', 'name multifile']
 #                       1          2           3            4              5
-
     if data_origin == 'era_dataref':
         var_info = [ ['lon'  ,'longitude025'  ,1.         ,' '     ],\
                      ['lat'  ,'latitude025'   ,1.         ,' '     ],\

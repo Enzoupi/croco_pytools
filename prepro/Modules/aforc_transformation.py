@@ -93,7 +93,7 @@ def strd_calculation(str_var,sst,variables,croco_variables):
     emiss = 0.985 ; sigma = 5.6697e-8
     strd = str_var + emiss*sigma*sst**4
     strd.name = 'strd'.upper()
-    strd.attrs = { 'units': croco_variables['strd'][1], 'long_name': croco_variables['strd'][0] }
+    strd.attrs = { 'units': croco_variables['strd'][1], 'long_name': croco_variables['strd'][0], 'convention': '+=dwn' }
     return strd
     
 def r_calculation(q,t2m,croco_variables):
