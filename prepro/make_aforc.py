@@ -39,6 +39,8 @@ data_origin = 'era_ecmwf'
 input_dir = '/path/in/'
 input_prefix = 'era_5-copernicus__*' # For multifiles, if the name of the file begin with the variable name, write '*' before sufix
 long_conv_reana = '360' # Longitude convention of the atmospheric data
+                            # 180 -> [-180, 180]
+                            # 360 -> [   0, 360]
 
 multi_files = False # If one file per variable in input : True
 
