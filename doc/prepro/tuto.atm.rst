@@ -78,6 +78,7 @@ There are several parts in it:
   data_origin = 'era_ecmwf'
   input_dir = '/path/in/'
   input_prefix = 'era_5-copernicus__*'
+  long_conv_reana = '360'
   multi_files = False 
 
 ``data_origin`` is the input data dictionary as defined in the Readers/aforc_reader.py.
@@ -99,6 +100,8 @@ There are several parts in it:
 .. note::
 
     Input data can be netcdf files or grib files.
+
+``long_conv_reana`` is the longitude convention of the atmospheric data : '360' if [0, 360]° ; '180' if [-180, 180]°.
 
 ``multi_files`` if one file per variable in input, set True.
 
@@ -123,7 +126,11 @@ There are several parts in it:
   else:
       lon_min,lon_max,lat_min,lat_max = 4,27,-40,-24
 
+  long_conv_grd = '360'
+
 If the extent of atmospheric data allows, a margin of 4 indices is taken on each side. Otherwise, as much as possible.
+
+``long_conv_grd`` is the longitude convention of the croco grid : '360' if [0, 360]° ; '180' if [-180, 180]°. The script will align the atmospheric data convention with that of the grid.
 
 * **Dates limits**:
 
@@ -194,3 +201,11 @@ To use ``make_aforc.py``, activate your conda environment and do:
 ::
 
   python make_aforc.py
+
+
+Using the files with CROCO
+^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+To use these formatted atmospheric files as input for the CROCO model, the CPP keys ONLINE, FORMATTED, and BULK_LW must be enabled.
+
+
