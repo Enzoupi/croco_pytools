@@ -69,29 +69,34 @@ There are several parts in it:
 
   ::
 
-  # Dates
-  Yorig = 2013 # year origin of time : days since Yorig-01-01
-  Ystart, Mstart = 2013,1   # Starting month
-  Yend,   Mend   = 2013,3   # Ending month
+    # Dates
+    Yorig = 2013 # year origin of time : days since Yorig-01-01
+    Ystart, Mstart = 2013,1   # Starting month
+    Yend,   Mend   = 2013,3   # Ending month
   
-  # Input data informations
-  input_dir = './' # where .txt file can be found
-  input_file = 'river_list.txt' # txt file name
+    # Input data informations
+    input_dir = './' # where .txt file can be found
+    input_file = 'river_list.txt' # txt file name
+    Crange = 3 # only used in 2D reanalysis, number of iterations to broaden the coast mask
   
-  # CROCO path and filename informations
-  croco_dir = '../../CROCO_FILES/'
-  croco_grd = 'croco_grd.nc'
+    # CROCO path and filename informations
+    croco_dir = '../../CROCO_FILES/'
+    croco_grd = 'croco_grd.nc'
   
-  # Rivers file informations
-  river_filename = 'croco_runoff.nc' # output will be put in croco_dir by default
-  river_file_format = "MONTHLY" # How outputs are split (MONTHLY,YEARLY,FULL)
-  rivers_cyl = 0. # if cycle is needed
-  rivers_output_frequency = 'DAILY' # output frequency for rivers (HOURLY,DAILY,MONTHLY depending on your data)
+    # Rivers file informations
+    river_filename = 'croco_runoff.nc' # output will be put in croco_dir by default
+    river_file_format = "MONTHLY" # How outputs are split (MONTHLY,YEARLY,FULL)
+    rivers_cyl = 0. # if cycle is needed
+    rivers_output_frequency = 'DAILY' # output frequency for rivers (HOURLY,DAILY,MONTHLY depending on your data)
   
 Origin year, along with starting and ending date are defined.
 
 Informations on the location and name of the text file containing rivers to 
 consider.
+
+.. note::
+
+    The ``Crange`` variable is only used in the case of two-dimensional data and allows the user to widen the land/sea interface zone to take into account more rivers (some of which are not connected to the sea, as they should be, due to the resolution of the data).
 
 Informations on where to find CROCO grid.
 

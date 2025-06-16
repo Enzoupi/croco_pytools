@@ -6,6 +6,8 @@ import xarray as xr
 import _pickle as pickle
 import scipy.signal as ss
 from scipy.interpolate import interp1d
+from scipy.ndimage import label, distance_transform_edt,generate_binary_structure
+import shapely.geometry as shpg
 import matplotlib.pyplot as py
 import sys,os
 import copy
@@ -90,35 +92,80 @@ def convtime(s):
             print('Could not find out date format from date %s' % s)
             sys.exit()
 
+def find_river_mouth(Rmouth,ocean_land_mask):
+    """
+    Identify the river mouths located farthest from the ocean-land interface.
 
-def nine_points_max_iter(Vin,Maskin):
-    '''
-    Iterative procedure to link all point of one river (in the coastal area)
-    '''
-    Vout=0*Vin
-    res=100
-    n=0
-    while res>0:
-        n=+1
-        a=np.stack( (Vin[:-2,2:  ],Vin[1:-1,2:  ],Vin[2:,2:  ],\
-                 Vin[:-2,1:-1],Vin[1:-1,1:-1],Vin[2:,1:-1],\
-                 Vin[:-2,:-2 ],Vin[1:-1,:-2 ],Vin[2:,:-2 ] ),axis=2)
-        Vin[1:-1,1:-1]=Maskin[1:-1,1:-1]*np.max(a,axis=2)
-        res=np.max(Vin-Vout)
-        Vout=Vin+0
-        if n>15:
-            print('nine_points_max_iter did not converge')
-            break
-     
+    This function analyzes a 2D array representing river flow (`Rmouth`) and 
+    computes the location of river mouths that are the farthest from the 
+    ocean-land boundary. The boundary is derived from the provided 
+    `ocean_land_mask`, where ocean is marked with `0` and land with `1`.
+
+    Parameters
+    ----------
+    Rmouth : numpy.ndarray
+        A 2D array indicating river flow, where non-zero values represent 
+        river mouths.
+    ocean_land_mask : numpy.ndarray
+        A 2D binary mask where `1` denotes land and `0` denotes ocean.
+
+    Returns
+    -------
+    i_mou : numpy.ndarray
+        A 1D array of x-coordinates (column indices) for the identified river 
+        mouth locations.
+    j_mou : numpy.ndarray
+        A 1D array of y-coordinates (row indices) for the identified river 
+        mouth locations.
+
+    Notes
+    -----
+    - The function uses connected components labeling to group river mouth 
+      regions (`Rmouth` > 0).
+    - For each connected region, the point farthest from the ocean-land 
+      interface is selected.
+    - The computation of distances to the interface relies on the Euclidean 
+      distance transform.
+    """
     
-#  print('nine_points_max_iter did converge after ',n,' iterations')
-    Vout=Vout[np.where(Vout!=0)]
+    # Validate inputs
+    if Rmouth.shape != ocean_land_mask.shape:
+        raise ValueError("Rmouth and ocean_land_mask must have the same shape.")
+    
+    # Init list containing river mouth index
+    i_mou = []
+    j_mou = []
+    
+    # structure to allow diagonal point to be in the river
+    s = generate_binary_structure(2,2)
+    # Label connected components in Rmouth
+    labeled_array, num_features = label(Rmouth,structure=s)
 
-    return(Vout)
+    # Get grid indices
+    Ny, Nx = Rmouth.shape
+    i_indices, j_indices = np.meshgrid(np.arange(Nx), np.arange(Ny))
+    
+    # Compute distance to interface
+    distance_from_interface = distance_transform_edt(ocean_land_mask)
+    
+    # Loop through each labeled region (river mouth)
+    for label_id in range(1, num_features + 1):
+        # Get the indices of the current river mouth
+        region_mask = labeled_array == label_id
+        i_vals = i_indices[region_mask]
+        j_vals = j_indices[region_mask]
+        
+        # Get distances to the ocean-land interface
+        distances = distance_from_interface[region_mask]
+        
+        # Find the point with the maximum distance
+        max_distance_idx = np.argmax(distances)
+        j_mou += [j_vals[max_distance_idx]]
+        i_mou += [i_vals[max_distance_idx]]
 
+    return np.array(i_mou),np.array(j_mou)
 
-
-def read_river_netcdf(files,tstart,tend,time_units,Qmin=None,lon_pos=None,lat_pos=None):
+def read_river_netcdf(files,tstart,tend,time_units,Qmin=None,lon_pos=None,lat_pos=None,geolim=None,Crange=None):
     '''
     Read rivers in a netcdf files depending on what is given in Qmin,lon_pos,lat_pos.
     
@@ -238,15 +285,35 @@ def read_river_netcdf(files,tstart,tend,time_units,Qmin=None,lon_pos=None,lat_po
         return plt.num2date(time[interm]),Q,np.array([lon_pos]),np.array([lat_pos])
 
     elif Qmin is not None: # Reading netcdf with 2D data
-        lon=np.squeeze(np.unique(eval(''.join(('data.',lon_var,'.values')))))
-        lat=np.squeeze(np.unique(eval(''.join(('data.',lat_var,'.values')))))
+        if geolim is not None:
+            for coord in data[lon_var].coords:
+                coord_lon = coord
+            lon = np.squeeze(np.unique(data[lon_var].sel(
+				{coord_lon:slice(geolim[0],geolim[1])})))
+            for coord in data[lat_var].coords:
+                coord_lat = coord
+            if flip_lat==1:
+                slice_lat = slice(geolim[3],geolim[2])
+            else:
+                slice_lat=slice(geolim[2],geolim[3])
+            lat = np.squeeze(np.unique(data[lat_var].sel(
+                             {coord_lat:slice_lat})))
+        else:
+            lon=np.squeeze(np.unique(data[lon_var]))
+            lat=np.squeeze(np.unique(data[lat_var]))
         (Lon,Lat)=np.meshgrid(lon,lat)
 
         def_Fillval=False
         if "_FillValue" not in eval(''.join(('data.',dbt_var))).encoding:
             def_Fillval=True
 
-        Q=eval(''.join(('data.',dbt_var,'[interm[0],:].values')))
+        if geolim is not None:
+            Q = data[dbt_var].sel({
+			coord_lon:slice(geolim[0],geolim[1]),
+			coord_lat:slice_lat})[interm[0]].values
+        else:
+            Q = data[dbt_var][interm[0],:].values
+
         if flip_lat==1:
             Q=Q[:,::-1,:]
         if flip_lon==1:
@@ -270,41 +337,23 @@ def read_river_netcdf(files,tstart,tend,time_units,Qmin=None,lon_pos=None,lat_po
         (mx,my)=np.gradient(mask)
         coast=mask*np.sqrt(mx*mx+my*my)
         coast[np.where(coast!=0.)]=1.
-        for i in range(1):
+        for i in range(Crange):
             # Broaden the coast mask to be sure to have all the rivers...
             coast[1:-1,1:-1]=ss.convolve(coast[1:-1,1:-1],np.ones((3,3)), mode='same')
             coast[np.where(coast>=1)]=1
             coast=coast*mask
-  
-        # Get the river mouths position
+
+        # Restrain river mouths position to coast
         Rmouth=Qmean*coast
         # Select the rivers with a mean discharge above a given treshold (Qmin)
         # each pixel with a value > Qmin is considered a specific river
         Rmouth[np.where(Rmouth<Qmin)]=0
+        # Get rid of nan
         Rmouth[np.where(np.isnan(Rmouth))]=0
-        Rmouth[np.where(Rmouth>=Qmin)]=1
-        Rmouth[0,:]=0
-        Rmouth[-1,:]=0
-        Rmouth[:,0]=0
-        Rmouth[:,-1]=0
-        [Ny,Nx]=np.shape(Rmouth)
-        # For each group of connected points selected as river mouths keep only one point using an iterative procedure 
-        i=np.arange(Nx)
-        j=np.arange(Ny)
 
-        [I,J]=np.meshgrid(i,j)
+        # Find index for each river mouth
+        i_mou,j_mou = find_river_mouth(Rmouth,mask)
 
-        Imouth=I*Rmouth
-        Jmouth=J*Rmouth
-
-        i_mou=nine_points_max_iter(Imouth,Rmouth)
-        j_mou=nine_points_max_iter(Jmouth,Rmouth)
-        
-        ij_mou=i_mou + 1e5*j_mou
-        ij_mou=np.unique(ij_mou)
-
-        j_mou=np.int32(np.floor(ij_mou*1e-5))
-        i_mou=np.int32(ij_mou - 1e5*j_mou)
         # For each river mouth, get the connected location where the discharge is the largest
         Nrivers=np.size(i_mou)
         if Nrivers ==0:
@@ -336,7 +385,7 @@ def read_river_netcdf(files,tstart,tend,time_units,Qmin=None,lon_pos=None,lat_po
 
 
 
-def read_river(list_river_files,lon_inp,lat_inp,rstr,rend,time_units):
+def read_river(list_river_files,lon_inp,lat_inp,rstr,rend,time_units,geolim=None,Crange=None):
     ''' 
     Read river flows files. It handle netcdf,.txt or .dat files
     
@@ -348,6 +397,7 @@ def read_river(list_river_files,lon_inp,lat_inp,rstr,rend,time_units):
       rstr                 Starting date
       rend                 Ending date
       time_units           Reference time expressed as 'days since YYYY-MM-DD HH:mm:ss'
+      geolim               Bound of the area
 
     Outputs:
       river                Dictionnary with all river intels. Each river dictionnary has
@@ -362,14 +412,14 @@ def read_river(list_river_files,lon_inp,lat_inp,rstr,rend,time_units):
         if '.nc' in fic:
             if np.isnan(lon_inp[ific])  and np.isnan(lat_inp[ific]):
             # Case of a netcdf with multiple station
-                Nriv,time,flw,lon,lat = read_river_netcdf(fic,rstr,rend,time_units)
+                Nriv,time,flw,lon,lat = read_river_netcdf(fic,rstr,rend,time_units,geolim=geolim)
             elif np.isnan(lon_inp[ific]):
             # case of a 2D map 
                 print('Script will look for rivers with flow >',lat_inp[ific],'m3/s')
-                Nriv,time,flw,lon,lat = read_river_netcdf(fic,rstr,rend,time_units,Qmin=lat_inp[ific])
+                Nriv,time,flw,lon,lat = read_river_netcdf(fic,rstr,rend,time_units,Qmin=lat_inp[ific],geolim=geolim,Crange=Crange)
             else:
             # Case of a netcdf for 1 river with lon/lat specified
-                time,flw,lon,lat = read_river_netcdf(fic,rstr,rend,time_units,lon_pos=lon_inp[ific],lat_pos=lat_inp[ific])
+                time,flw,lon,lat = read_river_netcdf(fic,rstr,rend,time_units,lon_pos=lon_inp[ific],lat_pos=lat_inp[ific],geolim=geolim)
 
             for k in range(Nriv): 
                 river['river_'+str(riv_cnt)]=dict()
@@ -555,7 +605,13 @@ def get_river_index(river, croco_class):
     '''    
     # Keep rivers in domain and exclude others
     river_out=dict()
+    lonr = croco_class.lon
+    latr = croco_class.lat
+    ctr_croco= np.array(( np.hstack([lonr[:,0],lonr[-1,:],lonr[::-1,-1],lonr[0,::-1]]),
+                          np.hstack([latr[:,0],latr[-1,:],latr[::-1,-1],latr[0,::-1]]))).T
+    dom_croco = shpg.Polygon(ctr_croco)
     geolim=[croco_class.lonmin(),croco_class.lonmax(),croco_class.latmin(),croco_class.latmax()]
+
     for ll in river.keys():
         # Eventually need to adapt lon/lat format (-180,180)/(0,360)      
         if (river[ll]['longitude']>=(geolim[0]-360)) & (river[ll]['longitude']<=(geolim[1]-360)):
@@ -565,13 +621,13 @@ def get_river_index(river, croco_class):
 
         lor = river[ll]['longitude']
         lar = river[ll]['latitude']
-        if (lor >= geolim[0] ) & (lor <= geolim[1]) &\
-           (lar >= geolim[-2]) & (lar <= geolim[-1]):
+        pt_riv = shpg.Point(lor,lar)
+        if pt_riv.within(dom_croco):
             river_out[ll]=river[ll]
 
             dist = lonlat_to_m(croco_class.lon,croco_class.lat,lor,lar)
             [jpos,ipos]=np.where(dist == np.min(dist))
-            jpos,ipos=int(jpos),int(ipos) 
+            jpos,ipos=int(jpos),int(ipos)
                                          # Init Kernel of shape
             kernel=np.arange(9)%2        #  0 1 0
             kernel=kernel.reshape((3,3)) #  1 0 1
@@ -638,7 +694,10 @@ def get_river_index(river, croco_class):
             elif (land == np.array([1,0,1,1])).all(): # Bay oriented westward
                 river_out[ll]['dsrc']=0
                 river_out[ll]['qbardir']=1
-                
+            else:
+                print(f'WARNING: {ll} seems located in water change position with GUI !!!')
+                river_out[ll]['dsrc']=0
+                river_out[ll]['qbardir']=1
 
 
      
@@ -761,6 +820,11 @@ def write_croco_in(river, croco_dir,riverfile,filw='for_croco_in.txt'):
     fw.write('                           %s\n'%(croco_dir+riverfile))
     fw.write('                   '+str(len(river))+'\n')
     for il,ll in enumerate(river.keys()):
+        if river[ll]['dsrc'] == 0:
+            river[ll]['jj']-=1
+        elif river[ll]['dsrc'] == 1:
+            river[ll]['ii']-=1
+
         fw.write('                       %5i %5i   %1i      %2.1d    T T  14.0  5.0\n' % (river[ll]['ii'],river[ll]['jj'],river[ll]['dsrc'],river[ll]['qbardir']))
     fw.write(' \n')
     fw.write('Line to enter in the croco.in file in the psource section :\n')
