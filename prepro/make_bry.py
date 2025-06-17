@@ -57,9 +57,9 @@ import ibc_class as Inp
 #--- USER CHANGES ---------------------------------------------------------
 
 # Dates
-Yorig = 2013                    # year defining the origin of time as: days since Yorig-01-01
 Ystart, Mstart = '2013', '01'   # Starting month
 Yend, Mend  = '2013','03'       # Ending month 
+Yorig, Morig, Dorig = '2000', '01', '01' # origin of time as: days since Yorig-Morig-Dorig
 
 # Input data information and formating
 inputdata = 'mercator_croco'    # Input data dictionnary as defined in the Readers/ibc_reader.py
@@ -93,16 +93,18 @@ obc_dict = dict(south=1, west=1, east=1, north=1) # open boundaries (1=open , [S
 output_file_format = "MONTHLY" # How outputs are spit (MONTHLY,YEARLY,FULL)
 cycle_bry = 0.
 
+# Conserv OGCM transport option
+conserv=1  # Correct the horizontal transport i.e. remove the integrated tranport and add the OGCM transport          
+
 #--- END USER CHANGES -----------------------------------------------------
 
 
 if __name__ == '__main__':
 
     # Put origin date to the right format
-    day_zero   = str(Yorig)+'0101'    
-    day_zero_num = plt.datetime.datetime(int(day_zero[:4]),
-                                         int(day_zero[4:6]),
-                                         int(day_zero[6:8]))
+    day_zero_num = plt.datetime.datetime(int(Yorig),
+                                         int(Morig),
+                                         int(Dorig))
     day_zero_num = plt.date2num(day_zero_num)
 
     # Put start and end date to the right format
@@ -270,7 +272,7 @@ if __name__ == '__main__':
         nc.variables['bry_time'].cycle=cycle_bry
         nc.variables['bry_time'][:]=bry_time
         if cycle_bry==0:
-            nc.variables['bry_time'].units='days since %s-01-01 00:00:00' %(Yorig)
+            nc.variables['bry_time'].units='days since %s-%s-%s 00:00:00' %(Yorig,Morig,Dorig)
         # --- Loop on boundaries ------------------------------------------
   
         if len(tracers) == 0:
@@ -298,10 +300,11 @@ if __name__ == '__main__':
 
                         cosa=np.cos(eval(''.join(('crocogrd.angle_',boundary))) )
                         sina=np.sin(eval(''.join(('crocogrd.angle_',boundary))) )
+                        
+                        [ubar_ogcm,vbar_ogcm,ubar,vbar] = interp_tools.compute_uvbar_ogcm(inpdat,cosa,sina,crocogrd,dtmin,dtmax,prev,nxt,bdy=boundary[0].upper())
 
-                        [u,v,ubar,vbar]=interp_tools.interp_uv(inpdat,Nzgoodmin,z_rho,cosa,sina,crocogrd,dtmin,dtmax,prev,nxt,bdy=boundary[0].upper())
-
-                        conserv=1  # Correct the horizontal transport i.e. remove the intergrated tranport and add the OGCM transport          
+                        [u,v]=interp_tools.interp_uv(inpdat,Nzgoodmin,z_rho,cosa,sina,crocogrd,dtmin,dtmax,prev,nxt,bdy=boundary[0].upper())
+                        
                         if conserv == 1:
                             ubar_croco=sig_tools.vintegr4D(u,grd_tools.rho2u(z_w),grd_tools.rho2u(z_rho),np.nan,np.nan)[0]/grd_tools.rho2u(eval(''.join(('crocogrd.h_'+boundary))))
                             vbar_croco=sig_tools.vintegr4D(v,grd_tools.rho2v(z_w),grd_tools.rho2v(z_rho),np.nan,np.nan)[0]/grd_tools.rho2v(eval(''.join(('crocogrd.h_'+boundary))))
