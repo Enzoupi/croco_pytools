@@ -4,18 +4,24 @@ channels:
 dependencies:
   - python=3.11  
   - ipython
+  - ipykernel
+  - ipympl 
   - pyqt
   - cartopy
   - cftime
   - configparser
-  - dateutil
+  - gcc
+  - gfortran
+  - python-dateutil
   - geopandas
   - ipywidgets
   - jupyter
+  - jupyterlab
   - matplotlib
   - netcdf4
+  - netcdf-fortran
   - numpy
-  - osgeo
+  - gdal
   - pandas
   - progressbar2
   - pyinterp
@@ -29,5 +35,3 @@ dependencies:
   - xarray
   - dask             # if used with xarray
   - pip
-  - pip:
-      - pylab
