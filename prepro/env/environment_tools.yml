@@ -6,7 +6,6 @@ dependencies:
   - ipython
   - ipykernel
   - ipympl 
-  - pyqt
   - cartopy
   - cftime
   - configparser
@@ -29,9 +28,6 @@ dependencies:
   - regionmask
   - scipy
   - shapely
-  - traits
-  - traitsui
-  - wxpython
   - xarray
   - dask             # if used with xarray
   - pip

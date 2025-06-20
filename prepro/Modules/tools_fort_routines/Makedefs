@@ -1,9 +1,7 @@
 # compiler
      FC = f2py
     CXX = cpp
-    F77 = gfortran
     F90 = gfortran
-    F95 = gfortran
      CC = gcc
 
 #

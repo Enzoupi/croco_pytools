@@ -1,3 +1,8 @@
+__author__ = "Thibault Delahaye"
+__email__ = "thibault.delahaye@ird.fr"
+__date__ = "2024-10"
+__license__ = "GPL3"
+
 # --- Dependencies ---------------------------------------------------------
 import os
 import sys
@@ -533,7 +538,7 @@ def merge_smooth(
     target_epsg="EPSG:4326",
     coarsen_factor=None,
     downscale_bounds=None,
-    params=None
+    params=None,
 ):
     """
     Process high and low resolution grids by interpolating missing values and creating a blended output.
@@ -1443,13 +1448,13 @@ def merge_smooth(
             topo_type["lon"]: new_lon_unique,
         },  # Add coordinates dynamically
         dims=[topo_type["lat"], topo_type["lon"]],  # Specify dimensions dynamically
-    ).chunk({"lat": 100, "lon": 100})  # Chunking
+    ).chunk(
+        {"lat": 100, "lon": 100}
+    )  # Chunking
 
     # Create a Dataset to organize the variables
     ds_to_save = xr.Dataset(
-        {
-            topo_type["topo"]: ds_interpolated  # Add the interpolated variable
-        }
+        {topo_type["topo"]: ds_interpolated}  # Add the interpolated variable
     )
 
     # CRS attribute for DataArray

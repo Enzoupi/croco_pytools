@@ -434,11 +434,7 @@ def setup_widgets(parent_grid=False):
         for section, params in saved_config.items():
             config[section] = {key: str(value) for key, value in params.items()}
 
-        config_file_path = (
-            "config_grid_offline_notebook.ini"
-            if parent_grid
-            else "config_grid_notebook.ini"
-        )
+        config_file_path = "zoom_offline.ini" if parent_grid else "grid.ini"
         with open(config_file_path, "w") as configfile:
             config.write(configfile)
 
@@ -966,12 +962,12 @@ def setup_widgets_agrif():
             "dirs": settings["dirs"],
         }
 
-        with open("config_grid_agrif_notebook.ini", "w") as configfile:
+        with open("zoom_agrif.ini", "w") as configfile:
             config.write(configfile)
 
         with output:
             clear_output()
-            print("Configuration saved to 'config_grid_agrif_notebook.ini'")
+            print("Configuration saved to 'zoom_agrif.ini'")
             print(saved_config)
 
     def load_config(button):
