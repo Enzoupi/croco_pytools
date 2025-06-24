@@ -285,18 +285,131 @@ def setup_widgets(parent_grid=False):
 
     saved_config = {}
 
+    # # Define the widgets
+    # tra_lon = widgets.FloatText(description="Longitude:", value=15)
+    # tra_lat = widgets.FloatText(description="Latitude:", value=-32)
+    # size_x = widgets.IntText(description="Size X (km):", value=1556)
+    # size_y = widgets.IntText(description="Size Y (km):", value=1334)
+    # nx = widgets.IntText(description="NX:", value=39)
+    # ny = widgets.IntText(description="NY:", value=40)
+    # rot = widgets.FloatText(description="Rotation:", value=0)
+    # hmin = widgets.FloatText(description="Min Depth (m):", value=50)
+    # hmax = widgets.FloatText(description="Max Depth (m):", value=6000)
+    # interp_rad = widgets.IntText(description="Interp Radius:", value=2)
+    # rfact = widgets.FloatText(description="R-Fact:", value=0.2)
+    # smooth_meth = widgets.Dropdown(
+    #     description="Smooth Method:",
+    #     options=[
+    #         "smooth",
+    #         "lsmooth",
+    #         "lsmooth_legacy",
+    #         "lsmooth2",
+    #         "lsmooth1",
+    #         "cond_rx0_topo",
+    #     ],
+    #     value="lsmooth",
+    # )
+    # topofile = widgets.Text(
+    #     description="Topo File:", value="../../DATASETS_CROCOTOOLS/Topo/etopo2.nc"
+    # )
+    # shp_file = widgets.Text(
+    #     description="Shapefile:",
+    #     value="../../DATASETS_CROCOTOOLS/gshhs/GSHHS_shp/i/GSHHS_i_L1.shp",
+    # )
+    # output_file = widgets.Text(
+    #     description="Output File:", value="../../CROCO_FILES/croco_grd.nc"
+    # )
+    # sgl_connect = widgets.Checkbox(description="Single Connect?", value=False)
+    # sgl_index1 = widgets.IntText(description="SGI Index 1:", value=20)
+    # sgl_index2 = widgets.IntText(description="SGI Index 2:", value=20)
+
+    # # Save & Load Buttons
+    # save_button = widgets.Button(description="Save Settings")
+    # load_button = widgets.Button(description="Load data from ini file")
+    # output = widgets.Output()
+
+    # # Optional widgets if parent_grid is True
+    # open_boundary_box = None
+    # if parent_grid:
+    #     parent_grid_field = widgets.Text(
+    #         description="Parent Grid:", value="../../CROCO_FILES/croco_grd.nc"
+    #     )
+    #     output_file = widgets.Text(
+    #         description="Output File:", value="../../CROCO_FILES/croco_chd_grd.nc"
+    #     )
+    #     settings = {
+    #         "NORTH": True,
+    #         "SOUTH": True,
+    #         "WEST": True,
+    #         "EAST": True,
+    #         "MERGING_AREA": 5,
+    #     }
+    #     north_checkbox = widgets.Checkbox(
+    #         value=settings["NORTH"], description="North Border ⬆️"
+    #     )
+    #     south_checkbox = widgets.Checkbox(
+    #         value=settings["SOUTH"], description="South Border ⬇️"
+    #     )
+    #     west_checkbox = widgets.Checkbox(
+    #         value=settings["WEST"], description="West Border ⬅️"
+    #     )
+    #     east_checkbox = widgets.Checkbox(
+    #         value=settings["EAST"], description="East Border ➡️"
+    #     )
+    #     merging_area_text = widgets.IntText(
+    #         value=settings["MERGING_AREA"], layout=widgets.Layout(width="100px")
+    #     )
+    #     merging_area_label = widgets.Label(
+    #         "Merging Area:",
+    #         layout=widgets.Layout(width="150px", justify_content="flex-end"),
+    #     )
+    #     merging_area_box = HBox([merging_area_label, merging_area_text])
+    #     open_boundary_box = VBox(
+    #         [
+    #             north_checkbox,
+    #             south_checkbox,
+    #             west_checkbox,
+    #             east_checkbox,
+    #             merging_area_box,
+    #         ]
+    #     )
+    #     open_boundary_box.layout.border = ""
+    #     open_boundary_box.layout.padding = ""
+    #     open_boundary_box.layout.border_radius = ""
+    #     open_boundary_box.layout.margin = "0px"
+
+    # Définir une largeur standard pour tous les labels
+    label_width = "140px"
+    input_width = "400px"
+
+    # Helper pour FloatText / IntText avec labels larges
+    def wide_label_widget(widget):
+        widget.layout = widgets.Layout(width=input_width)
+        widget.style = {"description_width": label_width}
+        return widget
+
+    # Text widgets with long paths
+    def long_path_widget(widget):
+        widget.layout = widgets.Layout(width="600px")
+        widget.style = {"description_width": label_width}
+        return widget
+
     # Define the widgets
-    tra_lon = widgets.FloatText(description="Longitude:", value=15)
-    tra_lat = widgets.FloatText(description="Latitude:", value=-32)
-    size_x = widgets.IntText(description="Size X (km):", value=1556)
-    size_y = widgets.IntText(description="Size Y (km):", value=1334)
-    nx = widgets.IntText(description="NX:", value=39)
-    ny = widgets.IntText(description="NY:", value=40)
-    rot = widgets.FloatText(description="Rotation:", value=0)
-    hmin = widgets.FloatText(description="Min Depth (m):", value=50)
-    hmax = widgets.FloatText(description="Max Depth (m):", value=6000)
-    interp_rad = widgets.IntText(description="Interp Radius:", value=2)
-    rfact = widgets.FloatText(description="R-Fact:", value=0.2)
+    tra_lon = wide_label_widget(widgets.FloatText(description="Longitude:", value=15))
+    tra_lat = wide_label_widget(widgets.FloatText(description="Latitude:", value=-32))
+    size_x = wide_label_widget(widgets.IntText(description="Size X (km):", value=1556))
+    size_y = wide_label_widget(widgets.IntText(description="Size Y (km):", value=1334))
+    nx = wide_label_widget(widgets.IntText(description="NX:", value=39))
+    ny = wide_label_widget(widgets.IntText(description="NY:", value=40))
+    rot = wide_label_widget(widgets.FloatText(description="Rotation:", value=0))
+    hmin = wide_label_widget(widgets.FloatText(description="Min Depth (m):", value=50))
+    hmax = wide_label_widget(
+        widgets.FloatText(description="Max Depth (m):", value=6000)
+    )
+    interp_rad = wide_label_widget(
+        widgets.IntText(description="Interp Radius:", value=2)
+    )
+    rfact = wide_label_widget(widgets.FloatText(description="R-Fact:", value=0.2))
     smooth_meth = widgets.Dropdown(
         description="Smooth Method:",
         options=[
@@ -309,33 +422,50 @@ def setup_widgets(parent_grid=False):
         ],
         value="lsmooth",
     )
-    topofile = widgets.Text(
-        description="Topo File:", value="../../DATASETS_CROCOTOOLS/Topo/etopo2.nc"
-    )
-    shp_file = widgets.Text(
-        description="Shapefile:",
-        value="../../DATASETS_CROCOTOOLS/gshhs/GSHHS_shp/i/GSHHS_i_L1.shp",
-    )
-    output_file = widgets.Text(
-        description="Output File:", value="../../CROCO_FILES/croco_grd.nc"
-    )
-    sgl_connect = widgets.Checkbox(description="Single Connect?", value=False)
-    sgl_index1 = widgets.IntText(description="SGI Index 1:", value=20)
-    sgl_index2 = widgets.IntText(description="SGI Index 2:", value=20)
+    smooth_meth.layout = widgets.Layout(width=input_width)
+    smooth_meth.style = {"description_width": label_width}
 
-    # Save & Load Buttons
+    topofile = long_path_widget(
+        widgets.Text(
+            description="Topo File:", value="../../DATASETS_CROCOTOOLS/Topo/etopo2.nc"
+        )
+    )
+    shp_file = long_path_widget(
+        widgets.Text(
+            description="Shapefile:",
+            value="../../DATASETS_CROCOTOOLS/gshhs/GSHHS_shp/i/GSHHS_i_L1.shp",
+        )
+    )
+    output_file = long_path_widget(
+        widgets.Text(description="Output File:", value="../../CROCO_FILES/croco_grd.nc")
+    )
+
+    sgl_connect = widgets.Checkbox(description="Single Connect?", value=False)
+    sgl_index1 = wide_label_widget(
+        widgets.IntText(description="SGI Index 1:", value=20)
+    )
+    sgl_index2 = wide_label_widget(
+        widgets.IntText(description="SGI Index 2:", value=20)
+    )
+
+    # Boutons
     save_button = widgets.Button(description="Save Settings")
     load_button = widgets.Button(description="Load data from ini file")
     output = widgets.Output()
 
-    # Optional widgets if parent_grid is True
-    open_boundary_box = None
+    # Si parent_grid est actif
+    parent_grid = True  # Pour tester
+
     if parent_grid:
-        parent_grid_field = widgets.Text(
-            description="Parent Grid:", value="../../CROCO_FILES/croco_grd.nc"
+        parent_grid_field = long_path_widget(
+            widgets.Text(
+                description="Parent Grid:", value="../../CROCO_FILES/croco_grd.nc"
+            )
         )
-        output_file = widgets.Text(
-            description="Output File:", value="../../CROCO_FILES/croco_chd_grd.nc"
+        output_file = long_path_widget(
+            widgets.Text(
+                description="Output File:", value="../../CROCO_FILES/croco_chd_grd.nc"
+            )
         )
         settings = {
             "NORTH": True,
@@ -356,6 +486,7 @@ def setup_widgets(parent_grid=False):
         east_checkbox = widgets.Checkbox(
             value=settings["EAST"], description="East Border ➡️"
         )
+
         merging_area_text = widgets.IntText(
             value=settings["MERGING_AREA"], layout=widgets.Layout(width="100px")
         )
@@ -364,6 +495,7 @@ def setup_widgets(parent_grid=False):
             layout=widgets.Layout(width="150px", justify_content="flex-end"),
         )
         merging_area_box = HBox([merging_area_label, merging_area_text])
+
         open_boundary_box = VBox(
             [
                 north_checkbox,
@@ -373,10 +505,6 @@ def setup_widgets(parent_grid=False):
                 merging_area_box,
             ]
         )
-        open_boundary_box.layout.border = ""
-        open_boundary_box.layout.padding = ""
-        open_boundary_box.layout.border_radius = ""
-        open_boundary_box.layout.margin = "0px"
 
     # Save function
     def save_values(b):
@@ -434,7 +562,7 @@ def setup_widgets(parent_grid=False):
         for section, params in saved_config.items():
             config[section] = {key: str(value) for key, value in params.items()}
 
-        config_file_path = "zoom_offline.ini" if parent_grid else "grid.ini"
+        config_file_path = "zoom_offline.nml" if parent_grid else "grid.nml"
         with open(config_file_path, "w") as configfile:
             config.write(configfile)
 
@@ -451,7 +579,7 @@ def setup_widgets(parent_grid=False):
         import os
 
         Tk().withdraw()
-        ini_path = filedialog.askopenfilename(filetypes=[("INI files", "*.ini")])
+        ini_path = filedialog.askopenfilename(filetypes=[("INI files", "*.nml")])
         if not ini_path or not os.path.exists(ini_path):
             return
         config = configparser.ConfigParser()
@@ -668,16 +796,16 @@ def setup_widgets(parent_grid=False):
     #                 "dirs": ",".join(directions),  # Convert list to comma-separated string
     #             }
 
-    #         # Save configuration to .ini file
+    #         # Save configuration to .nml file
     #         config = configparser.ConfigParser()
 
     #         for section, params in saved_config.items():
     #             config[section] = {key: str(value) for key, value in params.items()}
 
     #         config_file_path = (
-    #             "config_grid_offline_notebook.ini"
+    #             "config_grid_offline_notebook.nml"
     #             if parent_grid
-    #             else "config_grid_notebook.ini"
+    #             else "config_grid_notebook.nml"
     #         )
 
     #         with open(config_file_path, "w") as configfile:
@@ -820,17 +948,114 @@ def setup_widgets_agrif():
     parent_grid = True
     saved_config = {}
 
-    # Define widgets
-    coef = widgets.IntText(description="Refinement Coefficient:", value=3)
-    imin = widgets.IntText(description="Imin:", value=10)
-    imax = widgets.IntText(description="Imax:", value=27)
-    jmin = widgets.IntText(description="Jmin:", value=8)
-    jmax = widgets.IntText(description="Jmax:", value=28)
+    # # Define widgets
+    # coef = widgets.IntText(description="Refinement Coefficient:", value=3)
+    # imin = widgets.IntText(description="Imin:", value=10)
+    # imax = widgets.IntText(description="Imax:", value=27)
+    # jmin = widgets.IntText(description="Jmin:", value=8)
+    # jmax = widgets.IntText(description="Jmax:", value=28)
 
-    hmin = widgets.FloatText(description="Min Depth (m):", value=50)
-    hmax = widgets.FloatText(description="Max Depth (m):", value=6000)
-    interp_rad = widgets.IntText(description="Interp Radius:", value=2)
-    rfact = widgets.FloatText(description="R-Fact:", value=0.2)
+    # hmin = widgets.FloatText(description="Min Depth (m):", value=50)
+    # hmax = widgets.FloatText(description="Max Depth (m):", value=6000)
+    # interp_rad = widgets.IntText(description="Interp Radius:", value=2)
+    # rfact = widgets.FloatText(description="R-Fact:", value=0.2)
+    # smooth_meth = widgets.Dropdown(
+    #     description="Smooth Method:",
+    #     options=[
+    #         "smooth",
+    #         "lsmooth",
+    #         "lsmooth_legacy",
+    #         "lsmooth2",
+    #         "lsmooth1",
+    #         "cond_rx0_topo",
+    #     ],
+    #     value="lsmooth",
+    # )
+    # topofile = widgets.Text(
+    #     description="Topo File:", value="../../DATASETS_CROCOTOOLS/Topo/etopo2.nc"
+    # )
+    # shp_file = widgets.Text(
+    #     description="Shapefile:",
+    #     value="../../DATASETS_CROCOTOOLS/gshhs/GSHHS_shp/i/GSHHS_i_L1.shp",
+    # )
+    # output_file = widgets.Text(
+    #     description="Output File:", value="../../CROCO_FILES/croco_chd_grd.nc"
+    # )
+    # parent_grid_field = widgets.Text(
+    #     description="Parent Grid:", value="../../CROCO_FILES/croco_grd.nc"
+    # )
+
+    # sgl_connect = widgets.Checkbox(description="Single Connect?", value=False)
+    # sgl_index1 = widgets.IntText(description="SGI Index 1:", value=20)
+    # sgl_index2 = widgets.IntText(description="SGI Index 2:", value=20)
+
+    # settings = {
+    #     "NORTH": True,
+    #     "SOUTH": True,
+    #     "WEST": True,
+    #     "EAST": True,
+    #     "MERGING_AREA": 5,
+    # }
+    # north_checkbox = widgets.Checkbox(
+    #     value=settings["NORTH"], description="North Border ⬆️"
+    # )
+    # south_checkbox = widgets.Checkbox(
+    #     value=settings["SOUTH"], description="South Border ⬇️"
+    # )
+    # west_checkbox = widgets.Checkbox(
+    #     value=settings["WEST"], description="West Border ⬅️"
+    # )
+    # east_checkbox = widgets.Checkbox(
+    #     value=settings["EAST"], description="East Border ➡️"
+    # )
+    # merging_area_text = widgets.IntText(
+    #     value=settings["MERGING_AREA"], layout=widgets.Layout(width="100px")
+    # )
+    # merging_area_label = widgets.Label(
+    #     value="Merging Area:",
+    #     layout=widgets.Layout(
+    #         width="150px", display="flex", justify_content="flex-end"
+    #     ),
+    # )
+    # merging_area_box = widgets.HBox(children=[merging_area_label, merging_area_text])
+
+    # output = widgets.Output()
+    # save_button = widgets.Button(description="Save Settings", button_style="success")
+    # load_button = widgets.Button(description="Load Settings", button_style="info")
+
+    # Paramètres de mise en page
+    label_width = "140px"
+    input_width = "400px"
+    path_width = "600px"
+
+    def wide_label_widget(widget):
+        widget.layout = widgets.Layout(width=input_width)
+        widget.style = {"description_width": label_width}
+        return widget
+
+    def long_path_widget(widget):
+        widget.layout = widgets.Layout(width=path_width)
+        widget.style = {"description_width": label_width}
+        return widget
+
+    # Définir les widgets
+    coef = wide_label_widget(
+        widgets.IntText(description="Refinement Coefficient:", value=3)
+    )
+    imin = wide_label_widget(widgets.IntText(description="Imin:", value=10))
+    imax = wide_label_widget(widgets.IntText(description="Imax:", value=27))
+    jmin = wide_label_widget(widgets.IntText(description="Jmin:", value=8))
+    jmax = wide_label_widget(widgets.IntText(description="Jmax:", value=28))
+
+    hmin = wide_label_widget(widgets.FloatText(description="Min Depth (m):", value=50))
+    hmax = wide_label_widget(
+        widgets.FloatText(description="Max Depth (m):", value=6000)
+    )
+    interp_rad = wide_label_widget(
+        widgets.IntText(description="Interp Radius:", value=2)
+    )
+    rfact = wide_label_widget(widgets.FloatText(description="R-Fact:", value=0.2))
+
     smooth_meth = widgets.Dropdown(
         description="Smooth Method:",
         options=[
@@ -843,24 +1068,38 @@ def setup_widgets_agrif():
         ],
         value="lsmooth",
     )
-    topofile = widgets.Text(
-        description="Topo File:", value="../../DATASETS_CROCOTOOLS/Topo/etopo2.nc"
+    smooth_meth.layout = widgets.Layout(width=input_width)
+    smooth_meth.style = {"description_width": label_width}
+
+    topofile = long_path_widget(
+        widgets.Text(
+            description="Topo File:", value="../../DATASETS_CROCOTOOLS/Topo/etopo2.nc"
+        )
     )
-    shp_file = widgets.Text(
-        description="Shapefile:",
-        value="../../DATASETS_CROCOTOOLS/gshhs/GSHHS_shp/i/GSHHS_i_L1.shp",
+    shp_file = long_path_widget(
+        widgets.Text(
+            description="Shapefile:",
+            value="../../DATASETS_CROCOTOOLS/gshhs/GSHHS_shp/i/GSHHS_i_L1.shp",
+        )
     )
-    output_file = widgets.Text(
-        description="Output File:", value="../../CROCO_FILES/croco_chd_grd.nc"
+    output_file = long_path_widget(
+        widgets.Text(
+            description="Output File:", value="../../CROCO_FILES/croco_chd_grd.nc"
+        )
     )
-    parent_grid_field = widgets.Text(
-        description="Parent Grid:", value="../../CROCO_FILES/croco_grd.nc"
+    parent_grid_field = long_path_widget(
+        widgets.Text(description="Parent Grid:", value="../../CROCO_FILES/croco_grd.nc")
     )
 
     sgl_connect = widgets.Checkbox(description="Single Connect?", value=False)
-    sgl_index1 = widgets.IntText(description="SGI Index 1:", value=20)
-    sgl_index2 = widgets.IntText(description="SGI Index 2:", value=20)
+    sgl_index1 = wide_label_widget(
+        widgets.IntText(description="SGI Index 1:", value=20)
+    )
+    sgl_index2 = wide_label_widget(
+        widgets.IntText(description="SGI Index 2:", value=20)
+    )
 
+    # Open boundary settings
     settings = {
         "NORTH": True,
         "SOUTH": True,
@@ -868,6 +1107,7 @@ def setup_widgets_agrif():
         "EAST": True,
         "MERGING_AREA": 5,
     }
+
     north_checkbox = widgets.Checkbox(
         value=settings["NORTH"], description="North Border ⬆️"
     )
@@ -880,6 +1120,7 @@ def setup_widgets_agrif():
     east_checkbox = widgets.Checkbox(
         value=settings["EAST"], description="East Border ➡️"
     )
+
     merging_area_text = widgets.IntText(
         value=settings["MERGING_AREA"], layout=widgets.Layout(width="100px")
     )
@@ -889,9 +1130,9 @@ def setup_widgets_agrif():
             width="150px", display="flex", justify_content="flex-end"
         ),
     )
-    merging_area_box = widgets.HBox(children=[merging_area_label, merging_area_text])
+    merging_area_box = HBox(children=[merging_area_label, merging_area_text])
 
-    output = widgets.Output()
+    # Boutons
     save_button = widgets.Button(description="Save Settings", button_style="success")
     load_button = widgets.Button(description="Load Settings", button_style="info")
 
@@ -962,27 +1203,30 @@ def setup_widgets_agrif():
             "dirs": settings["dirs"],
         }
 
-        with open("zoom_agrif.ini", "w") as configfile:
+        with open("zoom_agrif.nml", "w") as configfile:
             config.write(configfile)
 
         with output:
             clear_output()
-            print("Configuration saved to 'zoom_agrif.ini'")
+            print("Configuration saved to 'zoom_agrif.nml'")
             print(saved_config)
 
     def load_config(button):
         from tkinter import Tk, filedialog
         import os
 
+        def to_bool(value):
+            return str(value).strip().lower() in ("true", "1", "yes")
+
         Tk().withdraw()
-        ini_path = filedialog.askopenfilename(filetypes=[("INI files", "*.ini")])
+        ini_path = filedialog.askopenfilename(filetypes=[("INI files", "*.nml")])
         if not ini_path or not os.path.exists(ini_path):
             return
 
         try:
             config_loaded = load_namelist_agrif(
                 ini_path
-            )  # ("config_grid_agrif_notebook.ini")
+            )  # ("config_grid_agrif_notebook.nml")
             coef.value = int(config_loaded.get("coef", coef.value))
             imin.value = int(config_loaded.get("imin", imin.value))
             imax.value = int(config_loaded.get("imax", imax.value))
@@ -1002,13 +1246,14 @@ def setup_widgets_agrif():
             sgl_connect.value = config_loaded.get("sgl_connect", "False") == "True"
             sgl_index1.value = int(config_loaded.get("sgl_index1", sgl_index1.value))
             sgl_index2.value = int(config_loaded.get("sgl_index2", sgl_index2.value))
-            north_checkbox.value = config_loaded.get("north", "True") == "True"
-            south_checkbox.value = config_loaded.get("south", "True") == "True"
-            west_checkbox.value = config_loaded.get("west", "True") == "True"
-            east_checkbox.value = config_loaded.get("east", "True") == "True"
-            merging_area_text.value = int(
-                config_loaded.get("merging_area", merging_area_text.value)
-            )
+            # north_checkbox.value = config_loaded.get("north", "True") == "True"
+            # south_checkbox.value = config_loaded.get("south", "True") == "True"
+            # west_checkbox.value = config_loaded.get("west", "True") == "True"
+            # east_checkbox.value = config_loaded.get("east", "True") == "True"
+            north_checkbox.value = to_bool(config_loaded.get("north", True))
+            south_checkbox.value = to_bool(config_loaded.get("south", True))
+            west_checkbox.value = to_bool(config_loaded.get("west", True))
+            east_checkbox.value = to_bool(config_loaded.get("east", True))
 
             with output:
                 clear_output()

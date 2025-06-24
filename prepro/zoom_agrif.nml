@@ -16,7 +16,7 @@ smooth_meth = lsmooth
 topofile = ../../DATASETS_CROCOTOOLS/Topo/etopo2.nc
 shp_file = ../../DATASETS_CROCOTOOLS/gshhs/GSHHS_shp/i/GSHHS_i_L1.shp
 output_file = ../../CROCO_FILES/croco_chd_grd.nc
-parent_grid = ../../CROCO_FILES/croco_grd.nc
+parent_grid = /home/thibault-delahaye/models/CONFIGS/BENGUELA_VHR/CROCO_FILES/croco_grd.nc
 
 [Single_Connect]
 sgl_connect = False
