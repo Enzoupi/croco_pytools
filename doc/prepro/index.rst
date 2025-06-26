@@ -8,9 +8,11 @@ Preprocessing tools
    tuto.env
    tuto.readers
    tuto.grid
+   tuto.notebooks_grid
    tuto.ibc
    tuto.tide
-   tuto.rivers  
+   tuto.rivers
+   tuto.notebooks_rivers  
    tuto.zoom
    tuto.download
    tuto.notebooks
