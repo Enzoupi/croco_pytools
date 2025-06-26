@@ -285,99 +285,6 @@ def setup_widgets(parent_grid=False):
 
     saved_config = {}
 
-    # # Define the widgets
-    # tra_lon = widgets.FloatText(description="Longitude:", value=15)
-    # tra_lat = widgets.FloatText(description="Latitude:", value=-32)
-    # size_x = widgets.IntText(description="Size X (km):", value=1556)
-    # size_y = widgets.IntText(description="Size Y (km):", value=1334)
-    # nx = widgets.IntText(description="NX:", value=39)
-    # ny = widgets.IntText(description="NY:", value=40)
-    # rot = widgets.FloatText(description="Rotation:", value=0)
-    # hmin = widgets.FloatText(description="Min Depth (m):", value=50)
-    # hmax = widgets.FloatText(description="Max Depth (m):", value=6000)
-    # interp_rad = widgets.IntText(description="Interp Radius:", value=2)
-    # rfact = widgets.FloatText(description="R-Fact:", value=0.2)
-    # smooth_meth = widgets.Dropdown(
-    #     description="Smooth Method:",
-    #     options=[
-    #         "smooth",
-    #         "lsmooth",
-    #         "lsmooth_legacy",
-    #         "lsmooth2",
-    #         "lsmooth1",
-    #         "cond_rx0_topo",
-    #     ],
-    #     value="lsmooth",
-    # )
-    # topofile = widgets.Text(
-    #     description="Topo File:", value="../../DATASETS_CROCOTOOLS/Topo/etopo2.nc"
-    # )
-    # shp_file = widgets.Text(
-    #     description="Shapefile:",
-    #     value="../../DATASETS_CROCOTOOLS/gshhs/GSHHS_shp/i/GSHHS_i_L1.shp",
-    # )
-    # output_file = widgets.Text(
-    #     description="Output File:", value="../../CROCO_FILES/croco_grd.nc"
-    # )
-    # sgl_connect = widgets.Checkbox(description="Single Connect?", value=False)
-    # sgl_index1 = widgets.IntText(description="SGI Index 1:", value=20)
-    # sgl_index2 = widgets.IntText(description="SGI Index 2:", value=20)
-
-    # # Save & Load Buttons
-    # save_button = widgets.Button(description="Save Settings")
-    # load_button = widgets.Button(description="Load data from ini file")
-    # output = widgets.Output()
-
-    # # Optional widgets if parent_grid is True
-    # open_boundary_box = None
-    # if parent_grid:
-    #     parent_grid_field = widgets.Text(
-    #         description="Parent Grid:", value="../../CROCO_FILES/croco_grd.nc"
-    #     )
-    #     output_file = widgets.Text(
-    #         description="Output File:", value="../../CROCO_FILES/croco_chd_grd.nc"
-    #     )
-    #     settings = {
-    #         "NORTH": True,
-    #         "SOUTH": True,
-    #         "WEST": True,
-    #         "EAST": True,
-    #         "MERGING_AREA": 5,
-    #     }
-    #     north_checkbox = widgets.Checkbox(
-    #         value=settings["NORTH"], description="North Border ⬆️"
-    #     )
-    #     south_checkbox = widgets.Checkbox(
-    #         value=settings["SOUTH"], description="South Border ⬇️"
-    #     )
-    #     west_checkbox = widgets.Checkbox(
-    #         value=settings["WEST"], description="West Border ⬅️"
-    #     )
-    #     east_checkbox = widgets.Checkbox(
-    #         value=settings["EAST"], description="East Border ➡️"
-    #     )
-    #     merging_area_text = widgets.IntText(
-    #         value=settings["MERGING_AREA"], layout=widgets.Layout(width="100px")
-    #     )
-    #     merging_area_label = widgets.Label(
-    #         "Merging Area:",
-    #         layout=widgets.Layout(width="150px", justify_content="flex-end"),
-    #     )
-    #     merging_area_box = HBox([merging_area_label, merging_area_text])
-    #     open_boundary_box = VBox(
-    #         [
-    #             north_checkbox,
-    #             south_checkbox,
-    #             west_checkbox,
-    #             east_checkbox,
-    #             merging_area_box,
-    #         ]
-    #     )
-    #     open_boundary_box.layout.border = ""
-    #     open_boundary_box.layout.padding = ""
-    #     open_boundary_box.layout.border_radius = ""
-    #     open_boundary_box.layout.margin = "0px"
-
     # Définir une largeur standard pour tous les labels
     label_width = "140px"
     input_width = "400px"
@@ -453,8 +360,8 @@ def setup_widgets(parent_grid=False):
     load_button = widgets.Button(description="Load data from ini file")
     output = widgets.Output()
 
-    # Si parent_grid est actif
-    parent_grid = True  # Pour tester
+    # Initialize
+    open_boundary_box = None
 
     if parent_grid:
         parent_grid_field = long_path_widget(
@@ -655,13 +562,15 @@ def setup_widgets(parent_grid=False):
             "Smoothing Parameters", hmin, hmax, interp_rad, rfact, smooth_meth
         ),
     ]
+
     if parent_grid:
         sections.append(
             create_section("Files", topofile, shp_file, output_file, parent_grid_field)
         )
     else:
         sections.append(create_section("Files", topofile, shp_file, output_file))
-    if open_boundary_box:
+
+    if open_boundary_box is not None:
         sections.append(create_section("Open Boundary Conditions", open_boundary_box))
     sections.append(
         create_section("Single Connect", sgl_connect, sgl_index1, sgl_index2)
