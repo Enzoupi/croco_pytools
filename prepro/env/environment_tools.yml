@@ -22,7 +22,6 @@ dependencies:
   - numpy
   - gdal
   - pandas
-  - progressbar2
   - pyinterp
   - pyproj
   - scipy
