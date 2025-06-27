@@ -25,9 +25,10 @@ dependencies:
   - progressbar2
   - pyinterp
   - pyproj
-  - regionmask
   - scipy
   - shapely
   - xarray
   - dask             # if used with xarray
   - pip
+  - pip:
+    - regionmask
