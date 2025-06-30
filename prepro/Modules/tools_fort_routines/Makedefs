@@ -3,9 +3,10 @@
     CXX = cpp
     F90 = gfortran
      CC = gcc
+     F77= gfortran
 
 #
     NETCDFINC = $(shell nf-config --includedir)
     NETCDFLIB = -L$(shell nf-config --includedir)/../lib -lnetcdff -lnetcdf
 #
-    FFLAGS = --f77flags="-std=legacy" --f90flags="-g -check all -CA -CB -CS -fopenmp" -lgomp
+    FFLAGS = --f77flags="-std=legacy" --f90flags="-g -fcheck=all -fopenmp" -lgomp
