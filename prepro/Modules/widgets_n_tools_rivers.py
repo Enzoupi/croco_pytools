@@ -330,6 +330,7 @@ def setup_river_widgets():
     import ipywidgets as widgets
     from ipywidgets import VBox, HBox
     from IPython.display import display, clear_output
+    import IPython
     import configparser
 
     saved_config = {}
@@ -418,7 +419,8 @@ def setup_river_widgets():
                     },
                 }
 
-                globals()["river_config"] = saved_config
+                # globals()["river_config"] = saved_config
+                IPython.get_ipython().user_global_ns["river_config"] = saved_config
 
                 with output:
                     clear_output()
@@ -481,7 +483,8 @@ def setup_river_widgets():
             print("📦 Dictionary `river_config` is now available for use.")
 
         # Inject in global namespace (optional but useful in Jupyter)
-        globals()["river_config"] = saved_config
+        # globals()["river_config"] = saved_config
+        IPython.get_ipython().user_global_ns["river_config"] = saved_config
 
     save_button.on_click(save_values)
 
@@ -817,3 +820,125 @@ def launch_river_modification_prompt(crocogrd, river_ext):
 
     # Display the UI
     display(widgets.VBox([choice, validate_button, output]))
+
+
+# --- #
+
+
+def append_river_directions_to_nml(rivers_ext, nml_path="rivers.nml"):
+    import configparser
+
+    config = configparser.ConfigParser()
+    config.read(nml_path)
+
+    for river_name, river_data in rivers_ext.items():
+        section_name = f"RIVER_DIRECTION_{river_name}"
+        dsrc_val = int(river_data.get("dsrc", 0))
+        qbardir_val = int(river_data.get("qbardir", 1))
+
+        config[section_name] = {"dsrc": str(dsrc_val), "qbardir": str(qbardir_val)}
+
+    with open(nml_path, "w") as configfile:
+        config.write(configfile)
+
+    print(f"✅ Added direction info for {len(rivers_ext)} river(s) to '{nml_path}'.")
+
+    # --- #
+
+
+# def update_rivers_ext_from_namelist(rivers_ext, filename="rivers.nml"):
+#     import configparser
+
+#     config = configparser.ConfigParser()
+#     config.read(filename)
+
+#     if "RIVERS_DIRECTION" not in config:
+#         print("No RIVERS_DIRECTION section found in namelist.")
+#         return rivers_ext  # No update
+
+#     for river_name, dir_str in config["RIVERS_DIRECTION"].items():
+#         # dir_str format: "dsrc: 0, qbardir: 1"
+#         parts = dir_str.split(",")
+#         dsrc = None
+#         qbardir = None
+#         for part in parts:
+#             key_val = part.strip().split(":")
+#             if len(key_val) == 2:
+#                 key, val = key_val[0].strip(), key_val[1].strip()
+#                 if key == "dsrc":
+#                     dsrc = int(val)
+#                 elif key == "qbardir":
+#                     qbardir = int(val)
+
+#         if river_name in rivers_ext:
+#             if dsrc is not None:
+#                 rivers_ext[river_name]["dsrc"] = dsrc
+#             if qbardir is not None:
+#                 rivers_ext[river_name]["qbardir"] = qbardir
+#         else:
+#             print(f"Warning: {river_name} not found in rivers_ext")
+
+#     return rivers_ext
+
+
+def update_rivers_ext_from_namelist(rivers_ext, filename="rivers.nml"):
+    import configparser
+
+    config = configparser.ConfigParser()
+    config.read(filename)
+
+    prefix = "RIVER_DIRECTION_"
+
+    for section in config.sections():
+        if section.startswith(prefix):
+            river_name = section[len(prefix) :]  # Extrait 'river_0', 'river_1', etc.
+            if river_name in rivers_ext:
+                dsrc = config.getint(section, "dsrc", fallback=None)
+                qbardir = config.getint(section, "qbardir", fallback=None)
+
+                if dsrc is not None:
+                    rivers_ext[river_name]["dsrc"] = dsrc
+                if qbardir is not None:
+                    rivers_ext[river_name]["qbardir"] = qbardir
+            else:
+                print(
+                    f"Warning: Section {section} corresponds to '{river_name}' which is not in rivers_ext"
+                )
+
+    return rivers_ext
+
+
+# --- #
+
+
+def load_namelist(filename="rivers.nml"):
+    import configparser
+
+    config = configparser.ConfigParser()
+    config.read(filename)
+
+    config_dict = {}
+    for section in config.sections():
+        if section == "RIVERS_DIRECTION":
+            config_dict[section] = {}
+            for river_key, value in config[section].items():
+                try:
+                    parts = value.split(",")
+                    d = {}
+                    for part in parts:
+                        k, v = part.strip().split(":")
+                        d[k.strip()] = int(v.strip())
+                    config_dict[section][river_key] = d
+                except Exception as e:
+                    print(f"⚠️ Failed to parse {river_key} in {section}: {e}")
+        else:
+            config_dict[section] = {}
+            for key, val in config[section].items():
+                if val.isdigit():
+                    config_dict[section][key] = int(val)
+                else:
+                    try:
+                        config_dict[section][key] = float(val)
+                    except ValueError:
+                        config_dict[section][key] = val
+    return config_dict

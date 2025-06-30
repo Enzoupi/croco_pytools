@@ -1,42 +1,26 @@
 [DATES]
-; Origin year of time: time is counted in days since Yorig-01-01
 yorig = 2013
-
-; Start date of the simulation (year and month)
 ystart = 2013
 mstart = 1
-
-; End date of the simulation (year and month)
 yend = 2013
 mend = 3
 
 [INPUT_DATA]
-; Directory containing the river list file
 input_dir = ./
-
-; Name of the .txt file listing the rivers to include
 input_file = river_list.txt
-
-; Number of iterations to broaden the coastal mask (only used with 2D data)
-; This allows including rivers not directly connected to the sea due to coarse resolution
 crange = 3
 
 [CROCO_FILES]
-; Directory containing CROCO input files (e.g., grid)
 croco_dir = /home/thibault-delahaye/Documents/DATA/La_vilaine/
-
-; CROCO grid file name
 croco_grd = croco_grd.nc
 
 [RIVER_OUTPUT]
-; Name of the output file for river forcing (will be placed in croco_dir by default)
 river_filename = croco_runoff.nc
-
-; How the outputs are split: MONTHLY, YEARLY, or FULL
 river_file_format = MONTHLY
-
-; Cycle correction factor (0 if no cycle)
 rivers_cyl = 0.0
-
-; Output frequency for the river file: HOURLY, DAILY, or MONTHLY depending on your data
 rivers_output_frequency = DAILY
+
+[RIVER_DIRECTION_river_0]
+dsrc = 0
+qbardir = 1
+

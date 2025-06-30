@@ -72,33 +72,12 @@ import croco_class as Croco
 import tools_make_river as riv_tools
 import widgets_n_tools_rivers as riv_widgets
 
-# --- LOAD NAMELIST FUNCTION -----------------------------------------------
-
-
-def load_namelist(filename="rivers.nml"):
-    config = configparser.ConfigParser()
-    config.read(filename)
-
-    config_dict = {}
-    for section in config.sections():
-        config_dict[section] = {}
-        for key, val in config[section].items():
-            if val.isdigit():
-                config_dict[section][key] = int(val)
-            else:
-                try:
-                    config_dict[section][key] = float(val)
-                except ValueError:
-                    config_dict[section][key] = val
-    return config_dict
-
-
 # --- USER CHANGES ---------------------------------------------------------
 
 namelist = "./rivers.nml"
 
 # Load configuration from rivers.nml
-river_config = load_namelist(namelist)
+river_config = riv_widgets.load_namelist(namelist)
 
 # --- START MAIN SCRIPT -------------------------------------------------------
 
@@ -185,6 +164,8 @@ river_ext = riv_tools.fill_period(
 
 # --- Rivermouth position correction -----------------------------------
 river_ext = riv_tools.locateji_croco(river_ext, grd=crocogrd, graph=False)
+
+river_ext = riv_widgets.update_rivers_ext_from_namelist(river_ext, namelist)
 
 # --- Generate NetCDF to the selected output frequency -----------------
 riv_widgets.generate_river_netcdf(
