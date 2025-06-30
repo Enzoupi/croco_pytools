@@ -24,6 +24,8 @@ from dateutil.relativedelta import relativedelta
 
 # Local libraries
 sys.path.extend(["./Modules/", "./Readers/", "./Modules/graphicUI_tools/"])
+import croco_class as Croco
+import tools_make_river as riv_tools
 
 # Third-Party Library Imports
 import numpy as np
@@ -367,8 +369,8 @@ def setup_river_widgets():
     def load_values(b):
         nonlocal saved_config
         config = configparser.ConfigParser()
-        if os.path.exists("rivers.ini"):
-            config.read("rivers.ini")
+        if os.path.exists("rivers.nml"):
+            config.read("rivers.nml")
             try:
                 Yorig.value = int(config["DATES"]["Yorig"])
                 Ystart.value = int(config["DATES"]["Ystart"])
@@ -420,7 +422,7 @@ def setup_river_widgets():
 
                 with output:
                     clear_output()
-                    print("📂 Parameters loaded from 'rivers.ini'.")
+                    print("📂 Parameters loaded from 'rivers.nml'.")
             except Exception as e:
                 with output:
                     clear_output()
@@ -465,17 +467,17 @@ def setup_river_widgets():
             },
         }
 
-        # Save to .ini
+        # Save to .nml
         config = configparser.ConfigParser()
         for section, params in saved_config.items():
             config[section] = {k: str(v) for k, v in params.items()}
 
-        with open("rivers.ini", "w") as configfile:
+        with open("rivers.nml", "w") as configfile:
             config.write(configfile)
 
         with output:
             clear_output()
-            print("✅ River settings saved to 'rivers.ini'.")
+            print("✅ River settings saved to 'rivers.nml'.")
             print("📦 Dictionary `river_config` is now available for use.")
 
         # Inject in global namespace (optional but useful in Jupyter)
