@@ -15,5 +15,4 @@ Preprocessing tools
    tuto.notebooks_rivers  
    tuto.zoom
    tuto.download
-   tuto.notebooks
    tuto.merge_topo
