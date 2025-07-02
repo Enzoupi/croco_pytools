@@ -15,9 +15,9 @@ rfact = 0.2
 smooth_meth = lsmooth
 
 [Files]
-topofile = ../../DATASETS_CROCOTOOLS/Topo/etopo2.nc
-shp_file = ../../DATASETS_CROCOTOOLS/gshhs/GSHHS_shp/i/GSHHS_i_L1.shp
-output_file = ../../CROCO_FILES/croco_chd_grd.nc
+topofile = /home/thibault-delahaye/models/croco-ocean/DATASETS_CROCOTOOLS/Topo/etopo2.nc
+shp_file = /home/thibault-delahaye/models/croco-ocean/DATASETS_CROCOTOOLS/gshhs/GSHHS_shp/i/GSHHS_i_L1.shp
+output_file = /home/thibault-delahaye/models/CONFIGS/BENGUELA_VHR/CROCO_FILES/croco_grd.nc
 
 [Single_Connect]
 sgl_connect = False
