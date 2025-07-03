@@ -481,7 +481,7 @@ def setup_widgets(parent_grid=False):
     save_button.on_click(save_values)
 
     # Load function
-    def load_values(b):
+    """ def load_values(b):
         from tkinter import Tk, filedialog
         import os
 
@@ -491,6 +491,7 @@ def setup_widgets(parent_grid=False):
             return
         config = configparser.ConfigParser()
         config.read(ini_path)
+
         if "Grid" in config:
             tra_lon.value = float(config["Grid"].get("tra_lon", tra_lon.value))
             tra_lat.value = float(config["Grid"].get("tra_lat", tra_lat.value))
@@ -546,7 +547,187 @@ def setup_widgets(parent_grid=False):
 
         with output:
             clear_output()
-            print(f"Settings loaded from '{ini_path}'.")
+            print(f"Settings loaded from '{ini_path}'.") """
+
+    def load_values(b):
+        from pathlib import Path
+        import configparser
+        import os
+
+        ini_path = None
+        config = None
+
+        try:
+            import tkinter as tk
+            from tkinter import filedialog
+
+            root = tk.Tk()
+            root.withdraw()
+            try:
+                ini_path = filedialog.askopenfilename(
+                    filetypes=[("Namelist files", "*.nml")]
+                )
+                if not ini_path or not Path(ini_path).exists():
+                    raise FileNotFoundError("No file selected or file doesn't exist")
+                config = configparser.ConfigParser()
+                config.read(ini_path)
+                print(f"✅ Loaded with tkinter: {ini_path}")
+            finally:
+                root.destroy()
+
+        except Exception as e:
+            from IPython.display import display, clear_output
+            import ipywidgets as widgets
+
+            def is_running_in_jupyter():
+                try:
+                    from IPython import get_ipython
+
+                    return get_ipython() is not None
+                except:
+                    return False
+
+            if is_running_in_jupyter():
+                nml_files = sorted(Path(".").glob("*.nml"))
+                options = (
+                    [str(p) for p in nml_files]
+                    if nml_files
+                    else ["(no .nml files found)"]
+                )
+                default_file = options[0] if nml_files else None
+
+                file_dropdown = widgets.Dropdown(
+                    options=options,
+                    value=default_file,
+                    description="Select .nml:",
+                    layout=widgets.Layout(width="80%"),
+                )
+                manual_input = widgets.Text(
+                    value="",
+                    placeholder="Or enter file path manually",
+                    description="File Path:",
+                    layout=widgets.Layout(width="80%"),
+                )
+                load_btn = widgets.Button(description="Load")
+                msg_output = widgets.Output()
+
+                def manual_load_clicked(btn):
+                    nonlocal ini_path, config
+                    with msg_output:
+                        clear_output()
+                        # Use manual input if filled, otherwise dropdown selection
+                        path_str = manual_input.value.strip() or file_dropdown.value
+                        ini_path = Path(path_str)
+                        if not ini_path.exists():
+                            print(f"❌ File not found: {ini_path}")
+                            return
+                        config = configparser.ConfigParser()
+                        config.read(ini_path)
+                        print(f"✅ Loaded file: {ini_path}")
+                        print(f"Sections: {config.sections()}")
+
+                        # Update widgets with loaded config values
+                        if "Grid" in config:
+                            tra_lon.value = float(
+                                config["Grid"].get("tra_lon", tra_lon.value)
+                            )
+                            tra_lat.value = float(
+                                config["Grid"].get("tra_lat", tra_lat.value)
+                            )
+                            size_x.value = float(
+                                config["Grid"].get("size_x", size_x.value)
+                            )
+                            size_y.value = float(
+                                config["Grid"].get("size_y", size_y.value)
+                            )
+                            nx.value = int(config["Grid"].get("nx", nx.value))
+                            ny.value = int(config["Grid"].get("ny", ny.value))
+                            rot.value = float(config["Grid"].get("rot", rot.value))
+                        if "Smoothing_params" in config:
+                            hmin.value = float(
+                                config["Smoothing_params"].get("hmin", hmin.value)
+                            )
+                            hmax.value = float(
+                                config["Smoothing_params"].get("hmax", hmax.value)
+                            )
+                            interp_rad.value = int(
+                                config["Smoothing_params"].get(
+                                    "interp_rad", interp_rad.value
+                                )
+                            )
+                            rfact.value = float(
+                                config["Smoothing_params"].get("rfact", rfact.value)
+                            )
+                            smooth_meth.value = config["Smoothing_params"].get(
+                                "smooth_meth", smooth_meth.value
+                            )
+                        if "Files" in config:
+                            topofile.value = config["Files"].get(
+                                "topofile", topofile.value
+                            )
+                            shp_file.value = config["Files"].get(
+                                "shp_file", shp_file.value
+                            )
+                            output_file.value = config["Files"].get(
+                                "output_file", output_file.value
+                            )
+                            if parent_grid:
+                                parent_grid_field.value = config["Files"].get(
+                                    "parent_grid", parent_grid_field.value
+                                )
+                        if "Single_Connect" in config:
+                            sgl_connect.value = config["Single_Connect"].getboolean(
+                                "sgl_connect", sgl_connect.value
+                            )
+                            sgl_index1.value = int(
+                                config["Single_Connect"].get(
+                                    "sgl_index1", sgl_index1.value
+                                )
+                            )
+                            sgl_index2.value = int(
+                                config["Single_Connect"].get(
+                                    "sgl_index2", sgl_index2.value
+                                )
+                            )
+                        if parent_grid and "open_boundary" in config:
+                            north_checkbox.value = config["open_boundary"].getboolean(
+                                "NORTH", north_checkbox.value
+                            )
+                            south_checkbox.value = config["open_boundary"].getboolean(
+                                "SOUTH", south_checkbox.value
+                            )
+                            west_checkbox.value = config["open_boundary"].getboolean(
+                                "WEST", west_checkbox.value
+                            )
+                            east_checkbox.value = config["open_boundary"].getboolean(
+                                "EAST", east_checkbox.value
+                            )
+                            merging_area_text.value = int(
+                                config["open_boundary"].get(
+                                    "MERGING_AREA", merging_area_text.value
+                                )
+                            )
+
+                load_btn.on_click(manual_load_clicked)
+
+                display(
+                    widgets.VBox(
+                        [
+                            widgets.HTML("<b>🧭 Manual selection of .nml file</b>"),
+                            file_dropdown,
+                            manual_input,
+                            load_btn,
+                            msg_output,
+                        ]
+                    )
+                )
+            else:
+                with output:
+                    clear_output()
+                    print(
+                        "❌ Unable to load ini file: tkinter not available and not running in Jupyter."
+                    )
+                    print("Error:", e)
 
     load_button.on_click(load_values)
 
@@ -1044,6 +1225,7 @@ def setup_widgets_agrif():
     # Boutons
     save_button = widgets.Button(description="Save Settings", button_style="success")
     load_button = widgets.Button(description="Load Settings", button_style="info")
+    output = widgets.Output()
 
     def save_config(button):
         nonlocal saved_config
@@ -1120,7 +1302,7 @@ def setup_widgets_agrif():
             print("Configuration saved to 'zoom_agrif.nml'")
             print(saved_config)
 
-    def load_config(button):
+    """ def load_config(button):
         from tkinter import Tk, filedialog
         import os
 
@@ -1172,6 +1354,189 @@ def setup_widgets_agrif():
             with output:
                 clear_output()
                 print("Loading error :", e)
+ """
+
+    def load_config(button):
+        import os
+
+        def to_bool(value):
+            return str(value).strip().lower() in ("true", "1", "yes")
+
+        ini_path = None
+        config_loaded = None
+
+        try:
+            import tkinter as tk
+            from tkinter import filedialog
+
+            root = tk.Tk()
+            root.withdraw()
+            ini_path = filedialog.askopenfilename(
+                filetypes=[("Namelist files", "*.nml")]
+            )
+            if not ini_path or not os.path.exists(ini_path):
+                raise FileNotFoundError("No file selected or file doesn't exist")
+
+            # Assume load_namelist_agrif is defined elsewhere and loads your .nml into a dict-like object
+            config_loaded = load_namelist_agrif(ini_path)
+            print(f"✅ Loaded with tkinter: {ini_path}")
+            root.destroy()
+
+        except Exception as e:
+            # If tkinter fails or not available, fallback to Jupyter widgets
+            from IPython.display import display, clear_output
+            import ipywidgets as widgets
+
+            def is_running_in_jupyter():
+                try:
+                    from IPython import get_ipython
+
+                    return get_ipython() is not None
+                except:
+                    return False
+
+            if is_running_in_jupyter():
+                from pathlib import Path
+
+                nml_files = sorted(Path(".").glob("*.nml"))
+                options = (
+                    [str(p) for p in nml_files]
+                    if nml_files
+                    else ["(no .nml files found)"]
+                )
+                default_file = options[0] if nml_files else None
+
+                file_dropdown = widgets.Dropdown(
+                    options=options,
+                    value=default_file,
+                    description="Select .nml:",
+                    layout=widgets.Layout(width="80%"),
+                )
+                manual_input = widgets.Text(
+                    value="",
+                    placeholder="Or enter file path manually",
+                    description="File Path:",
+                    layout=widgets.Layout(width="80%"),
+                )
+                load_btn = widgets.Button(description="Load")
+                msg_output = widgets.Output()
+
+                def manual_load_clicked(btn):
+                    nonlocal ini_path, config_loaded
+                    with msg_output:
+                        clear_output()
+                        path_str = manual_input.value.strip() or file_dropdown.value
+                        ini_path = Path(path_str)
+                        if not ini_path.exists():
+                            print(f"❌ File not found: {ini_path}")
+                            return
+                        try:
+                            config_loaded = load_namelist_agrif(str(ini_path))
+                            print(f"✅ Loaded file: {ini_path}")
+
+                            # Update widget values with loaded config
+                            coef.value = int(config_loaded.get("coef", coef.value))
+                            imin.value = int(config_loaded.get("imin", imin.value))
+                            imax.value = int(config_loaded.get("imax", imax.value))
+                            jmin.value = int(config_loaded.get("jmin", jmin.value))
+                            jmax.value = int(config_loaded.get("jmax", jmax.value))
+                            hmin.value = float(config_loaded.get("hmin", hmin.value))
+                            hmax.value = float(config_loaded.get("hmax", hmax.value))
+                            interp_rad.value = int(
+                                config_loaded.get("interp_rad", interp_rad.value)
+                            )
+                            rfact.value = float(config_loaded.get("rfact", rfact.value))
+                            smooth_meth.value = config_loaded.get(
+                                "smooth_meth", smooth_meth.value
+                            )
+                            topofile.value = config_loaded.get(
+                                "topofile", topofile.value
+                            )
+                            shp_file.value = config_loaded.get(
+                                "shp_file", shp_file.value
+                            )
+                            output_file.value = config_loaded.get(
+                                "output_file", output_file.value
+                            )
+                            parent_grid_field.value = config_loaded.get(
+                                "parent_grid", parent_grid_field.value
+                            )
+                            sgl_connect.value = to_bool(
+                                config_loaded.get("sgl_connect", "False")
+                            )
+                            sgl_index1.value = int(
+                                config_loaded.get("sgl_index1", sgl_index1.value)
+                            )
+                            sgl_index2.value = int(
+                                config_loaded.get("sgl_index2", sgl_index2.value)
+                            )
+                            north_checkbox.value = to_bool(
+                                config_loaded.get("north", True)
+                            )
+                            south_checkbox.value = to_bool(
+                                config_loaded.get("south", True)
+                            )
+                            west_checkbox.value = to_bool(
+                                config_loaded.get("west", True)
+                            )
+                            east_checkbox.value = to_bool(
+                                config_loaded.get("east", True)
+                            )
+
+                        except Exception as err:
+                            print(f"Loading error: {err}")
+
+                load_btn.on_click(manual_load_clicked)
+
+                display(
+                    widgets.VBox(
+                        [
+                            widgets.HTML("<b>🧭 Manual selection of .nml file</b>"),
+                            file_dropdown,
+                            manual_input,
+                            load_btn,
+                            msg_output,
+                        ]
+                    )
+                )
+
+            else:
+                print(
+                    "❌ Unable to load config: tkinter not available and not running in Jupyter."
+                )
+                print("Error:", e)
+
+        else:
+            # If tkinter succeeded, update widgets immediately
+            coef.value = int(config_loaded.get("coef", coef.value))
+            imin.value = int(config_loaded.get("imin", imin.value))
+            imax.value = int(config_loaded.get("imax", imax.value))
+            jmin.value = int(config_loaded.get("jmin", jmin.value))
+            jmax.value = int(config_loaded.get("jmax", jmax.value))
+            hmin.value = float(config_loaded.get("hmin", hmin.value))
+            hmax.value = float(config_loaded.get("hmax", hmax.value))
+            interp_rad.value = int(config_loaded.get("interp_rad", interp_rad.value))
+            rfact.value = float(config_loaded.get("rfact", rfact.value))
+            smooth_meth.value = config_loaded.get("smooth_meth", smooth_meth.value)
+            topofile.value = config_loaded.get("topofile", topofile.value)
+            shp_file.value = config_loaded.get("shp_file", shp_file.value)
+            output_file.value = config_loaded.get("output_file", output_file.value)
+            parent_grid_field.value = config_loaded.get(
+                "parent_grid", parent_grid_field.value
+            )
+            sgl_connect.value = to_bool(config_loaded.get("sgl_connect", "False"))
+            sgl_index1.value = int(config_loaded.get("sgl_index1", sgl_index1.value))
+            sgl_index2.value = int(config_loaded.get("sgl_index2", sgl_index2.value))
+            north_checkbox.value = to_bool(config_loaded.get("north", True))
+            south_checkbox.value = to_bool(config_loaded.get("south", True))
+            west_checkbox.value = to_bool(config_loaded.get("west", True))
+            east_checkbox.value = to_bool(config_loaded.get("east", True))
+
+            with output:
+                from IPython.display import clear_output
+
+                clear_output()
+                print(f"Settings loaded from '{ini_path}'.")
 
     save_button.on_click(save_config)
     load_button.on_click(load_config)
