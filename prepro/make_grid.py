@@ -1,11 +1,8 @@
-__author__ = "Mathieu Le Corre"
-__email__ = "mathieu.le.corre@shom.fr"
-__date__ = "2022-09"
-__license__ = "GPL3"
-
+#!/usr/bin/env python3
+# -*- coding: utf-8 -*-
 """
 ===========================================================================
-Further Information:  
+Further Information:
   http://www.croco-ocean.org
 
 This file is part of CROCOTOOLS
@@ -16,7 +13,7 @@ This script handles:
     - srtm30
     - gebco
 
-To add a new dataset, edit Readers/topo_readers.py and create a dictionary 
+To add a new dataset, edit Readers/topo_readers.py and create a dictionary
 with the appropriate names for lon, lat, topo in the dataset.
 Currently supports only 1D lon/lat coordinates.
 
@@ -28,38 +25,25 @@ Land-sea mask is generated using a shapefile (.shp, default is GSHHS dataset).
 
 Smoothing uses Fortran routines for performance.
 
+
+Author: Mathieu Le Corre
+Email: mathieu.le.corre@shom.fr
+Date: 2022-09
+License: GPL3
 ---------------------------------------------------------------------------
 Changelog:
 - 2025-06 (T. Delahaye - thibault.delahaye@ird.fr): Refactored and reorganized code structure for clarity and modularity.
 """
 
 # --- Dependencies ---------------------------------------------------------
-import numpy as np
-import os, sys
+from Modules.croco_class import CROCO
+from Modules.tools_create_grids import create_classic_grid
+from Modules.tools_grid_inputs import load_namelist, prepare_variables
 
-# os.environ['ETS_TOOLKIT'] = 'wx'
-sys.path.append("./Modules/")
-sys.path.append("./Readers/")
-
-
-from croco_class import CROCO
-from tools_make_grid import *
-from tools_create_grids import create_classic_grid
-from tools_grid_inputs import load_namelist, prepare_variables
-
-# ---Code - body ----------------------------------------------------------
-
-# ============================
-# DATA LOADING
-# ============================
 
 # Load namelist in a dictionnary
 config = load_namelist("grid.nml")
 
-
-# ============================
-# GRID CREATION
-# ============================
 
 variables = prepare_variables(config)
 # Merging topo/bathy,coastline mask and grid size and mesh data

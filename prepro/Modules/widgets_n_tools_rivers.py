@@ -1,15 +1,14 @@
-# ==============================================================================
-# Adapted and extended from original work by Mathieu Le Corre (SHOM)
-# ==============================================================================
-
+#!/usr/bin/env python3
+# -*- coding: utf-8 -*-
+"""
 __author__ = "Thibault Delahaye"
 __email__ = "thibault.delahaye@ird.fr"
 __date__ = "2025-06"
 __license__ = "GPL3"
 
-"""
 Based on original work by:
 Mathieu Le Corre <mathieu.le.corre@shom.fr>, SHOM, 2023
+
 """
 
 # ==============================================================================
@@ -29,7 +28,6 @@ import tools_make_river as riv_tools
 
 # Third-Party Library Imports
 import numpy as np
-import xarray as xr
 import cftime
 import netCDF4 as netcdf
 import matplotlib.pyplot as plt
@@ -50,7 +48,6 @@ from ipywidgets import (
 from IPython.display import display, clear_output
 
 # File and Pattern Handling
-import glob
 
 
 # ==============================================================================
@@ -117,11 +114,12 @@ def load_river_data(river_config):
     for x in data:
         try:
             lon_river.append(float(x[1]))
-        except:
+        except (ValueError, TypeError):
             lon_river.append(np.nan)
+
         try:
             lat_river.append(float(x[2]))
-        except:
+        except (ValueError, TypeError):
             lat_river.append(np.nan)
 
     lon_river = np.array(lon_river)
@@ -513,7 +511,6 @@ def setup_river_widgets():
 def river_interface_all(
     river_ext, maskr, masku, maskv, lonr, lonu, lonv, latr, latu, latv
 ):
-
     def lonlat_to_m(lon, lat, xref, yref):
         """Compute distance (m) from all points in lon/lat to reference point xref/yref."""
         R = 6371000  # Earth radius in meters

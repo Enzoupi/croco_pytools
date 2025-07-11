@@ -1,11 +1,8 @@
-__author__ = "Mathieu Le Corre"
-__email__ = "mathieu.le.corre@shom.fr"
-__date__ = "2022-09"
-__license__ = "GPL3"
-
+#!/usr/bin/env python3
+# -*- coding: utf-8 -*-
 """
 ===========================================================================
-Further Information:  
+Further Information:
   http://www.croco-ocean.org
 
 This file is part of CROCOTOOLS
@@ -24,33 +21,24 @@ Land-sea mask is regenerated in the child domain using a shapefile (.shp, defaul
 Smoothing is performed via optimized Fortran routines.
 
 ---------------------------------------------------------------------------
+Author: Mathieu Le Corre
+Email: mathieu.le.corre@shom.fr
+Date: 2022-09
+License: GPL3
+
 Changelog:
 - 2025-06 (T. Delahaye - thibault.delahaye@ird.fr): Refactored and reorganized code structure for clarity and modularity.
 """
 
 # --- Dependencies ---------------------------------------------------------
-import numpy as np
-import os, sys
 
-sys.path.append("./Modules/")
-sys.path.append("./Readers/")
 # ----------------------------------------------#
 
-import tools_make_grid  # Importation des fonctions depuis tools_make_grid
-from tools_make_grid import GetMask, GetTopo, topo_prt, Inputs_smth_c2c, Inputs_c2c
-from croco_class import CROCO
-from Modules.map_tools.map_tools import plot_grid, plot_outline, plot_topo
+from Modules.croco_class import CROCO
 
-from scipy.spatial import distance
-import matplotlib.pyplot as plt
-import ipywidgets as widgets
-from ipywidgets import interact_manual, FloatText, VBox
-from IPython.display import display, clear_output
 
-from matplotlib.widgets import RectangleSelector
-
-from tools_create_grids import create_child_grid_AGRIF
-from tools_grid_inputs import load_namelist_agrif
+from Modules.tools_create_grids import create_child_grid_AGRIF
+from Modules.tools_grid_inputs import load_namelist_agrif
 
 # ---Code - body ----------------------------------------------------------
 

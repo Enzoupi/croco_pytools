@@ -3,13 +3,9 @@ import matplotlib.pyplot as plt
 import numpy as np
 from scipy.spatial import distance
 from ipywidgets import (
-    widgets,
     FloatText,
     VBox,
     Button,
-    interact_manual,
-    BoundedIntText,
-    interactive,
     IntSlider,
     IntText,
 )
@@ -37,11 +33,8 @@ def plot_outline_ax(outputs, ax):
     ox_psi, oy_psi = outline(outputs.lon_psi[1:-1, 1:-1], outputs.lat_psi[1:-1, 1:-1])
 
     if min(x_rho.ravel()) < 180 and max(x_rho.ravel()) > 180:
-        mid = 180
         x_rho = x_rho - 180
         ox_psi = ox_psi - 180
-    else:
-        mid = 0
 
     ax.plot(ox_psi, oy_psi, "r", zorder=5)
     return ax

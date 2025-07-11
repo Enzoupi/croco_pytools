@@ -1,15 +1,17 @@
+#!/usr/bin/env python3
+# -*- coding: utf-8 -*-
 import numpy as np
 import cftime
 import pylab as plt
 from dateutil.relativedelta import relativedelta
 import xarray as xr
-import _pickle as pickle
 import scipy.signal as ss
 from scipy.interpolate import interp1d
 from scipy.ndimage import label, distance_transform_edt, generate_binary_structure
 import shapely.geometry as shpg
 import matplotlib.pyplot as py
-import sys, os
+import sys
+import os
 import copy
 import warnings
 
@@ -110,10 +112,10 @@ def convtime(s):
     """
     try:
         return plt.datetime.datetime.strptime(s, "%d/%m/%Y %H:%M:%S")
-    except:
+    except ValueError:
         try:
             return plt.datetime.datetime.strptime(s, "%Y/%m/%d %H:%M:%S")
-        except:
+        except ValueError:
             print("Could not find out date format from date %s" % s)
             sys.exit()
 
@@ -227,10 +229,10 @@ def read_river_netcdf(
     print("Asuming time variable is 'time'")
     try:
         time = plt.date2num(data.time.values)
-    except:
+    except AttributeError:
         try:
             time = plt.date2num(data.TIME.values)
-        except:
+        except AttributeError:
             print("Could not find time variable... exit")
             sys.exit()
     # -- Selection pour la periode consideree
@@ -265,7 +267,7 @@ def read_river_netcdf(
         try:
             if data[ii].units in data_units:
                 dbt_var.append(ii)
-        except:
+        except AttributeError:
             pass
     for ii in data.coords:
         try:
@@ -284,8 +286,8 @@ def read_river_netcdf(
                 lon_var.append(ii)
                 if data[ii][1] - data[ii][0] < 0:
                     flip_lon = 1
-        except:
-            pass
+        except (IndexError, TypeError):
+            pass  # ??
     #########
     if len(dbt_var) > 1:
         string = ""
@@ -382,12 +384,10 @@ def read_river_netcdf(
         mask = 0.0 * Qmean
         if def_Fillval:  # If no FillValue in netcdf, assume 0 as value for the mask
             Qmean[Qmean == 0] = np.nan
-        mask[np.where(np.isnan(Qmean) == False)] = 1.0
+        mask[np.where(~np.isnan(Qmean))] = 1.0
         mask[np.where(np.isnan(Qmean))] = 0.0
 
         Qmean = mask * Qmean
-        lon_all = Lon[np.where(Qmean >= Qmin)]
-        lat_all = Lat[np.where(Qmean >= Qmin)]
 
         # Get the coast mask
         (mx, my) = np.gradient(mask)
@@ -518,10 +518,10 @@ def read_river(
             for nline, ll in enumerate(lline):
                 if ("$" not in ll) and (detect == 0):
                     try:
-                        d = convtime(ll[:19])
+                        convtime(ll[:19])
                         detect = 1
                         first_data = nline
-                    except:
+                    except ValueError:
                         continue
             # ---- Lecture des donnees
             #            data=np.genfromtxt(file_data,dtype=None,converters={0:convtime},delimiter=[19,20],skip_header=first_data)
@@ -581,7 +581,7 @@ def read_river(
 
 def fill_period(river, rstr, rend, time_units, output_type):
     # Function to put all rivers on a daily scale
-    l = river.keys()
+    river_keys = river.keys()
     rstr_sec = (
         cftime.date2num(rstr, time_units) * 86400 + 43200
     )  # start at 12:00:00 on first day
@@ -615,7 +615,7 @@ def fill_period(river, rstr, rend, time_units, output_type):
         new_time = np.append(new_time, next_mid_mth)
         new_time = new_time * 86400  # convert in second)
     ##
-    for ir, r in enumerate(l):
+    for ir, r in enumerate(river_keys):
         t = np.squeeze(river[r]["time"][:] * 86400)
         f = np.squeeze(river[r]["flow"][:])
         if output_type.upper() == "DAILY" and np.nanmean(np.diff(t)) < 86400:
@@ -760,9 +760,7 @@ def get_river_index(river, croco_class):
                 croco_class.maskr[jpos - 1 : jpos + 2, ipos - 1 : ipos + 2],
                 kernel,
                 mode="same",
-            )[
-                1, 1
-            ]  # check if point is close to mask
+            )[1, 1]  # check if point is close to mask
 
             if croco_class.maskr[jpos, ipos] == 0:
                 jpos, ipos = patch_adjust(
@@ -1094,7 +1092,6 @@ def locateji_croco(river, grd=None, graph=False, subreg=""):
         )
 
         if graph:
-
             ax.plot(river_e[ll]["ii"] - 1, river_e[ll]["jj"] - 1, "or")
             ax.plot(i2 - 1, j2 - 1, "+c")
 
@@ -1150,7 +1147,6 @@ def qtriver(
     dsrc,
     qbardir,
 ):
-
     # ------------------
 
     # ------------------
@@ -1166,10 +1162,7 @@ def qtriver(
     # may be distributed without limitation.
 
     # from __future__ import unicode_literals
-    import sys
     import os
-    import random
-    import matplotlib
     from PyQt5 import QtCore, QtWidgets
     from PyQt5.QtWidgets import (
         QPushButton,
@@ -1179,9 +1172,7 @@ def qtriver(
         QComboBox,
         QMessageBox,
     )
-    from PyQt5.QtCore import pyqtSlot, Qt
 
-    from numpy import arange, sin, pi
     from matplotlib.backends.backend_qt5agg import FigureCanvasQTAgg as FigureCanvas
     from matplotlib.backends.backend_qt5agg import (
         NavigationToolbar2QT as NavigationToolbar,
@@ -1190,9 +1181,6 @@ def qtriver(
 
     # Make sure that we are using ST5
     # matplotlib.use('Qt5Agg')
-
-    progname = os.path.basename(sys.argv[0])
-    progversion = "0.1"
 
     # --- Stockage des arguments dans un dictionnaire:
     rr = dict()
@@ -1220,9 +1208,7 @@ def qtriver(
     rr["stop"] = False
 
     class MaskProcess(FigureCanvas):
-
         def __init__(self, parent=None, width=5, height=5, dpi=200):
-
             self.fig = Figure(figsize=(width, height), dpi=dpi)
 
             FigureCanvas.__init__(self, self.fig)
@@ -1363,7 +1349,7 @@ def qtriver(
             self.quitwosav = QPushButton("Leave without modification")
             self.stop = QPushButton("Stop corrections")
 
-            l = QtWidgets.QVBoxLayout(self.main_widget)
+            boxlay = QtWidgets.QVBoxLayout(self.main_widget)
 
             hbox1 = QtWidgets.QHBoxLayout()
             hbox1.addStretch(1)
@@ -1386,7 +1372,7 @@ def qtriver(
             vbox1.addWidget(self.del_riv)
             vbox1.addStretch()
             hbox1.addLayout(vbox1)
-            l.addLayout(hbox1)
+            boxlay.addLayout(hbox1)
 
             self.meshbox.clicked.connect(self.on_mesh_click)
             self.add_riv.clicked.connect(self.on_addriv_click)
@@ -1408,7 +1394,7 @@ def qtriver(
             hbox2.addWidget(self.label2)
             hbox2.addWidget(self.textbox2)
             hbox2.addWidget(self.dirbutton)
-            l.addLayout(hbox2)
+            boxlay.addLayout(hbox2)
             ###
             hbox = QtWidgets.QHBoxLayout()
             hbox.addStretch(1)
@@ -1416,7 +1402,7 @@ def qtriver(
             hbox.addWidget(self.quitwosav)
             hbox.addWidget(self.stop)
 
-            l.addLayout(hbox)
+            boxlay.addLayout(hbox)
             ###
 
             self.dirbutton.clicked.connect(self.on_click_dir)
@@ -1515,7 +1501,7 @@ def qtriver(
                 # faire un popup puis return
                 msg = QMessageBox()
                 msg.setText("Need at least one point for this river!")
-                x = msg.exec_()
+                msg.exec_()
                 return
             self.rivpoint.removeItem(cindex)
             # update plot stuffs
@@ -1529,7 +1515,6 @@ def qtriver(
             self.on_selectriv()
 
         def update_plot(self):
-
             # Del all points in order to reorganize the line2D object and put the current point at the end
             while len(self.dd.ax.lines) > 2:
                 self.dd.ax.lines[-1].remove()  # remove point

@@ -1,11 +1,8 @@
-__author__ = "Mathieu Le Corre"
-__email__ = "mathieu.le.corre@shom.fr"
-__date__ = "2022-09"
-__license__ = "GPL3"
-
+#!/usr/bin/env python3
+# -*- coding: utf-8 -*-
 """
 ===========================================================================
-Further Information:  
+Further Information:
   http://www.croco-ocean.org
 
 This file is part of CROCOTOOLS
@@ -25,21 +22,20 @@ The land-sea mask is updated using a shapefile (.shp, default is GSHHS).
 Smoothing uses Fortran routines for better performance.
 
 ---------------------------------------------------------------------------
+Author: Mathieu Le Corre
+Email: mathieu.le.corre@shom.fr
+Date: 2022-09
+License: GPL3
+
 Changelog:
 - 2025-06 (T. Delahaye - thibault.delahaye@ird.fr): Refactored and reorganized code structure for clarity and modularity.
 """
 
 # --- Dependencies ---------------------------------------------------------
-import numpy as np
-import os, sys
 
-sys.path.append("./Modules/")
-sys.path.append("./Readers/")
-
-from croco_class import CROCO
-from tools_make_grid import *  # Importation des fonctions nécessaires de tools_make_grid
-from tools_create_grids import create_child_grid_offline
-from tools_grid_inputs import load_namelist
+from Modules.croco_class import CROCO
+from Modules.tools_create_grids import create_child_grid_offline
+from Modules.tools_grid_inputs import load_namelist
 
 
 # ---Code - body ----------------------------------------------------------

@@ -9,10 +9,6 @@ import sys
 import subprocess
 import shutil
 import argparse
-from __init__ import (
-    ENV_MOD,
-    ENV_CONDA,
-)
 
 
 def install_conda_environment(venv_conda):
@@ -56,7 +52,7 @@ def conda_env_exists(env_name):
 def compile_fortran_tools():
     """Compile Fortran tools using conda environment or system compiler."""
     print("Compiling Fortran tools...")
-    tools_path = os.path.join(ENV_MOD, "tools_fort_routines")
+    tools_path = os.path.join("Modules", "tools_fort_routines")
     env_fine = "croco_pyenv"
     comp_cmd = None
     if conda_env_exists(env_fine):
@@ -137,7 +133,7 @@ def main():
         compile_fortran = args.compile_fortran
 
     if install_conda:
-        venv_conda = "".join((ENV_CONDA, "/environment_tools.yml"))
+        venv_conda = "".join(("env", "/environment_tools.yml"))
         install_conda_environment(venv_conda)
     else:
         print("Skipping environment installation.")

@@ -1,13 +1,10 @@
-__author__ = "Mathieu Le Corre"
-__email__ = "mathieu.le.corre@shom.fr"
-__date__ = "2023-01"
-__license__ = "GPL3"
-
+#!/usr/bin/env python3
+# -*- coding: utf-8 -*-
 """
 ===========================================================================
-Further Information:  
+Further Information:
   http://www.croco-ocean.org
-  
+
 This file is part of CROCOTOOLS
 
 Create a CROCO river file
@@ -22,10 +19,10 @@ To use this script you need a .txt or .dat file following the format:
     river.nc      lon   lat  # read river netcdf on put it at lon/lat, works for 1 river
     river.nc       X     X   # read rivers in netcdf and look for lon/lat in it
     river_2d.nc    x    Qmin # Read a 2D river map and will automatically place rivers
-                             # with flow>=Qmin 
+                             # with flow>=Qmin
 
 If river data is in format .txt or .dat it needs to follow the standart:
-%d/%m/%Y %H:%M:%S     lon     lat   
+%d/%m/%Y %H:%M:%S     lon     lat
 or
 %Y/%m/%d %H:%M:%S     lon     lat
 
@@ -34,18 +31,23 @@ In the current state the script can not handle temperature time series for river
 The script is only working for interranual data but you can create a cycle to build your own climatology.
 
 The script works ad follow:
-    - reads input text file 
+    - reads input text file
     - reads river data and restrictis to temporal coverage
     - interpolates data on the same time axis
     - reads croco_grd
     - positions rivers on croco_grd (with eventually manual edition)
-    - creates croco_runoff and fills it 
+    - creates croco_runoff and fills it
     - creates text file to fill croco.in
     - summaries river positions
 
 Thanks to Pierrick Penven and Guillaume Charria for their help
 
 ---------------------------------------------------------------------------
+Author: Mathieu Le Corre
+Email: mathieu.le.corre@shom.fr
+Date: 2022-09
+License: GPL3
+
 Changelog:
 - 2025-06 (T. Delahaye - thibault.delahaye@ird.fr): Refactored and reorganized code structure for clarity and modularity.
 """
@@ -55,22 +57,12 @@ Changelog:
 # --- Dependencies ---------------------------------------------------------
 
 import numpy as np
-import sys
-import glob
-import pylab as plt
-import cftime
 from dateutil.relativedelta import relativedelta
-import matplotlib.pyplot as py
-import netCDF4 as netcdf
-import configparser
-
-import matplotlib as plt
 from datetime import datetime
 
-sys.path.append("./Modules/")
-import croco_class as Croco
-import tools_make_river as riv_tools
-import widgets_n_tools_rivers as riv_widgets
+import Modules.croco_class as Croco
+import Modules.tools_make_river as riv_tools
+import Modules.widgets_n_tools_rivers as riv_widgets
 
 # --- USER CHANGES ---------------------------------------------------------
 
@@ -135,18 +127,18 @@ lat_river = np.array([])
 for x in data:
     try:
         lon_river = np.append(lon_river, float(x[1]))
-    except:
+    except (ValueError, TypeError):
         try:
             lon_river = np.append(lon_river, int(x[1]))
-        except:
+        except (ValueError, TypeError):
             lon_river = np.append(lon_river, np.nan)
-    #######
+
     try:
         lat_river = np.append(lat_river, float(x[2]))
-    except:
+    except (ValueError, TypeError):
         try:
             lat_river = np.append(lat_river, int(x[2]))
-        except:
+        except (ValueError, TypeError):
             lat_river = np.append(lat_river, np.nan)
 
 # --- Read rivers data ------------------------------------------------

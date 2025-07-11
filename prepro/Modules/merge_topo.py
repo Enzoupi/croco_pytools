@@ -206,7 +206,7 @@ def create_depth_grid_from_points(
     # Loop over the chunks in both x and y directions
     for i, j in product(list(range(nchunk)), list(range(nchunk))):
         if nchunk > 1:
-            print(f"🧩 Processing chunk ({i+1}/{nchunk}, {j+1}/{nchunk})")
+            print(f"🧩 Processing chunk ({i + 1}/{nchunk}, {j + 1}/{nchunk})")
 
         # Overlap between chunks to avoid edge effects
         dx1 = 2
@@ -258,15 +258,17 @@ def create_depth_grid_from_points(
                 np.isnan(rmask[dy1 : ny2i - ny1i - dy2, dx1 : nx2i - nx1i - dx2])
             ] = 1
 
-            print(f"✅ Chunk ({i+1}/{nchunk}, {j+1}/{nchunk}) processed successfully!")
+            print(
+                f"✅ Chunk ({i + 1}/{nchunk}, {j + 1}/{nchunk}) processed successfully!"
+            )
 
-        except:  # If there are no polygons in the chunk, set the mask to 1 (marking the whole chunk)
-            print(f"ℹ️ No polygons found in chunk ({i+1}/{nchunk}, {j+1}/{nchunk})")
+        except Exception:  # If there are no polygons in the chunk, set the mask to 1 (marking the whole chunk)
+            print(f"ℹ️ No polygons found in chunk ({i + 1}/{nchunk}, {j + 1}/{nchunk})")
             mask[ny1i + dy1 : ny2i - dy2, nx1i + dx1 : nx2i - dx2] = 1
             continue  # Continue to the next chunk
 
     # Apply the mask to set depths inside polygons to NaN
-    grid_depth_masked = np.where(mask == False, np.nan, grid_depth)
+    grid_depth_masked = np.where(not mask, np.nan, grid_depth)
 
     # ──────────────────────────────────────────────────────────
     # ▶ SECTION 6: Dataset creation for export◀
@@ -479,6 +481,7 @@ def merge_multiple_grids(grid_files, buffer_width, final_output_file, coarsen_fa
     -------
     None
     """
+    import tempfile
 
     # Initialize with the first high resolution grid (the finest)
     current_high_res = grid_files[0]  # Start with the finest resolution grid
@@ -794,10 +797,10 @@ def merge_smooth(
     # Creating the grid 2 corresponding meshgrid
     lon_grid_2, lat_grid_2 = np.meshgrid(lon2, lat2)
 
-    # Get 1D  longitudes/latitudes from meshgrid 2
-    lon_flat_2 = lon_grid_2.ravel()
-    lat_flat_2 = lat_grid_2.ravel()
-    z_flat_2 = z2.ravel()
+    # Get 1D  longitudes/latitudes from meshgrid 2  # never used TODO check
+    # lon_flat_2 = lon_grid_2.ravel()
+    # lat_flat_2 = lat_grid_2.ravel()
+    # z_flat_2 = z2.ravel()
 
     # Create a new grid for ds2 with the specified resolution
     new_lon_2 = np.arange(lon2.min(), lon2.max(), resolution_lon)
@@ -910,10 +913,10 @@ def merge_smooth(
     # Retrieve the original grid from ds1 (high-resolution grid)
     lon_grid_1, lat_grid_1 = np.meshgrid(lon1, lat1)
 
-    # Flatten the 2D grids and their corresponding values
-    lon_flat_1 = lon_grid_1.ravel()
-    lat_flat_1 = lat_grid_1.ravel()
-    z_flat_1 = z1.ravel()
+    # Flatten the 2D grids and their corresponding values # never used ? TODO check
+    # lon_flat_1 = lon_grid_1.ravel()
+    # lat_flat_1 = lat_grid_1.ravel()
+    # z_flat_1 = z1.ravel()
 
     # Identify the overlapping region between the two grids
     lon_min_1, lon_max_1 = lon1.min(), lon1.max()  # Longitude extent of grid 1
@@ -1013,7 +1016,7 @@ def merge_smooth(
         mask_transition = mask_dilated & ~mask_eroded
 
         # Compute the interpolation mask for areas not covered by the dilated mask
-        mask_interpolation = mask_nan & ~mask_dilated
+        # mask_interpolation = mask_nan & ~mask_dilated # ?? never used TODO check
 
         # Apply binary dilation to the transition mask to expand it
         transition_dilated = binary_dilation(mask_transition, structure=np.ones((3, 3)))
@@ -1431,7 +1434,7 @@ def merge_smooth(
     try:
         topo_type = topo_reader.lookvar(low_res)
 
-    except:
+    except Exception:
         topo_type = {"lon": "lon", "lat": "lat", "topo": "topo", "zaxis": "up"}
 
     # Create a DataArray for the interpolated data and cast it to float32
@@ -1448,9 +1451,7 @@ def merge_smooth(
             topo_type["lon"]: new_lon_unique,
         },  # Add coordinates dynamically
         dims=[topo_type["lat"], topo_type["lon"]],  # Specify dimensions dynamically
-    ).chunk(
-        {"lat": 100, "lon": 100}
-    )  # Chunking
+    ).chunk({"lat": 100, "lon": 100})  # Chunking
 
     # Create a Dataset to organize the variables
     ds_to_save = xr.Dataset(
@@ -1579,18 +1580,20 @@ def kring_merging(
     df = df.drop_duplicates().sort_values(by=["lat", "lon"])
 
     print("🔍 Filtering data within specified bounds...")
-    # Filter data within the specified latitude and longitude bounds
-    filtered_data = df[
-        (df["lat"] >= lat_bounds[0])
-        & (df["lat"] <= lat_bounds[1])
-        & (df["lon"] >= lon_bounds[0])
-        & (df["lon"] <= lon_bounds[1])
-    ]
 
-    # Extract longitude, latitude, and depth from the filtered data
-    lon = filtered_data["lon"].values
-    lat = filtered_data["lat"].values
-    depth = filtered_data["depth"].values
+    # filtered_data nerver used ?? TODO Check
+    # # Filter data within the specified latitude and longitude bounds
+    # filtered_data = df[
+    #     (df["lat"] >= lat_bounds[0])
+    #     & (df["lat"] <= lat_bounds[1])
+    #     & (df["lon"] >= lon_bounds[0])
+    #     & (df["lon"] <= lon_bounds[1])
+    # ]
+
+    # # Extract longitude, latitude, and depth from the filtered data
+    # lon = filtered_data["lon"].values
+    # lat = filtered_data["lat"].values
+    # depth = filtered_data["depth"].values
 
     # ──────────────────────────────────────────────────────────
     # ▶ SECTION 2: Shapefile data local extraction◀
@@ -1682,8 +1685,8 @@ def kring_merging(
         )
 
         # Extract longitude, latitude, and depth variables
-        lons_subset = subset[net_x].values
-        lats_subset = subset[net_y].values
+        # lons_subset = subset[net_x].values
+        # lats_subset = subset[net_y].values
         depths_subset = subset[net_z].values
 
         # Creating the future grid using netcdf meshing for future comparisons
@@ -1750,7 +1753,7 @@ def kring_merging(
     # Loop over the chunks in both x and y directions
     for i, j in product(list(range(nchunk)), list(range(nchunk))):
         if nchunk > 1:
-            print(f"🧩 Processing chunk ({i+1}/{nchunk}, {j+1}/{nchunk})")
+            print(f"🧩 Processing chunk ({i + 1}/{nchunk}, {j + 1}/{nchunk})")
 
         # Overlap between chunks to avoid edge effects
         dx1 = 2
@@ -1794,15 +1797,17 @@ def kring_merging(
                 np.isnan(rmask[dy1 : ny2i - ny1i - dy2, dx1 : nx2i - nx1i - dx2])
             ] = 1
 
-            print(f"✅ Chunk ({i+1}/{nchunk}, {j+1}/{nchunk}) processed successfully!")
+            print(
+                f"✅ Chunk ({i + 1}/{nchunk}, {j + 1}/{nchunk}) processed successfully!"
+            )
 
-        except:  # If there are no polygons in the chunk, set the mask to 1 (marking the whole chunk)
-            print(f"ℹ️ No polygons found in chunk ({i+1}/{nchunk}, {j+1}/{nchunk})")
+        except Exception:  # If there are no polygons in the chunk, set the mask to 1 (marking the whole chunk)
+            print(f"ℹ️ No polygons found in chunk ({i + 1}/{nchunk}, {j + 1}/{nchunk})")
             mask[ny1i + dy1 : ny2i - dy2, nx1i + dx1 : nx2i - dx2] = 1
             continue  # Continue to the next chunk
 
     # Apply the mask to set depths inside polygons to NaN
-    grid_depth_masked = np.where(mask == False, np.nan, grid_depth)
+    grid_depth_masked = np.where(not mask, np.nan, grid_depth)
 
     # ──────────────────────────────────────────────────────────
     # ▶ SECTION 6: Dataset creation for export◀
@@ -1850,12 +1855,12 @@ def mblend_smoothing(high_res, low_res, far_edge, output_file, gisbase, EPSG_num
                     sits on the middle of the low resolution DEM) a lower number may produce a more regular blend.
 
     """
+    import tempfile  # Always needed, so import upfront
 
     try:
         import subprocess
         import shutil
         import binascii
-        import tempfile
         import grass.script as gscript
         import grass.script.setup as gsetup
     except ImportError as e:

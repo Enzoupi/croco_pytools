@@ -1,11 +1,9 @@
 # --- Dependencies ---------------------------------------------------------
 
-import sys
-from tools_make_grid import (
+from Modules.tools_make_grid import (
     inputs,
     inputs_smth,
     EasyGrid,
-    GetMask,
     GetTopo,
     topo_prt,
     Inputs_smth_c2c,

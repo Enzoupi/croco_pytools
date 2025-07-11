@@ -1,14 +1,12 @@
 import numpy as np
-import Cgrid_transformation_tools as grd_tools
-import sigmagrid_tools as sig_tools
-import netcdf_tools as nc_tools
+import Modules.sigmagrid_tools as sig_tools
+import Modules.netcdf_tools as nc_tools
 import netCDF4 as netcdf
 from datetime import datetime
 from collections import OrderedDict
 
 
 class CROCO_grd(object):
-
     def __init__(self, filename, sigma_params=None):
         print("Reading CROCO grid: %s" % filename)
         self.grid_file = filename
@@ -198,7 +196,6 @@ class CROCO_grd(object):
 
 
 class CROCO:
-
     def create_ini_nc(
         self, filename, grdobj, created_by="make_ini.py", tracers=["temp", "salt"]
     ):  # fillval
@@ -313,7 +310,6 @@ class CROCO:
                 prog_vars[trc] = ["rho3d", "", ""]
 
         for varname, value in zip(prog_vars.keys(), prog_vars.values()):
-
             if "rho3d" in value[0]:
                 dims = ("time", "s_rho", "eta_rho", "xi_rho")
 
@@ -499,7 +495,7 @@ class CROCO:
         """
         #        prt_grd=[AGRIF,prt_file,coef,imi,imax,jmin,jmax]
         if prt_grd is not None:
-            if prt_grd[0] == True:  # Means we are in AGRIF
+            if prt_grd[0]:  # Means we are in AGRIF
                 lev = prt_grd[1][-1]
                 if not lev.isnumeric():
                     grid_name = "croco_grd.nc.1"
@@ -540,7 +536,6 @@ class CROCO:
             # nc.variables['el'][:] = inputs.ny
 
         else:  # Usual case
-
             nc.nx = np.int32(inputs.nx)
             nc.ny = np.int32(inputs.ny)
             nc.size_x = inputs.size_x
@@ -733,7 +728,6 @@ class CROCO:
         nc.variables["tide_Eamp"].units = "Meter"
 
         if cur:
-
             nc.createVariable("tide_Cmin", "f8", ("tide_period", "eta_rho", "xi_rho"))
             nc.variables["tide_Cmin"].long_name = (
                 "Tidal current ellipse semi-minor axis"
@@ -755,7 +749,6 @@ class CROCO:
             nc.variables["tide_Cphase"].units = "Meter"
 
         if pot:
-
             nc.createVariable("tide_Pamp", "f8", ("tide_period", "eta_rho", "xi_rho"))
             nc.variables["tide_Pamp"].long_name = "Tidal potential amplitude"
             nc.variables["tide_Pamp"].units = "Meter"
@@ -767,7 +760,6 @@ class CROCO:
         nc.close()
 
     def create_river_nc(self, filename, grdobj, Nsrc, TS, created_by="make_river.py"):
-
         nc = netcdf.Dataset(filename, "w", format="NETCDF4")
         nc.created = datetime.now().isoformat()
         nc.type = "CROCO river file produced by %s" % created_by
