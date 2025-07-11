@@ -23,8 +23,8 @@ from dateutil.relativedelta import relativedelta
 
 # Local libraries
 sys.path.extend(["./Modules/", "./Readers/", "./Modules/graphicUI_tools/"])
-import croco_class as Croco
-import tools_make_river as riv_tools
+import Modules.croco_class as Croco
+import Modules.tools_make_river as riv_tools
 
 # Third-Party Library Imports
 import numpy as np

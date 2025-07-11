@@ -1,4 +1,4 @@
-from progressbar import progressbar
+from Modules.progressbar import progressbar
 import numpy as np
 import sys
 

@@ -1,6 +1,6 @@
 import numpy as np
 import xarray as xr
-import ibc_reader as dico
+import Readers.ibc_reader as dico
 
 """
 This class need to:
