@@ -710,17 +710,20 @@ def setup_widgets(parent_grid=False):
 
                 load_btn.on_click(manual_load_clicked)
 
-                display(
-                    widgets.VBox(
-                        [
-                            widgets.HTML("<b>🧭 Manual selection of .nml file</b>"),
-                            file_dropdown,
-                            manual_input,
-                            load_btn,
-                            msg_output,
-                        ]
+                with output:
+                    clear_output()
+                    display(
+                        widgets.VBox(
+                            [
+                                widgets.HTML("<b>🧭 Manual selection of .nml file</b>"),
+                                file_dropdown,
+                                manual_input,
+                                load_btn,
+                                msg_output,
+                            ]
+                        )
                     )
-                )
+
             else:
                 with output:
                     clear_output()
@@ -1488,17 +1491,19 @@ def setup_widgets_agrif():
 
                 load_btn.on_click(manual_load_clicked)
 
-                display(
-                    widgets.VBox(
-                        [
-                            widgets.HTML("<b>🧭 Manual selection of .nml file</b>"),
-                            file_dropdown,
-                            manual_input,
-                            load_btn,
-                            msg_output,
-                        ]
+                with output:
+                    clear_output()
+                    display(
+                        widgets.VBox(
+                            [
+                                widgets.HTML("<b>🧭 Manual selection of .nml file</b>"),
+                                file_dropdown,
+                                manual_input,
+                                load_btn,
+                                msg_output,
+                            ]
+                        )
                     )
-                )
 
             else:
                 print(
