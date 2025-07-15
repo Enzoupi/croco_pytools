@@ -885,7 +885,7 @@ class getdata:
             pf = 1.043 + 0.414 * cosn
         elif input_wav.lower() == "mt":
             pf = np.sqrt(
-                (one + 0.203 * cosn + 0.040 * cos2n) ** 2
+                (1.0 + 0.203 * cosn + 0.040 * cos2n) ** 2
                 + (0.203 * sinn + 0.040 * sin2n) ** 2
             )
         elif input_wav.lower() == "chi1":
@@ -1050,7 +1050,7 @@ class getdata:
             pu = np.deg2rad(-23.7 * sinn + 2.7 * sin2n - 0.4 * sin3n)
         elif input_wav.lower() == "mt":
             pu = np.arctan(
-                -(0.203 * sinn + 0.040 * sin2n) / (one + 0.203 * cosn + 0.040 * cos2n)
+                -(0.203 * sinn + 0.040 * sin2n) / (1.0 + 0.203 * cosn + 0.040 * cos2n)
             )
         else:
             print("No phase correction for wave %s" % input_wav)
