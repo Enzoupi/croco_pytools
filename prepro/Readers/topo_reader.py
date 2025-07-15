@@ -16,9 +16,11 @@ def lookvar(topo_file):
             "zaxis": "up",
             "srtm": True,
         }
-    # homonym file
+    # homonym file :
+    # for French atlantic coast data dowloaded from
+    #  https://diffusion.shom.fr/donnees/bathymerie/mnt-facade-atl-homonim.html
     elif "homonim" in topo_file.split("/")[-1].lower():
-        dico = {"lon": "longitude", "lat": "latitude", "topo": "H0", "zaxis": "down"}
+        dico = {"lon": "x", "lat": "y", "topo": "z", "zaxis": "up"}
     # gebco file
     elif "gebco" in topo_file.split("/")[-1].lower():
         dico = {"lon": "lon", "lat": "lat", "topo": "topo", "zaxis": "up"}
