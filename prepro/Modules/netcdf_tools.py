@@ -2,7 +2,7 @@ import netCDF4 as netcdf
 import numpy as np
 
 
-def read_nc(filename, varname, indices="[:]"):
+def read_nc(filename, varname):
     """
     Read a variable in a netcdf using netCDF4.Dataset
 
@@ -15,10 +15,12 @@ def read_nc(filename, varname, indices="[:]"):
       var               Retreive var the asked for
     """
     try:
-        with netcdf.Dataset(filename, "r"):
-            var = eval("".join(("nc.variables[varname]", indices)))
-    except Exception:
-        raise
+        with netcdf.Dataset(filename) as nc:
+            var = nc.variables[varname]
+    except Exception as e:
+        raise RuntimeError(
+            f"Failed to read variable '{varname}' from '{filename}': {e}"
+        ) from e
     #
     if "float32" in var.dtype.name:
         return var.astype(np.float64)
@@ -26,7 +28,7 @@ def read_nc(filename, varname, indices="[:]"):
         return var
 
 
-def read_nc_mf(filename, varname, indices="[:]", time_dim="time"):
+def read_nc_mf(filename, varname, time_dim="time"):
     """
     Read a variable in multiple netcdf using netCDF4.MFDataset
 
@@ -44,13 +46,13 @@ def read_nc_mf(filename, varname, indices="[:]", time_dim="time"):
     try:
         try:
             # Load over unlimited dimension
-            with netcdf.MFDataset(filename):
-                var = eval("".join(("nc.variables[varname]", indices)))
+            with netcdf.MFDataset(filename) as nc:
+                var = nc.variables[varname]
         except Exception:
             try:
                 # Load over time dimension
-                with netcdf.MFDataset(filename, aggdim=time_dim):
-                    var = eval("".join(("nc.variables[varname]", indices)))
+                with netcdf.MFDataset(filename, aggdim=time_dim) as nc:
+                    var = nc.variables[varname]
             except Exception:
                 print(
                     "Vars can not be loaded along %s. Please specify time_dim in read_nc_mf."
