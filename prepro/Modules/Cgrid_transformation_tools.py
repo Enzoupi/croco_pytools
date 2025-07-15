@@ -263,7 +263,7 @@ def v2rho_2d(var_v):
 
     [L, Mp] = var_v.shape
     Lp = L + 1
-    Lm = LM - 1
+    Lm = L - 1
     var_rho = np.zeros((Lp, Mp))
     var_rho[1:L, :] = 0.5 * (var_v[0:Lm:, :] + var_v[1:L, :])
     var_rho[0, :] = var_rho[1, :]
