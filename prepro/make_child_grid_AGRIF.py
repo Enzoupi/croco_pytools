@@ -59,7 +59,7 @@ from tools_grid_inputs import load_namelist_agrif
 # ============================
 
 # Load namelist in a dictionnary
-config = load_namelist_agrif("zoom_agrif.ini")
+config = load_namelist_agrif("zoom_agrif.nml")
 
 coef = config["coef"]
 imin = config["imin"]

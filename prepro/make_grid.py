@@ -54,7 +54,7 @@ from tools_grid_inputs import load_namelist
 # ============================
 
 # Load namelist in a dictionnary
-config = load_namelist("grid.ini")
+config = load_namelist("grid.nml")
 
 # Data assiociated to variables from the '.ini' namelist
 tra_lon = config["tra_lon"]
