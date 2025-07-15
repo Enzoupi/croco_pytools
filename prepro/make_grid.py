@@ -36,21 +36,39 @@ Changelog:
 """
 
 # --- Dependencies ---------------------------------------------------------
+import argparse
 from Modules.croco_class import CROCO
 from Modules.tools_create_grids import create_classic_grid
 from Modules.tools_grid_inputs import load_namelist, prepare_variables
 
 
-# Load namelist in a dictionnary
-config = load_namelist("grid.nml")
+def main():
+    # Parse command-line arguments
+    parser = argparse.ArgumentParser(
+        description="Generate CROCO grid NetCDF from a namelist file."
+    )
+    parser.add_argument(
+        "filePath",
+        nargs="?",  # Makes it optional
+        default="grid.nml",  # Default value
+        type=str,
+        help="Path to the grid.nml file (default: grid.nml)",
+    )
+    args = parser.parse_args()
+
+    # Load namelist
+    config = load_namelist(args.filePath)
+
+    variables = prepare_variables(config)
+    # Merging topo/bathy,coastline mask and grid size and mesh data
+    grid, inputs = create_classic_grid(
+        **{k: v for k, v in variables.items() if k != "output_file"}
+    )
+
+    # Save netcdf
+    print("Writing Topography")
+    CROCO.create_grid_nc(None, config["Files"]["output_file"], inputs, grid)
 
 
-variables = prepare_variables(config)
-# Merging topo/bathy,coastline mask and grid size and mesh data
-grid, inputs = create_classic_grid(
-    **{k: v for k, v in variables.items() if k != "output_file"}
-)
-
-# --- Save netcdf -------------------------------------------------
-print("Writing Topography")
-CROCO.create_grid_nc(None, config["Files"]["output_file"], inputs, grid)
+if __name__ == "__main__":
+    main()
