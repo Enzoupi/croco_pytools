@@ -29,7 +29,7 @@ test:
     - source $(conda info --base)/etc/profile.d/conda.sh
     - conda activate croco_pyenv
     - python make_grid.py
-    - python make_tide.py
+    - python make_tides.py
   artifacts:
     paths:
       - results
