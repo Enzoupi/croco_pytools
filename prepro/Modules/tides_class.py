@@ -36,9 +36,13 @@ class getdata:
             xr_list_ssh += [xr.open_dataset(inpt)]
         dataxr_ssh = xr.concat(xr_list_ssh, dim="ntides", data_vars="different")
 
+        ssh_varname = self.var["H_" + part1_suf]
+        ssh_part1 = dataxr_ssh[ssh_varname]
+        ssh_varname = self.var["H_" + part2_suf]
+        ssh_part2 = dataxr_ssh[ssh_varname]
         self.ncglo = {
-            "ssh_part1": eval("".join(("dataxr_ssh." + self.var["H_" + part1_suf]))),
-            "ssh_part2": eval("".join(("dataxr_ssh." + self.var["H_" + part2_suf]))),
+            "ssh_part1": ssh_part1,
+            "ssh_part2": ssh_part2,
         }
 
         # Handling current variables
