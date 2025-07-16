@@ -89,33 +89,21 @@ class getdata:
                     #                   if len(grd_file)>0 and os.path.exists(grd_file[0]):
                     print("Found " + grd_file[0] + " for grid file")
                     xar = xr.open_dataset(grd_file[0])
-                    # Try accessing as attributes:
-                    try:
-                        hu = getattr(xar, self.var["topou"])
-                        hv = getattr(xar, self.var["topov"])
-                    except AttributeError:
-                        # Fallback to dictionary-style access
-                        try:
-                            hu = xar[self.var["topou"]]
-                            hv = xar[self.var["topov"]]
-                        except KeyError:
-                            # Handle missing variables here, maybe raise or exit
-                            print(
-                                f"Variables {self.var['topou']} or {self.var['topov']} not found in dataset."
-                            )
-                except (AttributeError, KeyError):
+                    hu = getattr(xar, self.var["topou"])
+                    hv = getattr(xar, self.var["topov"])
+                except Exception:
                     try:
                         hu = getattr(dataxr_u, self.var["topou"])
                         hv = getattr(dataxr_v, self.var["topov"])
-                    except (AttributeError, KeyError):
+                    except Exception:
                         try:
                             hu = getattr(dataxr_u, self.var["topor"])
                             hv = getattr(dataxr_v, self.var["topor"])
-                        except (AttributeError, KeyError):
+                        except Exception:
                             try:
                                 hu = getattr(dataxr_ssh, self.var["topor"])
                                 hv = getattr(dataxr_ssh, self.var["topor"])
-                            except (AttributeError, KeyError):
+                            except Exception:
                                 sys.exit(
                                     "Need either a grid file or topo in tpxo file to correct transport."
                                 )

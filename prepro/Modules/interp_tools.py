@@ -6,6 +6,7 @@ from Modules.sigmagrid_tools import ztosigma
 from Modules.progressbar import progressbar
 import xarray as xr
 import pyinterp
+import pyinterp.backends.xarray
 import time as tm
 
 #
@@ -612,7 +613,7 @@ def interp_tides(
 
         for tt in range(rpart.shape[0]):
             # assume rpart and impart have the same mask
-            igood = np.where(not np.isnan(rpart[tt, :]))
+            igood = np.where(~np.isnan(rpart[tt, :]))
             ibad = np.where(np.isnan(rpart[tt, :]))
 
             NzGood = np.size(igood)
@@ -780,7 +781,7 @@ def compute_uvbar_ogcm(
     # 0: Precompute valid indices (igood) and bad indices (ibad)
     ubar_ogcm_one = ubar_ogcm[0, :, :]
     vbar_ogcm_one = vbar_ogcm[0, :, :]
-    igood = np.where(not np.isnan(ubar_ogcm_one[:]))
+    igood = np.where(~np.isnan(ubar_ogcm_one[:]))
     ibad = np.where(np.isnan(ubar_ogcm_one[:]))
     # NzGood = np.size(igood) # unused TODO check
     # Nbad = np.size(ibad) # unused TODO check

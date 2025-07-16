@@ -16,7 +16,7 @@ def read_nc(filename, varname):
     """
     try:
         with netcdf.Dataset(filename) as nc:
-            var = nc.variables[varname]
+            var = nc.variables[varname][:]
     except Exception as e:
         raise RuntimeError(
             f"Failed to read variable '{varname}' from '{filename}': {e}"
@@ -47,12 +47,12 @@ def read_nc_mf(filename, varname, time_dim="time"):
         try:
             # Load over unlimited dimension
             with netcdf.MFDataset(filename) as nc:
-                var = nc.variables[varname]
+                var = nc.variables[varname][:]
         except Exception:
             try:
                 # Load over time dimension
                 with netcdf.MFDataset(filename, aggdim=time_dim) as nc:
-                    var = nc.variables[varname]
+                    var = nc.variables[varname][:]
             except Exception:
                 print(
                     "Vars can not be loaded along %s. Please specify time_dim in read_nc_mf."

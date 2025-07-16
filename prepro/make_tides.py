@@ -65,7 +65,7 @@ Yorig, Morig, Dorig = (
 inputdata = (
     "tpxo7_croco"  # Input data dictionnary as defined in the Readers/tides_reader.py
 )
-input_dir = "../../DATASETS_CROCOTOOLS/TPXO7/"
+input_dir = "../data/DATASETS_CROCOTOOLS/TPXO7/"
 input_file = "TPXO7.nc"  # Leave empty if you have multiple files
 input_type = "Re_Im"  # Format of the input data 'Amp_Phase'or 'Re_Im'
 multi_files = False  # Set to True if several input files
@@ -76,7 +76,7 @@ if multi_files:
     v_file = "u_<tides>_tpxo9_atlas_30_v5.nc"  # northward currents file names. if wave_separated put <tides> where wave name is found
 
 # CROCO grid informations
-croco_dir = "../../CROCO_FILES/"
+croco_dir = "../results/CROCO_FILES/"
 croco_grd = "croco_grd.nc"
 
 # Tide file informations
