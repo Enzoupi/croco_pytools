@@ -2,21 +2,28 @@
 import os
 import configparser
 from IPython.display import display, clear_output
-from ipywidgets import widgets, VBox, HBox, HTML, Accordion, Button, Output
+from ipywidgets import widgets, VBox, HBox, HTML, Accordion
+
 
 # --- Functions ------------------------------------------------------------
+def is_running_in_jupyter():
+    try:
+        from IPython import get_ipython
+
+        return get_ipython() is not None
+    except (ImportError, AttributeError):
+        return False
 
 
-def load_namelist(filename, parent_grid=False):
+def load_namelist(filename):
     """
-    Load the namelist variables from the specified configuration file.
+    Load and parse a grid.nml file into a typed dictionary structure.
 
     Parameters:
-    - filename (str): Path to the configuration file.
-    - parent_grid (bool): Flag indicating if the Open_Boundary_Condition section should be read.
+        filename (str): Path to the configuration file.
 
     Returns:
-    - dict: A dictionary with the configuration parameters.
+        dict: Parsed and typed configuration.
     """
     if not os.path.isfile(filename):
         raise FileNotFoundError(f"The file '{filename}' does not exist.")
@@ -24,81 +31,24 @@ def load_namelist(filename, parent_grid=False):
     config = configparser.ConfigParser()
     config.read(filename)
 
-    # Initialize the return dictionary
-    params = {}
+    result = {}
 
-    # Load Grid section
-    if "Grid" in config:
-        grid = config["Grid"]
-        try:
-            params["tra_lon"] = float(grid.get("tra_lon", 0))
-            params["tra_lat"] = float(grid.get("tra_lat", 0))
-            params["size_x"] = int(grid.get("size_x", 0))
-            params["size_y"] = int(grid.get("size_y", 0))
-            params["nx"] = int(grid.get("nx", 0))
-            params["ny"] = int(grid.get("ny", 0))
-            params["rot"] = float(grid.get("rot", 0))
-        except ValueError as e:
-            raise ValueError(f"Error parsing 'Grid' section: {e}")
+    for section in config.sections():
+        result[section] = {}
+        for key, value in config[section].items():
+            # Auto-detect and convert type
+            if value.lower() in ("true", "false"):
+                result[section][key] = config.getboolean(section, key)
+            else:
+                try:
+                    result[section][key] = config.getint(section, key)
+                except ValueError:
+                    try:
+                        result[section][key] = config.getfloat(section, key)
+                    except ValueError:
+                        result[section][key] = value  # Leave as string
 
-    # Load Smoothing section
-    if "Smoothing_params" in config:
-        depth = config["Smoothing_params"]
-        try:
-            params["hmin"] = float(depth.get("hmin", 0))
-            params["hmax"] = float(depth.get("hmax", 0))
-            params["interp_rad"] = int(depth.get("interp_rad", 0))
-            params["rfact"] = float(depth.get("rfact", 0))
-            params["smooth_meth"] = depth.get("smooth_meth", "default_method")
-        except ValueError as e:
-            raise ValueError(f"Error parsing 'Smoothing_params' section: {e}")
-
-    # Load Files section
-    if "Files" in config:
-        files = config["Files"]
-        params["topofile"] = files.get("topofile", "")
-        params["shp_file"] = files.get("shp_file", "")
-        params["output_file"] = files.get("output_file", "")
-
-        if parent_grid:
-            params["parent_grid"] = files.get("parent_grid", "")
-
-    # Load Single Connect section
-    if "Single_Connect" in config:
-        single_connect = config["Single_Connect"]
-        try:
-            # params['sgl_connect'] = single_connect.getboolean('sgl_connect')
-            # params['sgl_index1'] = int(single_connect.get('sgl_index1', 0))
-            # params['sgl_index2'] = int(single_connect.get('sgl_index2', 0))
-            sgl_connect = single_connect.getboolean("sgl_connect")
-            sgl_index1 = int(single_connect.get("sgl_index1", 20))
-            sgl_index2 = int(single_connect.get("sgl_index2", 20))
-            params["sgl_connect"] = [sgl_connect, sgl_index1, sgl_index2]
-        except ValueError as e:
-            raise ValueError(f"Error parsing 'Single_Connect' section: {e}")
-
-    # Load Open Boundary Condition section if parent_grid=True
-    if parent_grid and "Open_Boundary_Condition" in config:
-        open_boundary = config["Open_Boundary_Condition"]
-        try:
-            params["north"] = open_boundary.getboolean("north")
-            params["south"] = open_boundary.getboolean("south")
-            params["west"] = open_boundary.getboolean("west")
-            params["east"] = open_boundary.getboolean("east")
-            params["merging_area"] = int(open_boundary.get("merging_area", 5))
-            # Read and process 'dirs'
-            dirs_string = open_boundary.get("dirs", "")
-            params["dirs"] = [
-                d.strip() for d in dirs_string.split(",") if d.strip()
-            ]  # Split by commas and strip whitespace
-
-        except ValueError as e:
-            raise ValueError(f"Error parsing 'Open_Boundary_Condition' section: {e}")
-
-    return params
-
-
-# --
+    return result
 
 
 def load_namelist_agrif(filename):
@@ -737,7 +687,6 @@ def setup_widgets(parent_grid=False):
     def load_values(b):
         from pathlib import Path
         import configparser
-        import os
 
         ini_path = None
         config = None
@@ -828,14 +777,6 @@ def setup_widgets(parent_grid=False):
         except Exception as e:
             from IPython.display import display, clear_output
             import ipywidgets as widgets
-
-            def is_running_in_jupyter():
-                try:
-                    from IPython import get_ipython
-
-                    return get_ipython() is not None
-                except:
-                    return False
 
             if is_running_in_jupyter():
                 nml_files = sorted(Path(".").glob("*.nml"))
@@ -1208,7 +1149,7 @@ def setup_widgets_agrif():
     Widgets for notebook make_grid.ipynb user's changes section with AGRIF parameters.
     """
     # Always consider parent_grid as True
-    parent_grid = True
+    # parent_grid = True
     saved_config = {}
 
     # # Define widgets
@@ -1559,14 +1500,6 @@ def setup_widgets_agrif():
             # If tkinter fails or not available, fallback to Jupyter widgets
             from IPython.display import display, clear_output
             import ipywidgets as widgets
-
-            def is_running_in_jupyter():
-                try:
-                    from IPython import get_ipython
-
-                    return get_ipython() is not None
-                except:
-                    return False
 
             if is_running_in_jupyter():
                 from pathlib import Path
