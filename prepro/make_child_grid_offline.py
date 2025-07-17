@@ -45,7 +45,7 @@ from Modules.tools_grid_inputs import load_namelist
 # ============================
 
 # Load namelist in a dictionnary
-config = load_namelist("zoom_offline.ini", parent_grid=True)
+config = load_namelist("zoom_offline.nml", parent_grid=True)
 
 # Data assiociated to variables from the '.ini' namelist
 tra_lon = config["tra_lon"]
