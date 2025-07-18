@@ -11,7 +11,7 @@ test:
   before_script:
     - |
       cat > ~/.cdsapirc << EOF
-      url: https://ewds.climate.copernicus.eu/api/v1
+      url: https://ewds.climate.copernicus.eu/api
       key: $CDSAPI_KEY
       EOF
     - chmod 600 ~/.cdsapirc
