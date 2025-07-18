@@ -1,154 +1,57 @@
 import cdsapi
-import datetime
 import os
-
 from Modules.croco_class import CROCO_grd
 
-
 """
-download_glofas_river.py
-========================
-
-Download monthly grib files of daily river discharges from CMEMS-GLOFAS
+Download monthly files of daily river discharges from CMEMS-GLOFAS
 https://ewds.climate.copernicus.eu/datasets/cems-glofas-historical?tab=overview
-Tranform each grib file into a netcdf file
 
 Require ECMWF CDS API for data request
 https://ewds.climate.copernicus.eu/how-to-api
-Require CDO for grib to netcdf conversions
-
-Once the files are dowloaded a mean file should be computed with ncra
-
 """
 
+# === USER CONFIGURATION ===
+# TODO : create an ini file and pass this file in executable with argument
+Ystart, Mstart = 2013, 1
+Yend, Mend = 2013, 1
 
-#
-################################################################################
-################################################################################
-#
-#
-#
-# Main Program
-#
-#
-#
-################################################################################
-###########################  USER DATA  ########################################
-################################################################################
-
-Ystart, Mstart = 2013, 1  # Starting month
-Yend, Mend = 2013, 1  # Ending month
-
-# product = 'cems-glofas-historical'
 dataset = "cems-glofas-historical"
 
 croco_dir = "../results/CROCO_FILES"
 croco_grd = "croco_grd.nc"
 
-###
 output_dir = "../data/DATA_RIVER/"
 output_name = "cems_glofas"
 
-#
-################################################################################
-###########################  END OF USER DATA  #################################
-################################################################################
-#
-
-if not os.path.exists(output_dir):
-    os.makedirs(output_dir)
+# === INITIALISATION ===
+os.makedirs(output_dir, exist_ok=True)
 
 grd = CROCO_grd(f"{croco_dir}/{croco_grd}")
 area = [grd.latmax() + 1.0, grd.lonmin() - 1.0, grd.latmin() - 1.0, grd.lonmax() + 1.0]
-months = ["01", "02", "03", "04", "05", "06", "07", "08", "09", "10", "11", "12"]
 
-#
-# Start the CDS API
-#
 client = cdsapi.Client()
-print("client connected")
-#
-# Loop on the years and months
-#
-for Y in range(Ystart, Yend + 1):
-    if Y == Ystart:
-        mo_min = Mstart
-    else:
-        mo_min = 1
+print("Client connected")
 
-    if Y == Yend:
-        mo_max = Mend
-    else:
-        mo_max = 12
+# === MAIN LOOP  ===
+for Y in range(Ystart, Yend + 1):
+    mo_min = Mstart if Y == Ystart else 1
+    mo_max = Mend if Y == Yend else 12
 
     for M in range(mo_min, mo_max + 1):
-        outfile_grib = f"{output_dir}/{output_name}_Y{Y}_M{M:02d}.grb"
         outfile_nc = f"{output_dir}/{output_name}_Y{Y}_M{M:02d}.nc"
 
-        #
-        # Define the request
-        #
-
-        dataset = "cems-glofas-historical"
         request = {
             "system_version": ["version_4_0"],
             "hydrological_model": ["lisflood"],
             "product_type": ["consolidated"],
             "variable": ["river_discharge_in_the_last_24_hours"],
             "hyear": [str(Y)],
-            "hmonth": [months[M - 1]],
-            "hday": [
-                "01",
-                "02",
-                "03",
-                "04",
-                "05",
-                "06",
-                "07",
-                "08",
-                "09",
-                "10",
-                "11",
-                "12",
-                "13",
-                "14",
-                "15",
-                "16",
-                "17",
-                "18",
-                "19",
-                "20",
-                "21",
-                "22",
-                "23",
-                "24",
-                "25",
-                "26",
-                "27",
-                "28",
-                "29",
-                "30",
-                "31",
-            ],
+            "hmonth": [f"{M:02d}"],
+            "hday": [f"{d:02d}" for d in range(1, 32)],
             "data_format": "netcdf",
             "download_format": "unarchived",
             "area": area,
         }
 
-        # Printing message on screen
-        #
-
-        print(request)
-        info_time_clock = datetime.datetime.now().strftime("%Y-%m-%d %H:%M:%S")
-        print("                                                           ")
-        print("-----------------------------------------------------------")
-        print("" + info_time_clock)
-        print(" GLOFAS data request, please wait...                       ")
-        print("-----------------------------------------------------------")
-        print("Request options: ")
-
+        print(f"Requesting GLOFAS data for {Y}-{M:02d}, please wait...")
         client.retrieve(dataset, request, outfile_nc)
-
-
-#     ncrename_cmd = ["ncrename", "-v", "old_var,new_var", outfile_nc]
-# subprocess.run(ncrename_cmd, check=True)
