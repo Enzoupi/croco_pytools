@@ -142,7 +142,7 @@ for x in data:
             lat_river = np.append(lat_river, np.nan)
 
 # --- Read rivers data ------------------------------------------------
-river_obs = riv_tools.read_river(
+    river_obs = riv_tools.read_river(
     list_river_files, lon_river, lat_river, rstr, rend, time_units
 )
 

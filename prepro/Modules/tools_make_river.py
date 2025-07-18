@@ -225,10 +225,13 @@ def read_river_netcdf(
         lon       Longitude of rivers
         lat       Latitude of rivers
     """
+    #data = xr.open_dataset(files,decode_times=False)
     data = xr.open_dataset(files)
-    print("Asuming time variable is 'time'")
+    print("Asuming time variable is 'valid_time'")
     try:
-        time = plt.date2num(data.time.values)
+        time = plt.date2num(data.valid_time.values)
+        #time = plt.date2num(data.time.values)
+        #time = plt.date2num(data.time.values) / 86400
     except AttributeError:
         try:
             time = plt.date2num(data.TIME.values)
@@ -264,15 +267,18 @@ def read_river_netcdf(
     flip_lat = 0
     data_units = ["m3 s-1", "m**3 s**-1", "m3/s"]
     for ii in data.data_vars:  # Loop to find variables to use
+        print(ii)
         try:
             if data[ii].units in data_units:
                 dbt_var.append(ii)
         except AttributeError:
             pass
     for ii in data.coords:
+        print(ii)
         try:
+            units = data[ii].attrs.get("units", None)
             if (
-                data[ii].attrs["units"] in ["degrees_north", "degree_north"]
+                units in ["degrees_north", "degree_north"]
                 and lat_pos is None
             ):
                 lat_var.append(ii)
@@ -280,7 +286,7 @@ def read_river_netcdf(
                     flip_lat = 1
 
             elif (
-                data[ii].attrs["units"] in ["degrees_east", "degree_east"]
+                units in ["degrees_east", "degree_east"]
                 and lon_pos is None
             ):
                 lon_var.append(ii)
@@ -756,6 +762,11 @@ def get_river_index(river, croco_class):
             kernel = np.arange(9) % 2  #  0 1 0
             kernel = kernel.reshape((3, 3))  #  1 0 1
             #  0 1 0
+            # window = croco_class.maskr[jpos - 1 : jpos + 2, ipos - 1 : ipos + 2]
+            # if window.shape != (3, 3):
+            #     print(f"WARNING: River {ll} position ({jpos},{ipos}) too close to grid edge, skipping mask check.")
+            #     check = 0
+            # else:
             check = ss.convolve(
                 croco_class.maskr[jpos - 1 : jpos + 2, ipos - 1 : ipos + 2],
                 kernel,

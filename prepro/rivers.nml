@@ -3,7 +3,7 @@ yorig = 2013
 ystart = 2013
 mstart = 1
 yend = 2013
-mend = 3
+mend = 1
 
 [INPUT_DATA]
 input_dir = ./
@@ -11,8 +11,8 @@ input_file = river_list.txt
 crange = 3
 
 [CROCO_FILES]
-croco_dir = ../../CROCO_FILES/
-croco_grd = ../../croco_grd.nc
+croco_dir = ../results/CROCO_FILES/
+croco_grd = croco_grd.nc
 
 [RIVER_OUTPUT]
 river_filename = croco_runoff.nc

@@ -1,23 +1,30 @@
 import cdsapi
 import datetime
 import os
-import Modules.croco_class as Croco
+import subprocess
+    
+ENV_CP = os.path.dirname(__file__)
+ENV_MOD = os.path.join(ENV_CP, "./Modules")
+import sys
+
+sys.path.append(ENV_MOD)
+from Modules.croco_class import CROCO, CROCO_grd
+
 
 """
 download_glofas_river.py
 ========================
 
 Download monthly grib files of daily river discharges from CMEMS-GLOFAS
-https://cds.climate.copernicus.eu/cdsapp#!/dataset/cems-glofas-historical?tab=overview
+https://ewds.climate.copernicus.eu/datasets/cems-glofas-historical?tab=overview
 Tranform each grib file into a netcdf file
 
 Require ECMWF CDS API for data request
-https://cds.climate.copernicus.eu/api-how-to#
+https://ewds.climate.copernicus.eu/how-to-api
 Require CDO for grib to netcdf conversions
 
 Once the files are dowloaded a mean file should be computed with ncra
 
-Pierrick Penven 17/11/2022
 """
 
 
@@ -34,18 +41,18 @@ Pierrick Penven 17/11/2022
 ################################################################################
 ###########################  USER DATA  ########################################
 ################################################################################
-#
+
 Ystart, Mstart = 2013, 1  # Starting month
 Yend, Mend = 2013, 1  # Ending month
 
-product = "cems-glofas-historical"
+# product = 'cems-glofas-historical'
+dataset = "cems-glofas-historical"
 
-croco_dir = "../"
+croco_dir = "../results/CROCO_FILES"
 croco_grd = "croco_grd.nc"
 
 ###
-convert2netcdf = True
-output_dir = "./DATA_RIVER/"
+output_dir = "../data/DATA_RIVER/"
 output_name = "cems_glofas"
 
 #
@@ -57,34 +64,18 @@ output_name = "cems_glofas"
 if not os.path.exists(output_dir):
     os.makedirs(output_dir)
 
-grd = Croco.CROCO_grd(f"{croco_dir}/{croco_grd}")
-area = [grd.latmax() + 0.1, grd.lonmin() - 0.1, grd.latmin() - 0.1, grd.lonmax() + 0.1]
-
-months = [
-    "january",
-    "february",
-    "march",
-    "april",
-    "may",
-    "june",
-    "july",
-    "august",
-    "september",
-    "october",
-    "november",
-    "december",
-]
+grd = CROCO_grd(f"{croco_dir}/{croco_grd}")
+area = [grd.latmax() + 1.0, grd.lonmin() - 1.0, grd.latmin() - 1.0, grd.lonmax() + 1.0]
+months = ["01", "02", "03", "04", "05", "06", "07", "08", "09", "10", "11", "12"]
 
 #
 # Start the CDS API
 #
-
-c = cdsapi.Client()
-
+client = cdsapi.Client()
+print("client connected")
 #
 # Loop on the years and months
 #
-
 for Y in range(Ystart, Yend + 1):
     if Y == Ystart:
         mo_min = Mstart
@@ -103,14 +94,15 @@ for Y in range(Ystart, Yend + 1):
         #
         # Define the request
         #
-        options = {
-            "variable": "river_discharge_in_the_last_24_hours",
-            "format": "grib",
-            "system_version": "version_4_0",
-            "hydrological_model": "lisflood",
-            "product_type": "consolidated",
-            "hyear": str(Y),
-            "hmonth": months[(M - 1)],
+
+        dataset = "cems-glofas-historical"
+        request = {
+            "system_version": ["version_4_0"],
+            "hydrological_model": ["lisflood"],
+            "product_type": ["consolidated"],
+            "variable": ["river_discharge_in_the_last_24_hours"],
+            "hyear": [str(Y)],
+            "hmonth": [months[M - 1]],
             "hday": [
                 "01",
                 "02",
@@ -144,13 +136,15 @@ for Y in range(Ystart, Yend + 1):
                 "30",
                 "31",
             ],
+            "data_format": "netcdf",
+            "download_format": "unarchived",
             "area": area,
         }
 
-        #
         # Printing message on screen
         #
 
+        print(request)
         info_time_clock = datetime.datetime.now().strftime("%Y-%m-%d %H:%M:%S")
         print("                                                           ")
         print("-----------------------------------------------------------")
@@ -158,23 +152,10 @@ for Y in range(Ystart, Yend + 1):
         print(" GLOFAS data request, please wait...                       ")
         print("-----------------------------------------------------------")
         print("Request options: ")
-        print(options)
 
-        #
-        # Send the request
-        #
+        client.retrieve(dataset, request, outfile_nc)
 
-        c.retrieve(product, options, outfile_grib)
 
-        #
-        # Convert grib files into Netcdf files
-        #
-        if convert2netcdf:
-            cmd = "cdo -f nc copy " + outfile_grib + " " + outfile_nc
-            os.system(cmd)
-#
-# Done
-#
-if convert2netcdf:
-    merge_cmd = f"ncrcat {output_dir}/{output_name}*.nc {output_dir}/{output_name}.nc"
-    os.system(cmd)
+
+#     ncrename_cmd = ["ncrename", "-v", "old_var,new_var", outfile_nc]
+# subprocess.run(ncrename_cmd, check=True)
