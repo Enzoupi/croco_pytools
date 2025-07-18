@@ -1,14 +1,8 @@
 import cdsapi
 import datetime
 import os
-import subprocess
-    
-ENV_CP = os.path.dirname(__file__)
-ENV_MOD = os.path.join(ENV_CP, "./Modules")
-import sys
 
-sys.path.append(ENV_MOD)
-from Modules.croco_class import CROCO, CROCO_grd
+from Modules.croco_class import CROCO_grd
 
 
 """
@@ -154,7 +148,6 @@ for Y in range(Ystart, Yend + 1):
         print("Request options: ")
 
         client.retrieve(dataset, request, outfile_nc)
-
 
 
 #     ncrename_cmd = ["ncrename", "-v", "old_var,new_var", outfile_nc]

@@ -225,13 +225,13 @@ def read_river_netcdf(
         lon       Longitude of rivers
         lat       Latitude of rivers
     """
-    #data = xr.open_dataset(files,decode_times=False)
+    # data = xr.open_dataset(files,decode_times=False)
     data = xr.open_dataset(files)
     print("Asuming time variable is 'valid_time'")
     try:
         time = plt.date2num(data.valid_time.values)
-        #time = plt.date2num(data.time.values)
-        #time = plt.date2num(data.time.values) / 86400
+        # time = plt.date2num(data.time.values)
+        # time = plt.date2num(data.time.values) / 86400
     except AttributeError:
         try:
             time = plt.date2num(data.TIME.values)
@@ -277,18 +277,12 @@ def read_river_netcdf(
         print(ii)
         try:
             units = data[ii].attrs.get("units", None)
-            if (
-                units in ["degrees_north", "degree_north"]
-                and lat_pos is None
-            ):
+            if units in ["degrees_north", "degree_north"] and lat_pos is None:
                 lat_var.append(ii)
                 if data[ii][1] - data[ii][0] < 0:  # if lat is decreasing
                     flip_lat = 1
 
-            elif (
-                units in ["degrees_east", "degree_east"]
-                and lon_pos is None
-            ):
+            elif units in ["degrees_east", "degree_east"] and lon_pos is None:
                 lon_var.append(ii)
                 if data[ii][1] - data[ii][0] < 0:
                     flip_lon = 1

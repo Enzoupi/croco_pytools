@@ -141,10 +141,10 @@ for x in data:
         except (ValueError, TypeError):
             lat_river = np.append(lat_river, np.nan)
 
-# --- Read rivers data ------------------------------------------------
+    # --- Read rivers data ------------------------------------------------
     river_obs = riv_tools.read_river(
-    list_river_files, lon_river, lat_river, rstr, rend, time_units
-)
+        list_river_files, lon_river, lat_river, rstr, rend, time_units
+    )
 
 # --- Get river default indexes on crocogrd ---------------------------
 river_obs = riv_tools.get_river_index(river_obs, crocogrd)
