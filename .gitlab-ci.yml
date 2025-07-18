@@ -9,10 +9,11 @@ test:
     - ci.inria.fr
   image: registry.gitlab.inria.fr/croco-ocean/croco_docker/croco_pytools:2.0.0
   before_script:
+    - echo "Using CDSAPI key: ${CDSAPI_KEY:0:4}********"
     - |
-      cat > ~/.cdsapirc << EOF
+      cat > ~/.cdsapirc <<EOF
       url: https://ewds.climate.copernicus.eu/api
-      key: $CDSAPI_KEY
+      key: ${CDSAPI_KEY}
       EOF
     - chmod 600 ~/.cdsapirc
     - mkdir -p data/DATASETS_CROCOTOOLS/Topo
