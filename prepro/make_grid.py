@@ -35,11 +35,12 @@ Changelog:
 - 2025-06 (T. Delahaye - thibault.delahaye@ird.fr): Refactored and reorganized code structure for clarity and modularity.
 """
 
-# --- Dependencies ---------------------------------------------------------
+# Dependencies
 import argparse
+from Modules.nml_tools import load_namelist
 from Modules.croco_class import CROCO
-from Modules.tools_create_grids import create_classic_grid
-from Modules.tools_grid_inputs import load_namelist, prepare_variables
+from Modules.grid_tools import create_mask_and_topo
+from Modules.easygrid import create_grid
 
 
 def main():
@@ -59,15 +60,27 @@ def main():
     # Load namelist
     config = load_namelist(args.filePath)
 
-    variables = prepare_variables(config)
-    # Merging topo/bathy,coastline mask and grid size and mesh data
-    grid, inputs = create_classic_grid(
-        **{k: v for k, v in variables.items() if k != "output_file"}
-    )
+    # Create lon/lat grid
+    grid = create_grid(config)
+
+    # Build mask and topo
+    grid = create_mask_and_topo(config, grid)
 
     # Save netcdf
-    print("Writing Topography")
-    CROCO.create_grid_nc(None, config["Files"]["output_file"], inputs, grid)
+    if "Agrif" in config:
+        prt_grd = [
+            True,
+            config["Files"]["parent_grid"],
+            config["Agrif"]["coef"],
+            config["Agrif"]["imin"],
+            config["Agrif"]["imax"],
+            config["Agrif"]["jmin"],
+            config["Agrif"]["jmax"],
+        ]
+    else:
+        prt_grd = None
+
+    CROCO.create_grid_nc(None, config, grid, prt_grd)
 
 
 if __name__ == "__main__":

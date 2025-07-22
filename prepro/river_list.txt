@@ -1,7 +1,0 @@
-#  input_file     |    Lon    |  Lat/Qmin  |
-#2ddata.nc             X            10
-#river.nc            -2.05        47.30
-#loire.dat           -2.05        47.30
-#Rhone.txt            4.82        43.37
-./GL_TS_RF_IF000271.nc            -2.382200002670288        47.50040054321289
-

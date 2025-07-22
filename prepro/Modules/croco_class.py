@@ -4,10 +4,36 @@ import Modules.netcdf_tools as nc_tools
 import netCDF4 as netcdf
 from datetime import datetime
 from collections import OrderedDict
+import os
 
 
-class CROCO_grd(object):
-    def __init__(self, filename, sigma_params=None):
+class CrocoGrid(object):
+    def __init__(self):
+        self.lon = (None,)
+        self.lat = (None,)
+        self.lonu = (None,)
+        self.latu = (None,)
+        self.lonv = (None,)
+        self.latv = (None,)
+        self.lonp = (None,)
+        self.latp = (None,)
+        self.pm = (None,)
+        self.pn = (None,)
+        self.angle = (None,)
+        self.f = (None,)
+        self.h = (None,)
+        self.hraw = (None,)
+        self.maskr = (None,)
+        self.umask = (None,)
+        self.vmask = (None,)
+        self.pmask = (None,)
+        self.theta_s = (None,)
+        self.theta_b = (None,)
+        self.hc = (None,)
+        self.N = (None,)
+        self.sc_r = None
+
+    def read(self, filename, sigma_params=None):
         print("Reading CROCO grid: %s" % filename)
         self.grid_file = filename
         nc = netcdf.Dataset(filename, "r")
@@ -17,6 +43,8 @@ class CROCO_grd(object):
         self.latu = nc_tools.read_nc(filename, "lat_u")
         self.lonv = nc_tools.read_nc(filename, "lon_v")
         self.latv = nc_tools.read_nc(filename, "lat_v")
+        self.lonp = nc_tools.read_nc(filename, "lon_psi")
+        self.latp = nc_tools.read_nc(filename, "lat_psi")
         self.pm = nc_tools.read_nc(filename, "pm")
         self.pn = nc_tools.read_nc(filename, "pn")
         self.maskr = nc_tools.read_nc(filename, "mask_rho")
@@ -489,20 +517,22 @@ class CROCO:
 
         nc.close()
 
-    def create_grid_nc(self, output_file, inputs, outputs, prt_grd=None):
+    def create_grid_nc(self, config, outputs, prt_grd=None):
         """
         Create and save a new CROCO grid file
         """
         #        prt_grd=[AGRIF,prt_file,coef,imi,imax,jmin,jmax]
-        if prt_grd is not None:
-            if prt_grd[0]:  # Means we are in AGRIF
-                lev = prt_grd[1][-1]
-                if not lev.isnumeric():
-                    grid_name = "croco_grd.nc.1"
-                    output_file = output_file + grid_name
-                else:
-                    grid_name = prt_grd[1][0:-1] + str(int(lev) + 1)
-                    output_file = grid_name
+        # if prt_grd is not None:
+        #    if prt_grd[0]:  # Means we are in AGRIF
+        #        lev = prt_grd[1][-1]
+        #        if not lev.isnumeric():
+        #            grid_name = "croco_grd.nc.1"
+        #            output_file = output_file + grid_name
+        #        else:
+        #            grid_name = prt_grd[1][0:-1] + str(int(lev) + 1)
+        #            output_file = grid_name
+
+        output_file = config["Files"]["output_file"]
 
         nc = netcdf.Dataset(output_file, "w", format="NETCDF4")
 
@@ -533,34 +563,32 @@ class CROCO:
             nc.variables["el"].long_name = "domain length in the ETA-direction"
             nc.variables["el"].units = "meters"
 
-            # nc.variables['el'][:] = inputs.ny
-
         else:  # Usual case
-            nc.nx = np.int32(inputs.nx)
-            nc.ny = np.int32(inputs.ny)
-            nc.size_x = inputs.size_x
-            nc.size_y = inputs.size_y
-            nc.tra_lon = inputs.tra_lon
-            nc.tra_lat = inputs.tra_lat
-            nc.rotation = inputs.rot
+            nc.nx = np.int32(config["Grid"]["nx"])
+            nc.ny = np.int32(config["Grid"]["ny"])
+            nc.size_x = config["Grid"]["size_x"]
+            nc.size_y = config["Grid"]["size_y"]
+            nc.tra_lon = config["Grid"]["tra_lon"]
+            nc.tra_lat = config["Grid"]["tra_lat"]
+            nc.rotation = config["Grid"]["rot"]
 
             # create dimensions
-            nc.createDimension("xi_rho", inputs.nx + 2)
-            nc.createDimension("eta_rho", inputs.ny + 2)
-            nc.createDimension("xi_u", inputs.nx + 1)
-            nc.createDimension("eta_v", inputs.ny + 1)
-            nc.createDimension("xi_psi", inputs.nx + 1)
-            nc.createDimension("eta_psi", inputs.ny + 1)
+            nc.createDimension("xi_rho", config["Grid"]["nx"] + 2)
+            nc.createDimension("eta_rho", config["Grid"]["ny"] + 2)
+            nc.createDimension("xi_u", config["Grid"]["nx"] + 1)
+            nc.createDimension("eta_v", config["Grid"]["ny"] + 1)
+            nc.createDimension("xi_psi", config["Grid"]["nx"] + 1)
+            nc.createDimension("eta_psi", config["Grid"]["ny"] + 1)
 
             nc.createVariable("xl", "f8", ("one"))
             nc.variables["xl"].long_name = "domain length in the XI-direction"
             nc.variables["xl"].units = "meters"
-            nc.variables["xl"][:] = inputs.nx
+            nc.variables["xl"][:] = config["Grid"]["size_x"] * 1000
 
             nc.createVariable("el", "f8", ("one"))
             nc.variables["el"].long_name = "domain length in the ETA-direction"
             nc.variables["el"].units = "meters"
-            nc.variables["el"][:] = inputs.ny
+            nc.variables["el"][:] = config["Grid"]["size_y"] * 1000
 
         # create variables and attributes
         nc.createVariable("spherical", "S1", ("one"))
@@ -587,7 +615,7 @@ class CROCO:
         nc.variables["f"].long_name = "Coriolis parameter at RHO-points"
         nc.variables["f"].units = "second-1"
         nc.variables["f"][:] = (
-            4 * np.pi * np.sin(np.deg2rad(outputs.lat_rho)) / (23.9344699 * 3600)
+            4 * np.pi * np.sin(np.deg2rad(outputs.lat)) / (23.9344699 * 3600)
         )
 
         nc.createVariable("pm", "f8", ("eta_rho", "xi_rho"))
@@ -603,18 +631,18 @@ class CROCO:
         nc.createVariable("lon_rho", "f8", ("eta_rho", "xi_rho"))
         nc.variables["lon_rho"].long_name = "longitude of RHO-points"
         nc.variables["lon_rho"].units = "degree_east"
-        nc.variables["lon_rho"][:] = outputs.lon_rho
+        nc.variables["lon_rho"][:] = outputs.lon
 
         nc.createVariable("lat_rho", "f8", ("eta_rho", "xi_rho"))
         nc.variables["lat_rho"].long_name = "latitude of RHO-points"
         nc.variables["lat_rho"].units = "degree_north"
-        nc.variables["lat_rho"][:] = outputs.lat_rho
+        nc.variables["lat_rho"][:] = outputs.lat
 
         nc.createVariable("mask_rho", "f8", ("eta_rho", "xi_rho"))
         nc.variables["mask_rho"].long_name = "mask on RHO-points"
         nc.variables["mask_rho"].option_0 = "land"
         nc.variables["mask_rho"].option_1 = "water"
-        nc.variables["mask_rho"][:] = outputs.mask_rho
+        nc.variables["mask_rho"][:] = outputs.maskr
 
         # Extraneous variables should be placed at the end (ensures no
         # later problems with e.g., partit
@@ -622,37 +650,37 @@ class CROCO:
         nc.variables["lon_psi"].long_name = "longitude of PSI-points"
         nc.variables["lon_psi"].units = "degree_east"
         if prt_grd is not None and prt_grd[0]:
-            nc.variables["lon_psi"][:] = outputs.lon_psi
+            nc.variables["lon_psi"][:] = outputs.lonp
         else:
-            nc.variables["lon_psi"][:] = outputs.lon_psi[1:-1, 1:-1]
+            nc.variables["lon_psi"][:] = outputs.lonp[1:-1, 1:-1]
 
         nc.createVariable("lat_psi", "f8", ("eta_psi", "xi_psi"))
         nc.variables["lat_psi"].long_name = "latitude of PSI-points"
         nc.variables["lat_psi"].units = "degree_north"
         if prt_grd is not None and prt_grd[0]:
-            nc.variables["lat_psi"][:] = outputs.lat_psi
+            nc.variables["lat_psi"][:] = outputs.latp
         else:
-            nc.variables["lat_psi"][:] = outputs.lat_psi[1:-1, 1:-1]
+            nc.variables["lat_psi"][:] = outputs.latp[1:-1, 1:-1]
 
         nc.createVariable("lon_u", "f8", ("eta_rho", "xi_u"))
         nc.variables["lon_u"].long_name = "longitude of U-points"
         nc.variables["lon_u"].units = "degree_east"
-        nc.variables["lon_u"][:] = outputs.lon_u
+        nc.variables["lon_u"][:] = outputs.lonu
 
         nc.createVariable("lat_u", "f8", ("eta_rho", "xi_u"))
         nc.variables["lat_u"].long_name = "latitude of U-points"
         nc.variables["lat_u"].units = "degree_north"
-        nc.variables["lat_u"][:] = outputs.lat_u
+        nc.variables["lat_u"][:] = outputs.latu
 
         nc.createVariable("lon_v", "f8", ("eta_v", "xi_rho"))
         nc.variables["lon_v"].long_name = "longitude of V-points"
         nc.variables["lon_v"].units = "degree_east"
-        nc.variables["lon_v"][:] = outputs.lon_v
+        nc.variables["lon_v"][:] = outputs.lonv
 
         nc.createVariable("lat_v", "f8", ("eta_v", "xi_rho"))
         nc.variables["lat_v"].long_name = "latitude of RHO-points"
         nc.variables["lat_v"].units = "degree_north"
-        nc.variables["lat_v"][:] = outputs.lat_v
+        nc.variables["lat_v"][:] = outputs.latv
 
         if prt_grd is not None and prt_grd[0]:
             nc.createVariable("refine_coef", "i", ("one"))
@@ -673,7 +701,7 @@ class CROCO:
 
         if prt_grd is not None and prt_grd[0]:
             print("Create an AGRIF_FixedGrids.in file")
-            fname = "AGRIF_FixedGrids.in"
+            fname = os.path.dirname(output_file) + "/AGRIF_FixedGrids.in"
             fid = open(fname, "w")
             fid.write("    1\n")  #'%s\n','    1');
             fid.write(
