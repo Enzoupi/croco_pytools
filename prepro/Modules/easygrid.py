@@ -3,7 +3,7 @@
 import numpy as np
 import scipy.interpolate as itp
 from scipy.interpolate import griddata
-from Modules.croco_class import CrocoGrid
+from Modules.crocogrid import CrocoGrid
 
 
 def create_grid(config):

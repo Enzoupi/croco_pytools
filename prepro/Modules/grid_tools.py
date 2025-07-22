@@ -10,7 +10,7 @@ import geopandas as gp
 import pandas as pd
 from itertools import product
 import sys
-from Modules.croco_class import CrocoGrid
+from Modules.crocogrid import CrocoGrid
 
 
 def create_mask_and_topo(config, grid):

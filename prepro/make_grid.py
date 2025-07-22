@@ -37,50 +37,34 @@ Changelog:
 
 # Dependencies
 import argparse
-from Modules.nml_tools import load_namelist
 from Modules.croco_class import CROCO
-from Modules.grid_tools import create_mask_and_topo
-from Modules.easygrid import create_grid
 
 
 def main():
     # Parse command-line arguments
     parser = argparse.ArgumentParser(
-        description="Generate CROCO grid NetCDF from a namelist file."
+        description="Generate CROCO grid NetCDF from a config file."
     )
     parser.add_argument(
         "filePath",
         nargs="?",  # Makes it optional
-        default="grid.nml",  # Default value
+        default="grid.ini",  # Default value
         type=str,
-        help="Path to the grid.nml file (default: grid.nml)",
+        help="Path to the grid.ini file (default: grid.ini)",
     )
     args = parser.parse_args()
 
-    # Load namelist
-    config = load_namelist(args.filePath)
+    # Load config file
+    croco = CROCO(args.filePath)
 
     # Create lon/lat grid
-    grid = create_grid(config)
+    croco.create_grid()
 
     # Build mask and topo
-    grid = create_mask_and_topo(config, grid)
+    croco.create_mask_and_topo()
 
     # Save netcdf
-    if "Agrif" in config:
-        prt_grd = [
-            True,
-            config["Files"]["parent_grid"],
-            config["Agrif"]["coef"],
-            config["Agrif"]["imin"],
-            config["Agrif"]["imax"],
-            config["Agrif"]["jmin"],
-            config["Agrif"]["jmax"],
-        ]
-    else:
-        prt_grd = None
-
-    CROCO.create_grid_nc(None, config, grid, prt_grd)
+    croco.save_grid_nc()
 
 
 if __name__ == "__main__":

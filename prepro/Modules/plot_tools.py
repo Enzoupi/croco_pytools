@@ -1,8 +1,7 @@
 import numpy as np
-import matplotlib
 import cartopy.io.shapereader as shpreader
-import cartopy.crs as ccrs
 import matplotlib.patches as patches
+
 
 def plot_grid(
     outputs,
@@ -68,17 +67,23 @@ def plot_grid(
 
     elif zview == "1_pm":
         ax.set_title("1/pm")
-        cb = ax.pcolormesh(x_rho, y_rho, 1 / outputs.pm, shading="auto", cmap=cmap, zorder=1)
+        cb = ax.pcolormesh(
+            x_rho, y_rho, 1 / outputs.pm, shading="auto", cmap=cmap, zorder=1
+        )
         figure.colorbar(cb, location="bottom", fraction=0.06, pad=0.02)
 
     elif zview == "1_pn":
         ax.set_title("1/pn")
-        cb = ax.pcolormesh(x_rho, y_rho, 1 / outputs.pn, shading="auto", cmap=cmap, zorder=1)
+        cb = ax.pcolormesh(
+            x_rho, y_rho, 1 / outputs.pn, shading="auto", cmap=cmap, zorder=1
+        )
         figure.colorbar(cb, location="bottom", fraction=0.06, pad=0.02)
 
     elif zview == "angle":
         ax.set_title("Grid angle")
-        cb = ax.pcolormesh(x_rho, y_rho, outputs.angle, shading="auto", cmap=cmap, zorder=1)
+        cb = ax.pcolormesh(
+            x_rho, y_rho, outputs.angle, shading="auto", cmap=cmap, zorder=1
+        )
         figure.colorbar(cb, location="bottom", fraction=0.06, pad=0.02)
 
     elif zview == "hraw":
@@ -95,31 +100,35 @@ def plot_grid(
 
     elif zview == "mask":
         ax.set_title("Mask")
-        cb = ax.pcolormesh(x_rho, y_rho, outputs.maskr, shading="auto", cmap=cmap, zorder=1)
+        cb = ax.pcolormesh(
+            x_rho, y_rho, outputs.maskr, shading="auto", cmap=cmap, zorder=1
+        )
         figure.colorbar(cb, location="bottom", fraction=0.06, pad=0.02)
 
     if plot_mask:
-        #ax.contour(x_rho, y_rho, outputs.maskr, [0, 1], colors="w", zorder=4)
+        # ax.contour(x_rho, y_rho, outputs.maskr, [0, 1], colors="w", zorder=4)
         # create rectangle patch to hatch the mask
         x_edges, y_edges = centers_to_edges(x_rho, y_rho)
-        for j in range(np.shape(x_edges)[0]-1): 
-            for i in range(np.shape(x_edges)[-1]-1): 
+        for j in range(np.shape(x_edges)[0] - 1):
+            for i in range(np.shape(x_edges)[-1] - 1):
                 if outputs.maskr[j, i] == 0:
                     x0 = x_edges[j, i]
                     y0 = y_edges[j, i]
-                    x1 = x_edges[j+1, i+1]
-                    y1 = y_edges[j+1, i+1]
+                    x1 = x_edges[j + 1, i + 1]
+                    y1 = y_edges[j + 1, i + 1]
                     width = x1 - x0
                     height = y1 - y0
 
                     rect = patches.Rectangle(
-                        (x0, y0), width, height,
+                        (x0, y0),
+                        width,
+                        height,
                         linewidth=0.2,
-                        edgecolor='gray',
-                        facecolor='none',
-                        hatch='////',
+                        edgecolor="gray",
+                        facecolor="none",
+                        hatch="////",
                         transform=ax.projection,
-                        zorder=2
+                        zorder=2,
                     )
                     ax.add_patch(rect)
 
@@ -131,9 +140,9 @@ def plot_grid(
             ax.add_geometries(
                 geometries,
                 crs=ax.projection,
-                facecolor="none", 
+                facecolor="none",
                 edgecolor="k",
-                #hatch="////",  
+                # hatch="////",
                 linewidth=2,
                 zorder=3,
             )
@@ -146,7 +155,6 @@ def plot_grid(
             # Coastlines fallback (if shapefile not used)
         else:
             ax.coastlines(resolution="10m", linewidth=2, zorder=3, color="k", alpha=0.5)
-
 
     # Add gridlines
     ax.gridlines(
@@ -162,6 +170,7 @@ def plot_grid(
     return ax
     # return ax, cb
 
+
 def grid_outline(lon, lat):
     """
     Return lon, lat of perimeter around the grid
@@ -171,6 +180,7 @@ def grid_outline(lon, lat):
         return np.hstack([var[:, 0], var[-1, 1:-1], var[::-1, -1], var[0, ::-1][1:]])
 
     return func(lon), func(lat)
+
 
 def centers_to_edges(xc, yc):
     """
@@ -182,12 +192,8 @@ def centers_to_edges(xc, yc):
     ye = np.zeros((ny + 1, nx + 1))
 
     # Interior points (average 4 surrounding centers)
-    xe[1:-1, 1:-1] = 0.25 * (
-        xc[:-1, :-1] + xc[1:, :-1] + xc[:-1, 1:] + xc[1:, 1:]
-    )
-    ye[1:-1, 1:-1] = 0.25 * (
-        yc[:-1, :-1] + yc[1:, :-1] + yc[:-1, 1:] + yc[1:, 1:]
-    )
+    xe[1:-1, 1:-1] = 0.25 * (xc[:-1, :-1] + xc[1:, :-1] + xc[:-1, 1:] + xc[1:, 1:])
+    ye[1:-1, 1:-1] = 0.25 * (yc[:-1, :-1] + yc[1:, :-1] + yc[:-1, 1:] + yc[1:, 1:])
 
     # Edges: extrapolate from neighbors
     xe[0, 1:-1] = xe[1, 1:-1] - (xe[2, 1:-1] - xe[1, 1:-1])
@@ -216,4 +222,3 @@ def centers_to_edges(xc, yc):
     ye[-1, -1] = ye[-2, -1] + (ye[-2, -1] - ye[-3, -1])
 
     return xe, ye
-
