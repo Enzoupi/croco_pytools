@@ -20,6 +20,7 @@ def load_ini(filename):
         raise FileNotFoundError(f"The file '{filename}' does not exist.")
 
     config = configparser.ConfigParser()
+    config.optionxform = str
     config.read(filename)
 
     result = {}
