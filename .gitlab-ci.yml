@@ -9,6 +9,12 @@ test:
     - ci.inria.fr
   image: registry.gitlab.inria.fr/croco-ocean/croco_docker/croco_pytools:2.0.0
   before_script:
+    - |
+      cat > ~/.cdsapirc <<EOF
+      url: https://ewds.climate.copernicus.eu/api
+      key: ${CDSAPI_KEY}
+      EOF
+    - chmod 600 ~/.cdsapirc
     - mkdir -p data/DATASETS_CROCOTOOLS/Topo
     - mkdir -p data/DATASETS_CROCOTOOLS/TPXO7
     - mkdir -p data/DATASETS_CROCOTOOLS/gshhs
@@ -31,9 +37,11 @@ test:
     - python make_grid.py
     - python make_grid.py zoom_agrif.ini
     - python make_grid.py zoom_offline.ini
+    - python download_glofas_river.py
   artifacts:
     paths:
       - results
+      - data/DATA_RIVER
     when: always
     expire_in: 1 day
 

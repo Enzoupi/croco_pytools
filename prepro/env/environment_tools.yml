@@ -28,6 +28,7 @@ dependencies:
   - shapely
   - xarray
   - dask             # if used with xarray
+  - cdsapi
   - pip
   - pip:
     - regionmask
