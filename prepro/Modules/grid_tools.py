@@ -93,6 +93,41 @@ def create_mask_and_topo(config, grid):
     return grid
 
 
+def smooth_after_mask_edit(config, grid):
+    """
+    Applies smoothing to a grid object after mask editing, as smoothing is dependent on the mask.
+
+    Parameters:
+    -----------
+    config : object containing the parameters
+    grid    : CrocoGrid object
+
+    Returns:
+    --------
+    grid : CrocoGrid object
+        The modified grid with applied smoothing.
+    """
+
+    # Retrieve the smoothing function dynamically from toolsf module
+    smoothing_function = getattr(toolsf, config["Smoothing_params"]["smooth_meth"])
+    topo = smoothing_function(
+        grid.h,
+        config["Smoothing_params"]["hmin"],
+        config["Smoothing_params"]["hmax"],
+        config["Smoothing_params"]["rfact"],
+        grid.maskr,
+    )
+
+    # Update the grid's depth attribute
+    grid.h = topo
+
+    print(
+        "Grid smoothed again, taking into account the freshly modified mask/the modified bathy"
+    )
+
+    return grid
+
+
 class Inputs_smth:
     """
     Object of inputs for GetTopo.topo smoothing

@@ -98,7 +98,7 @@ def plot_grid(
         cb = ax.pcolormesh(x_rho, y_rho, outputs.h, shading="auto", cmap=cmap, zorder=1)
         figure.colorbar(cb, location="bottom", fraction=0.06, pad=0.02)
 
-    elif zview == "mask":
+    elif zview == "maskr":
         ax.set_title("Mask")
         cb = ax.pcolormesh(
             x_rho, y_rho, outputs.maskr, shading="auto", cmap=cmap, zorder=1

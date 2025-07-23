@@ -1,7 +1,7 @@
 import numpy as np
 from Modules.config_tools import load_ini, save_ini
-from Modules.widget import create_edit_widget
-from Modules.grid_tools import create_mask_and_topo
+from Modules.widget import create_edit_widget, map_editor_widget
+from Modules.grid_tools import create_mask_and_topo, smooth_after_mask_edit
 from Modules.easygrid import create_grid
 from Modules.plot_tools import plot_grid
 import netCDF4 as netcdf
@@ -32,11 +32,16 @@ class CROCO:
     def create_grid(self):
         self.grid = create_grid(self.config)
 
+    def map_editor(self, field):
+        map_editor_widget(self.grid, field, shp_file=self.config["Files"]["shp_file"])
+
     def create_mask_and_topo(self):
         self.grid = create_mask_and_topo(self.config, self.grid)
 
-    def plot_grid_outline(self):
-        proj = ccrs.PlateCarree()
+    def smooth_after_mask_edit(self):
+        self.grid = smooth_after_mask_edit(self.config, self.grid)
+
+    def plot_grid_outline(self, proj=ccrs.PlateCarree()):
         figure, ax = plt.subplots(
             figsize=(6, 5), subplot_kw={"projection": proj}, constrained_layout=True
         )
@@ -44,9 +49,9 @@ class CROCO:
             self.grid, figure, ax, shp_file=None, zview="grid_outline", plot_shape=True
         )
         plt.show()
+        return figure, ax
 
-    def plot_h(self):
-        proj = ccrs.PlateCarree()
+    def plot_h(self, proj=ccrs.PlateCarree()):
         figure, ax = plt.subplots(
             figsize=(6, 5), subplot_kw={"projection": proj}, constrained_layout=True
         )
@@ -60,6 +65,22 @@ class CROCO:
             plot_mask=True,
         )
         plt.show()
+        return figure, ax
+
+    def plot_mask(self, proj=ccrs.PlateCarree()):
+        figure, ax = plt.subplots(
+            figsize=(6, 5), subplot_kw={"projection": proj}, constrained_layout=True
+        )
+        ax, cb = plot_grid(
+            self.grid,
+            figure,
+            ax,
+            shp_file=self.config["Files"]["shp_file"],
+            zview="mask",
+            plot_shape=True,
+        )
+        plt.show()
+        return figure, ax
 
     def create_ini_nc(
         self, filename, grdobj, created_by="make_ini.py", tracers=["temp", "salt"]
