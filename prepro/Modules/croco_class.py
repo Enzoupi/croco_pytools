@@ -1,8 +1,7 @@
 import numpy as np
 from Modules.config_tools import load_ini, save_ini
 from Modules.widget import create_edit_widget, map_editor_widget
-from Modules.grid_tools import create_mask_and_topo, smooth_after_mask_edit
-from Modules.easygrid import create_grid
+from Modules.grid_tools import create_mask_and_topo, smooth_after_mask_edit, create_grid
 from Modules.plot_tools import plot_grid
 import netCDF4 as netcdf
 from datetime import datetime

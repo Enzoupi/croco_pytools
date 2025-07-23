@@ -4,6 +4,7 @@ import numpy as np
 import xarray as xr
 import Readers.topo_reader as topo_reader
 import Modules.toolsf as toolsf
+
 import scipy.interpolate as itp
 import regionmask
 import geopandas as gp
@@ -11,6 +12,66 @@ import pandas as pd
 from itertools import product
 import sys
 from Modules.crocogrid import CrocoGrid
+from Modules.easygrid import EasyGrid, Inputs, InputsAGRIF
+
+
+def create_grid(config):
+    """
+    Function to create a lon/lat grid for CROCO based on Easygrid.
+    If 'Agrif' is in the config dictionnary, it will build the lon/lat grid in reference with a parent grid defined as 'parent_grid' file path and name
+
+    This function takes as input a config object which should contain:
+        for parent grid or offline zoom grid:
+            a 'Grid' object with:
+                nx:      Number of grid point in the x direction
+                ny:      Number of grid point in the y direction
+                size_x:  Domain size in x-direction
+                size_y:  Domain size in y-direction
+                tra_lon: Desired longitude of grid center
+                tra_lat: Desired latitude of grid center
+                rot:     Rotation of grid direction (0: x direction is west-east)
+        for an Agrif child grid:
+            an 'Agrif' object with:
+                coef:    Resolution refinement coefficient compared to the parent grid
+                imin:    Starting index of the parent grid in x-direction
+                imax:    Ending index of the parent grid in x-direction
+                jmin:    Starting index of the parent grid in y-direction
+                jmax:    Ending index of the parent grid in y-direction
+            a 'Files' object including:
+                parent_grid: path and name of the parent grid netcdf file
+    """
+
+    # Read parent grid in case of nest
+    if "parent_grid" in config["Files"]:
+        prt = CrocoGrid()
+        prt.read(config["Files"]["parent_grid"])
+    else:
+        prt = None
+
+    # Create lon/lat grid
+    grid = CrocoGrid()
+    if "Agrif" in config:
+        inputs = InputsAGRIF(
+            config["Agrif"]["coef"],
+            config["Agrif"]["imin"],
+            config["Agrif"]["imax"],
+            config["Agrif"]["jmin"],
+            config["Agrif"]["jmax"],
+        )
+        EasyGrid.AGRIFgrid(None, prt, inputs, grid)
+    else:
+        inputs = Inputs(
+            config["Grid"]["tra_lon"],
+            config["Grid"]["tra_lat"],
+            config["Grid"]["size_x"],
+            config["Grid"]["size_y"],
+            config["Grid"]["nx"],
+            config["Grid"]["ny"],
+            config["Grid"]["rot"],
+        )
+        EasyGrid.easygrid(None, inputs, grid)
+
+    return grid
 
 
 def create_mask_and_topo(config, grid):
