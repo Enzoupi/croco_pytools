@@ -36,10 +36,10 @@ def main():
     args = parser.parse_args()
 
     config = load_ini(args.filePath)
-    year_start = config["Download_glofas"]["year_start"]
-    month_start = config["Download_glofas"]["month_start"]
-    year_end = config["Download_glofas"]["year_end"]
-    month_end = config["Download_glofas"]["month_end"]
+    Ystart = config["Download_glofas"]["Ystart"]
+    Mstart = config["Download_glofas"]["Mstart"]
+    Yend = config["Download_glofas"]["Yend"]
+    Mend = config["Download_glofas"]["Mend"]
     dataset = config["Download_glofas"]["dataset"]
     croco_grd = config["Download_glofas"]["croco_grd"]
     output_dir = config["Download_glofas"]["output_dir"]
@@ -61,9 +61,9 @@ def main():
     print("Client connected")
 
     # === MAIN LOOP  ===
-    for Y in range(year_start, year_end + 1):
-        mo_min = month_start if Y == year_start else 1
-        mo_max = month_end if Y == year_end else 12
+    for Y in range(Ystart, Yend + 1):
+        mo_min = Mstart if Y == Ystart else 1
+        mo_max = Mend if Y == Yend else 12
 
         for M in range(mo_min, mo_max + 1):
             outfile_nc = f"{output_dir}/{output_name}_Y{Y}_M{M:02d}.nc"
