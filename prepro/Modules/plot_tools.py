@@ -12,6 +12,7 @@ def plot_grid(
     cmap="viridis_r",
     plot_shape=True,
     plot_mask=False,
+    plot_mesh=True,
 ):
     x_rho, y_rho = outputs.lon, outputs.lat
     x_psi, y_psi = outputs.lonp, outputs.latp
@@ -155,6 +156,44 @@ def plot_grid(
             # Coastlines fallback (if shapefile not used)
         else:
             ax.coastlines(resolution="10m", linewidth=2, zorder=3, color="k", alpha=0.5)
+
+    if plot_mesh:
+        # for i in range(outputs.lonu.shape[0]):
+        #     ax.plot(
+        #         outputs.lonu[i, :],
+        #         outputs.latu[i, :],
+        #         color="lightgrey",
+        #         linewidth=0.5,
+        #         zorder=2,
+        #     )
+
+        # # Lignes verticales : coordonnées lon_v / lat_v
+        # for j in range(outputs.lonv.shape[1]):
+        #     ax.plot(
+        #         outputs.lonv[:, j],
+        #         outputs.latv[:, j],
+        #         color="lightgrey",
+        #         linewidth=0.5,
+        #         zorder=2,
+        #     )
+
+        for i in range(x_psi.shape[0]):
+            ax.plot(
+                x_psi[i, :],
+                y_psi[i, :],
+                color="lightgrey",
+                linewidth=0.5,
+                zorder=2,
+            )
+
+        for j in range(x_psi.shape[1]):
+            ax.plot(
+                x_psi[:, j],
+                y_psi[:, j],
+                color="lightgrey",
+                linewidth=0.5,
+                zorder=2,
+            )
 
     # Add gridlines
     ax.gridlines(
