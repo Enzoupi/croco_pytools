@@ -1,12 +1,10 @@
 import ipywidgets as widgets
-from IPython.display import clear_output
+from IPython.display import display, clear_output
 from scipy.spatial import distance
 import numpy as np
 from Modules.plot_tools import plot_grid
 import matplotlib.pyplot as plt
 import cartopy.crs as ccrs
-from IPython.display import display
-
 import netCDF4
 from matplotlib.widgets import RectangleSelector
 
@@ -121,69 +119,89 @@ def map_editor_widget(grid, field, shp_file=None, proj=ccrs.PlateCarree()):
     coords = np.column_stack((x.ravel(), y.ravel()))
     data = getattr(grid, field)
     data_history = [np.copy(data)]
+    focused_index = [None]
+    selection_bounds = [None]
+    rectangle_selector = [None]
+    mesh_ref = [None]
 
-    # prepare widgets
-    editor_widgets = create_map_edit_widget(value_type=data.dtype)
+    fig_ref = [None]  # <-- fig ref
+    ax_ref = [None]  # <-- axe ref
+
+    # === Widgets ===
+    value_type = "int" if np.issubdtype(data.dtype, np.integer) else "float"
+    editor_widgets = create_map_edit_widget(value_type=value_type)
+    if field == "maskr":
+        new_value_widget = widgets.Dropdown(
+            options=[0, 1], value=1, description="New value:"
+        )
+        editor_widgets["new_value_widget"] = new_value_widget
+        editor_widgets["box"].children = (
+            editor_widgets["box"].children[0],
+            new_value_widget,
+            editor_widgets["update_button"],
+        )
+
     old_value_widget = editor_widgets["old_value_widget"]
-    new_value_widget = editor_widgets["new_value_widget"]
-    # status_label = editor_widgets["status_label"]
-    # undo_button = editor_widgets["undo_button"]
-    update_button = editor_widgets["update_button"]
 
     undo_button = widgets.Button(description="Undo")
     save_path_widget = widgets.Text(value=f"{field}.nc", description="Save path:")
     save_button = widgets.Button(description="Save")
     status_label = widgets.Label("Click or select an area.")
-
-    selection_mode = "point"
-    rectangle_selector = None
-
     mode_selector = widgets.Dropdown(
         options=["point", "rectangle"], value="point", description="Mode:"
     )
+    status = widgets.Label("")
 
-    selection_mode = "point"
-    rectangle_selector = None
-    selection_bounds = None
+    init_status = widgets.Label(
+        "Be patient, it may take a while to create the figure !"
+    )
+    display(init_status)
 
-    # progress bar defined here
-    print("Be patient, it may take a while to create the figure, or to update it!")
-    # Create a simple status label instead of a real progress bar
-    status = widgets.Label(value="")
-    display(status)
-
-    # Create the output container
     figure_output = widgets.Output()
 
-    # Initial plot
-    with figure_output:
-        figure, ax = plt.subplots(
-            figsize=(6, 5), subplot_kw={"projection": proj}, constrained_layout=True
-        )
-        plot_grid(
-            grid,
-            figure,
-            ax,
-            shp_file=shp_file,
-            zview=field,
-            plot_shape=True,
-            plot_mesh=True,
-        )
-        plt.show()
+    # === internal functions ===
 
-    # ========== MODE HANDLING ==========
+    def closest_node(pt, nodes):
+        idx = distance.cdist([pt], nodes).argmin()
+        return idx, np.unravel_index(idx, x.shape)
 
-    def on_mode_change(change):
-        nonlocal selection_mode, rectangle_selector
-        new_mode = change["new"]
-        selection_mode = new_mode
+    def redraw_figure():
+        with figure_output:
+            clear_output(wait=True)
+            fig, ax = plt.subplots(figsize=(6, 5), subplot_kw={"projection": proj})
+            ax, mesh = plot_grid(
+                grid,
+                fig,
+                ax,
+                shp_file=shp_file,
+                zview=field,
+                plot_shape=True,
+                plot_mesh=True,
+            )
+            mesh_ref[0] = mesh
+            fig_ref[0] = fig  # <-- Save ref fig
+            ax_ref[0] = ax  # <-- Save ref axe
+            ax.set_title(f"Editing: {field}")
+            plt.show()
 
-        if rectangle_selector:
-            rectangle_selector.set_active(False)
-            rectangle_selector = None
+            def on_rectangle_select(eclick, erelease):
+                x1, y1 = eclick.xdata, eclick.ydata
+                x2, y2 = erelease.xdata, erelease.ydata
+                xmin, xmax = sorted([x1, x2])
+                ymin, ymax = sorted([y1, y2])
+                selection_bounds[0] = (xmin, xmax, ymin, ymax)
 
-        if new_mode == "rectangle":
-            rectangle_selector = RectangleSelector(
+                mask = (x >= xmin) & (x <= xmax) & (y >= ymin) & (y <= ymax)
+                values = grid.maskr[mask]
+                if values.size > 0:
+                    old_value_widget.value = float(values[0])
+                focused_index[0] = (None, None)
+                status_label.value = (
+                    f"Rectangle: ({xmin:.1f},{ymin:.1f}) → ({xmax:.1f},{ymax:.1f})"
+                )
+                print(f"Rectangle selection bounds: {selection_bounds[0]}")
+
+            rectangle_selector[0] = RectangleSelector(
                 ax,
                 on_rectangle_select,
                 useblit=True,
@@ -193,155 +211,92 @@ def map_editor_widget(grid, field, shp_file=None, proj=ccrs.PlateCarree()):
                 spancoords="pixels",
                 interactive=True,
             )
-            status_label.value = "Draw a rectangle to select area"
-        elif new_mode == "point":
-            status_label.value = "Click on a point to select a cell"
+            rectangle_selector[0].set_active(mode_selector.value == "rectangle")
 
-    def on_rectangle_select(eclick, erelease):
-        nonlocal selection_bounds
-        x1, y1 = eclick.xdata, eclick.ydata
-        x2, y2 = erelease.xdata, erelease.ydata
-        x_min, x_max = min(x1, x2), max(x1, x2)
-        y_min, y_max = min(y1, y2), max(y1, y2)
-        selection_bounds = (x_min, x_max, y_min, y_max)
+            def on_click(event):
+                if event.inaxes != ax or event.xdata is None:
+                    return
+                pt = (event.xdata, event.ydata)
+                idx, (i, j) = closest_node(pt, coords)
+                focused_index[0] = (i, j)
+                old_value_widget.value = float(data[i, j])
+                status_label.value = f"Selected: ({i}, {j})"
 
-        mask = (x >= x_min) & (x <= x_max) & (y >= y_min) & (y <= y_max)
-        values = grid.maskr[mask]
-        if values.size > 0:
-            old_value_widget.value = int(values[0])
-        focused_index[0] = (None, None)
-        status_label.value = f"Selected rectangle: ({x_min:.2f}, {y_min:.2f}) → ({x_max:.2f}, {y_max:.2f})"
+            fig.canvas.mpl_connect("button_press_event", on_click)
 
-    # function that will be used to search the good index
-    def closest_node(pt, nodes):
-        idx = distance.cdist([pt], nodes).argmin()
-        return idx, np.unravel_index(idx, x.shape)
-
-    # function to retrieve the value of the field on click
-    def on_click(event):
-        if event.inaxes != ax or event.xdata is None:
-            return
-        pt = (event.xdata, event.ydata)
-        idx, (i, j) = closest_node(pt, coords)
-        focused_index[0] = (i, j)
-        old_value_widget.value = data[i, j]
-
-    def on_update(old_val, new_val):
+    def update_values(old_val, new_val):
         status.value = "Updating..."
-
-        # Save previous map
         data_history.append(np.copy(data))
 
-        if selection_mode == "point" and focused_index[0] is not None:
-            # ===== MODE POINT =====
+        if mode_selector.value == "point" and focused_index[0]:
             i, j = focused_index[0]
             data[i, j] = new_val
             status_label.value = f"Updated cell at ({i}, {j})"
 
-        elif selection_mode == "rectangle" and "selection_bounds" in locals():
-            # ===== MODE RECTANGLE =====
-            x_min, x_max, y_min, y_max = selection_bounds
-            mask = (x >= x_min) & (x <= x_max) & (y >= y_min) & (y <= y_max)
-
+        elif mode_selector.value == "rectangle" and selection_bounds[0]:
+            print("selection_bounds:", selection_bounds[0])
+            xmin, xmax, ymin, ymax = selection_bounds[0]
+            mask = (x >= xmin) & (x <= xmax) & (y >= ymin) & (y <= ymax)
             data[mask] = new_val
-            status_label.value = (
-                f"Updated {np.count_nonzero(mask)} cells in selected area"
-            )
+            status_label.value = f"Updated {np.count_nonzero(mask)} cells."
 
-        # redraw figure
-        with figure_output:
-            clear_output(wait=True)
-            fig, ax = plt.subplots(
-                figsize=(6, 5), subplot_kw={"projection": proj}, constrained_layout=True
-            )
+        # Update mesh quickly
+        if mesh_ref[0] is not None and fig_ref[0] is not None:
+            mesh_ref[0].set_array(data.ravel())
+            fig_ref[0].canvas.draw_idle()
 
-            xlim = ax.get_xlim() if ax.has_data() else None
-            ylim = ax.get_ylim() if ax.has_data() else None
+        status.value = "Done ✅"
 
-            ax.clear()
-
-            plot_grid(
-                grid,
-                fig,
-                ax,
-                shp_file=shp_file,
-                zview=field,
-                plot_shape=True,
-                plot_mesh=True,
-            )
-
-            if xlim and np.all(np.isfinite(xlim)):
-                ax.set_xlim(xlim)
-            else:
-                ax.set_xlim(x.min(), x.max())
-
-            if ylim and np.all(np.isfinite(ylim)):
-                ax.set_ylim(ylim)
-            else:
-                ax.set_ylim(y.min(), y.max())
-
-            plt.show()
-
-        status.value = "Update complete ✅"
+    def on_mode_change(change):
+        if rectangle_selector[0]:
+            rectangle_selector[0].set_active(change["new"] == "rectangle")
 
     def on_undo_click(b):
         if len(data_history) > 1:
             data_history.pop()
             data[:, :] = data_history[-1]
-            with figure_output:
-                clear_output(wait=True)
-                fig, ax = plt.subplots(
-                    figsize=(6, 5),
-                    subplot_kw={"projection": proj},
-                    constrained_layout=True,
-                )
-                plot_grid(
-                    grid,
-                    fig,
-                    ax,
-                    shp_file=shp_file,
-                    zview=field,
-                    plot_shape=True,
-                    plot_mesh=True,
-                )
-                plt.show()
-
+            if mesh_ref[0] is not None and fig_ref[0] is not None:
+                mesh_ref[0].set_array(data.ravel())
+                fig_ref[0].canvas.draw_idle()
+            status_label.value = "Undo done."
         else:
-            print("Nothing to undo.")
+            status_label.value = "Nothing to undo."
 
     def on_save_click(b):
         path = save_path_widget.value
-        array_to_save = data.astype(data.dtype)
-        ny, nx = array_to_save.shape
         with netCDF4.Dataset(path, "w", format="NETCDF4") as ds:
-            ds.createDimension("eta_rho", ny)
-            ds.createDimension("xi_rho", nx)
-            var = ds.createVariable(
-                field, array_to_save.dtype.str, ("eta_rho", "xi_rho")
-            )
-            var[:, :] = array_to_save
-        print(f"`{field}` saved to: {path}")
+            ds.createDimension("eta_rho", data.shape[0])
+            ds.createDimension("xi_rho", data.shape[1])
+            var = ds.createVariable(field, data.dtype.str, ("eta_rho", "xi_rho"))
+            var[:, :] = data
+        status_label.value = f"Saved to {path}"
 
-    focused_index = [None]
-
+    # === Link callbacks ===
     mode_selector.observe(on_mode_change, names="value")
     undo_button.on_click(on_undo_click)
     save_button.on_click(on_save_click)
-
     editor_widgets["update_button"].on_click(
-        lambda b: on_update(old_value_widget.value, new_value_widget.value)
+        lambda b: update_values(
+            editor_widgets["old_value_widget"].value,
+            editor_widgets["new_value_widget"].value,
+        )
     )
-    figure.canvas.mpl_connect("button_press_event", on_click)
 
-    on_mode_change({"new": mode_selector.value})
+    # === Initial display ===
+    redraw_figure()
 
-    widget_box = widgets.VBox(
+    # === User interface ===
+    control_box = widgets.VBox(
         [
-            old_value_widget,
-            new_value_widget,
-            widgets.HBox([update_button, undo_button]),
-            widgets.HBox([save_path_widget, save_button]),
+            mode_selector,
+            editor_widgets["box"],
+            widgets.HBox([undo_button, save_button]),
+            save_path_widget,
             status_label,
+            status,
         ]
     )
-    display(mode_selector, widget_box, figure_output)
+
+    display(control_box, figure_output)
+    # Clear "be patient..." message after loading
+    init_status.value = ""

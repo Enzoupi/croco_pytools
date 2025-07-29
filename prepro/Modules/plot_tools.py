@@ -16,6 +16,7 @@ def plot_grid(
 ):
     x_rho, y_rho = outputs.lon, outputs.lat
     x_psi, y_psi = outputs.lonp, outputs.latp
+    cb = None  # Initialisation
 
     # check if grid cross lon=180 and change central lon for cartopy
     if min(x_rho.ravel()) < 180 and max(x_rho.ravel()) > 180:
@@ -155,8 +156,8 @@ def plot_grid(
             ax.plot(
                 x_psi[i, :],
                 y_psi[i, :],
-                color="lightgrey",
-                linewidth=0.5,
+                color="darkgrey",
+                linewidth=1,
                 zorder=2,
             )
 
@@ -164,8 +165,8 @@ def plot_grid(
             ax.plot(
                 x_psi[:, j],
                 y_psi[:, j],
-                color="lightgrey",
-                linewidth=0.5,
+                color="darkgrey",
+                linewidth=1,
                 zorder=2,
             )
 
@@ -173,14 +174,14 @@ def plot_grid(
     ax.gridlines(
         crs=ax.projection,
         draw_labels=True,
-        linewidth=1,
+        linewidth=0.5,
         color="gray",
         alpha=0.5,
         linestyle="--",
         zorder=4,
     )
 
-    return ax
+    return ax, cb
 
 
 def grid_outline(lon, lat):

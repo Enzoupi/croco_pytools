@@ -45,7 +45,7 @@ class CROCO:
         figure, ax = plt.subplots(
             figsize=(6, 5), subplot_kw={"projection": proj}, constrained_layout=True
         )
-        ax = plot_grid(
+        ax, cb = plot_grid(
             self.grid, figure, ax, shp_file=None, zview="grid_outline", plot_shape=True
         )
         plt.show()
@@ -55,7 +55,7 @@ class CROCO:
         figure, ax = plt.subplots(
             figsize=(6, 5), subplot_kw={"projection": proj}, constrained_layout=True
         )
-        ax = plot_grid(
+        ax, cb = plot_grid(
             self.grid,
             figure,
             ax,
