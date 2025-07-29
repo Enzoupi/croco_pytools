@@ -30,8 +30,8 @@ def interp_horiz(data2d, crocogrd, t=0):
     data = data2d.values
     # Define valid mask
     # NEW
-    #mask = ~np.isnan(data)
-    #NzGood = np.count_nonzero(mask)
+    # mask = ~np.isnan(data)
+    # NzGood = np.count_nonzero(mask)
     # OLD
     valid_mask = ~np.isnan(data)
     igood = np.where(valid_mask)
@@ -46,15 +46,15 @@ def interp_horiz(data2d, crocogrd, t=0):
         # Fill with mean value
         print("\nWarning: less than 10 good values")
         tmpvar = np.full_like(crocogrd.lon, np.nanmean(data))
-        #mean_val = np.nanmean(data[igood])
-        #tmpvar = np.full_like(data, mean_val)
+        # mean_val = np.nanmean(data[igood])
+        # tmpvar = np.full_like(data, mean_val)
     else:
         # Interpolation
         # NEW
-        #y_idx, x_idx = np.where(mask)
-        #nearest = itp.NearestNDInterpolator(
+        # y_idx, x_idx = np.where(mask)
+        # nearest = itp.NearestNDInterpolator(
         #   (lon2d[y_idx, x_idx], lat2d[y_idx, x_idx]), data[y_idx, x_idx]
-        #)
+        # )
         # OLD
         nearest = itp.NearestNDInterpolator(
             (lon2d[igood].ravel(), lat2d[igood].ravel()), data[igood[0], igood[1]]
@@ -64,8 +64,8 @@ def interp_horiz(data2d, crocogrd, t=0):
         data_filled = data.copy()
 
         # NEW
-        #bad_y, bad_x = np.where(~mask)
-        #data_filled[bad_y, bad_x] = nearest(lon2d[bad_y, bad_x], lat2d[bad_y, bad_x])
+        # bad_y, bad_x = np.where(~mask)
+        # data_filled[bad_y, bad_x] = nearest(lon2d[bad_y, bad_x], lat2d[bad_y, bad_x])
         # OLD
         ##data_filled[ibad] = nearest(lon2d[ibad], lat2d[ibad])
         data_filled[ibad] = nearest(lon2d[ibad[0], ibad[1]], lat2d[ibad[0], ibad[1]])
@@ -109,7 +109,7 @@ def interp_horiz_var3D(data3d, crocogrd, Nzgoodmin=4):
 
     # keep valid depth and put depth negative
     if data3d.depth[0] < 0:
-        Z = data3d.depth[0 : len(vertvar)].values 
+        Z = data3d.depth[0 : len(vertvar)].values
     else:
         Z = data3d.depth[0 : len(vertvar)].values * (-1)
     # flip the matrices upside down (Z[Nz]=surface)

@@ -107,7 +107,6 @@ def plot_grid(
         figure.colorbar(cb, location="bottom", fraction=0.06, pad=0.02)
 
     if plot_mask:
-        # ax.contour(x_rho, y_rho, outputs.maskr, [0, 1], colors="w", zorder=4)
         # create rectangle patch to hatch the mask
         x_edges, y_edges = centers_to_edges(x_rho, y_rho)
         for j in range(np.shape(x_edges)[0] - 1):
@@ -147,36 +146,11 @@ def plot_grid(
                 linewidth=2,
                 zorder=3,
             )
-            # shape_feature = cfeature.ShapelyFeature(
-            #    tch.geometries(), ccrs.PlateCarree()
-            # )
-            # ax.add_feature(
-            #    shape_feature, facecolor="#929591", edgecolor="Gainsboro", zorder=4
-            # )
-            # Coastlines fallback (if shapefile not used)
+        # Coastlines fallback (if shapefile not used)
         else:
             ax.coastlines(resolution="10m", linewidth=2, zorder=3, color="k", alpha=0.5)
 
     if plot_mesh:
-        # for i in range(outputs.lonu.shape[0]):
-        #     ax.plot(
-        #         outputs.lonu[i, :],
-        #         outputs.latu[i, :],
-        #         color="lightgrey",
-        #         linewidth=0.5,
-        #         zorder=2,
-        #     )
-
-        # # Lignes verticales : coordonnées lon_v / lat_v
-        # for j in range(outputs.lonv.shape[1]):
-        #     ax.plot(
-        #         outputs.lonv[:, j],
-        #         outputs.latv[:, j],
-        #         color="lightgrey",
-        #         linewidth=0.5,
-        #         zorder=2,
-        #     )
-
         for i in range(x_psi.shape[0]):
             ax.plot(
                 x_psi[i, :],
@@ -207,7 +181,6 @@ def plot_grid(
     )
 
     return ax
-    # return ax, cb
 
 
 def grid_outline(lon, lat):

@@ -85,15 +85,6 @@ def create_map_edit_widget(value_type="float", on_update=None):
 
     update_button = widgets.Button(description="Update")
 
-    # apply_button = widgets.Button(description="Apply")
-    # undo_button = widgets.Button(description="Undo")
-    # save_path_widget = widgets.Text(value=f"field_edited.nc", description="Save path:")
-    # save_button = widgets.Button(description="Save")
-    # status_label = widgets.Label("Click or select an area.")
-
-    # selection_mode = "point"
-    # rectangle_selector = None
-
     output = widgets.Output()
 
     def on_update_click(b):
@@ -111,24 +102,9 @@ def create_map_edit_widget(value_type="float", on_update=None):
             old_value_widget,
             new_value_widget,
             update_button,
-            # widgets.HBox([update_button, undo_button]),
-            # widgets.HBox([save_path_widget, save_button]),
-            # status_label,
         ]
     )
 
-    # return {
-    #     "box": widget_box,
-    #     # "mode_selector": mode_selector,
-    #     "old_value_widget": old_value_widget,
-    #     "new_value_widget": new_value_widget,
-    #     "status_label": status_label,
-    #     "undo_button": undo_button,
-    #     "update_button": update_button,
-    #     "save_path_widget": save_path_widget,
-    #     "save_button": save_button,
-    #     "output": output,
-    # }
     return {
         "box": widget_box,
         "old_value_widget": old_value_widget,
@@ -162,16 +138,10 @@ def map_editor_widget(grid, field, shp_file=None, proj=ccrs.PlateCarree()):
     selection_mode = "point"
     rectangle_selector = None
 
-    # save_path_widget = editor_widgets["save_path_widget"]
-    # save_path_widget.value = f"{field}.nc"
-
-    # save_button = editor_widgets["save_button"]
-
     mode_selector = widgets.Dropdown(
         options=["point", "rectangle"], value="point", description="Mode:"
     )
 
-    # thib
     selection_mode = "point"
     rectangle_selector = None
     selection_bounds = None
@@ -239,8 +209,6 @@ def map_editor_widget(grid, field, shp_file=None, proj=ccrs.PlateCarree()):
         values = grid.maskr[mask]
         if values.size > 0:
             old_value_widget.value = int(values[0])
-        # focused_i = None
-        # focused_j = None
         focused_index[0] = (None, None)
         status_label.value = f"Selected rectangle: ({x_min:.2f}, {y_min:.2f}) → ({x_max:.2f}, {y_max:.2f})"
 
@@ -354,7 +322,6 @@ def map_editor_widget(grid, field, shp_file=None, proj=ccrs.PlateCarree()):
             var[:, :] = array_to_save
         print(f"`{field}` saved to: {path}")
 
-    # thib
     focused_index = [None]
 
     mode_selector.observe(on_mode_change, names="value")

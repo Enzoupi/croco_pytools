@@ -42,6 +42,7 @@ Changelog:
 import argparse
 from Modules.croco_class import CROCO
 
+
 def main():
     # Parse command-line arguments
     parser = argparse.ArgumentParser(
@@ -68,6 +69,3 @@ def main():
 
 if __name__ == "__main__":
     main()
-
-
-

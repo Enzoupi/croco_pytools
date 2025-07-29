@@ -98,9 +98,9 @@ def create_ini(config):
         depth_3d = myvel["depth"].broadcast_like(myvel)
         # Compute dz and pad to match shape
         dz = depth_3d.diff(dim="depth", label="lower")
-        dz = dz.pad({"depth": (0, 1)}, mode="edge") 
+        dz = dz.pad({"depth": (0, 1)}, mode="edge")
         # Force coordinate alignment
-        dz = dz.assign_coords(depth=myvel['depth'])
+        dz = dz.assign_coords(depth=myvel["depth"])
         # Apply nan mask
         dz_masked = xr.where(myvel.isnull(), 0, dz)
         myvel_masked = myvel.fillna(0)

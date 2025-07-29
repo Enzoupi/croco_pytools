@@ -79,7 +79,7 @@ class InputData:
                 # to extract data around CROCO grid
                 # to be consolidated, as the factor 5 was set manually and it did not work with a factor 2 on benguela...
                 dl = 10.0 * np.abs(np.diff(new_lon)[0])
-                #dl = np.abs(new_lon[-1] - new_lon[-2]) * 2
+                # dl = np.abs(new_lon[-1] - new_lon[-2]) * 2
                 print("→ Buffer zone is ", dl)
 
                 # Select sub-domain around the croco grid area
