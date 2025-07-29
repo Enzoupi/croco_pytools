@@ -27,6 +27,8 @@ test:
     - unzip gshhg-shp-2.3.7.zip
     - cd $CI_PROJECT_DIR/data/GLOBAL_DATASETS
     - tar -zxvf MERCATOR_GLOB_201301.tar.gz
+    - cd MERCATOR_GLOB_2013
+    - ln -s mercator_Y2013M1.cdf mercator_Y2013M01.cdf
   script:
     - cd $CI_PROJECT_DIR/prepro
     - python install.py --install-conda --compile-fortran
