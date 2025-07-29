@@ -144,7 +144,9 @@ def map_editor_widget(grid, field, shp_file=None, proj=ccrs.PlateCarree()):
     old_value_widget = editor_widgets["old_value_widget"]
 
     undo_button = widgets.Button(description="Undo")
-    save_path_widget = widgets.Text(value=f"{field}.nc", description="Save path:")
+    save_path_widget = widgets.Text(
+        value=f"../results/{field}.nc", description="Save path:"
+    )
     save_button = widgets.Button(description="Save")
     status_label = widgets.Label("Click or select an area.")
     mode_selector = widgets.Dropdown(

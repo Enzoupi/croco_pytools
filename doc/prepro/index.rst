@@ -4,11 +4,10 @@ Preprocessing tools
 .. toctree::
    :maxdepth: 1
 
-   presentation 
+   prepro.presentation 
    tuto.env
    tuto.readers
    tuto.grid
-   tuto.notebooks_grid
    tuto.ibc
    tuto.tide
    tuto.rivers

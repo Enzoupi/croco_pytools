@@ -12,7 +12,7 @@ def plot_grid(
     cmap="viridis_r",
     plot_shape=True,
     plot_mask=False,
-    plot_mesh=True,
+    plot_mesh=False,
 ):
     x_rho, y_rho = outputs.lon, outputs.lat
     x_psi, y_psi = outputs.lonp, outputs.latp
@@ -62,7 +62,9 @@ def plot_grid(
 
     elif zview == "grid_outline":
         ax.set_title("Grid outline")
-        ox_psi, oy_psi = grid_outline(x_psi[1:-1, 1:-1], y_psi[1:-1, 1:-1])
+        ox_psi, oy_psi = grid_outline(
+            x_psi, y_psi
+        )  # [1:-1, 1:-1], y_psi[1:-1, 1:-1]) # TODO check if we want to plot rho or psi?
         if mid == 180:
             ox_psi = ox_psi - 180.0
         ax.plot(ox_psi, oy_psi, "r", zorder=5, transform=ax.projection)
@@ -149,7 +151,7 @@ def plot_grid(
             )
         # Coastlines fallback (if shapefile not used)
         else:
-            ax.coastlines(resolution="10m", linewidth=2, zorder=3, color="k", alpha=0.5)
+            ax.coastlines(resolution="10m", linewidth=2, zorder=3, color="k")
 
     if plot_mesh:
         for i in range(x_psi.shape[0]):

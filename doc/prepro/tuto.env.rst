@@ -1,4 +1,4 @@
-Building the environnement
+Install the environnement
 --------------------------
 
 Installation with conda and using the "install" script

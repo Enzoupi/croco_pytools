@@ -41,17 +41,39 @@ class CROCO:
     def smooth_after_mask_edit(self):
         self.grid = smooth_after_mask_edit(self.config, self.grid)
 
-    def plot_grid_outline(self, proj=ccrs.PlateCarree()):
+    def plot_grid_outline(self, proj=ccrs.PlateCarree(), plot_mesh=False):
         figure, ax = plt.subplots(
             figsize=(6, 5), subplot_kw={"projection": proj}, constrained_layout=True
         )
         ax, cb = plot_grid(
-            self.grid, figure, ax, shp_file=None, zview="grid_outline", plot_shape=True
+            self.grid,
+            figure,
+            ax,
+            shp_file=None,
+            zview="grid_outline",
+            plot_shape=True,
+            plot_mesh=plot_mesh,
         )
         plt.show()
         return figure, ax
 
-    def plot_h(self, proj=ccrs.PlateCarree()):
+    def plot_grid_points(self, proj=ccrs.PlateCarree(), plot_mesh=False):
+        figure, ax = plt.subplots(
+            figsize=(6, 5), subplot_kw={"projection": proj}, constrained_layout=True
+        )
+        ax, cb = plot_grid(
+            self.grid,
+            figure,
+            ax,
+            shp_file=None,
+            zview="grid_points",
+            plot_shape=True,
+            plot_mesh=plot_mesh,
+        )
+        plt.show()
+        return figure, ax
+
+    def plot_h(self, proj=ccrs.PlateCarree(), plot_mesh=False):
         figure, ax = plt.subplots(
             figsize=(6, 5), subplot_kw={"projection": proj}, constrained_layout=True
         )
@@ -63,11 +85,12 @@ class CROCO:
             zview="h",
             plot_shape=True,
             plot_mask=True,
+            plot_mesh=plot_mesh,
         )
         plt.show()
         return figure, ax
 
-    def plot_mask(self, proj=ccrs.PlateCarree()):
+    def plot_mask(self, proj=ccrs.PlateCarree(), plot_mesh=False):
         figure, ax = plt.subplots(
             figsize=(6, 5), subplot_kw={"projection": proj}, constrained_layout=True
         )
@@ -78,6 +101,7 @@ class CROCO:
             shp_file=self.config["Files"]["shp_file"],
             zview="mask",
             plot_shape=True,
+            plot_mesh=plot_mesh,
         )
         plt.show()
         return figure, ax
