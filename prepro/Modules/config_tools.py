@@ -1,7 +1,7 @@
 # --- Dependencies ---------------------------------------------------------
 import os
 import configparser
-
+import ast
 
 # --- Functions ------------------------------------------------------------
 
@@ -20,6 +20,7 @@ def load_ini(filename):
         raise FileNotFoundError(f"The file '{filename}' does not exist.")
 
     config = configparser.ConfigParser()
+    config.optionxform = str
     config.read(filename)
 
     result = {}
@@ -27,17 +28,15 @@ def load_ini(filename):
     for section in config.sections():
         result[section] = {}
         for key, value in config[section].items():
-            # Auto-detect and convert type
-            if value.lower() in ("true", "false"):
-                result[section][key] = config.getboolean(section, key)
-            else:
-                try:
-                    result[section][key] = config.getint(section, key)
-                except ValueError:
-                    try:
-                        result[section][key] = config.getfloat(section, key)
-                    except ValueError:
-                        result[section][key] = value  # Leave as string
+            try:
+                # Safely evaluate as Python literal
+                result[section][key] = ast.literal_eval(value)
+            except (ValueError, SyntaxError):
+                # Fallback: check for booleans manually
+                if value.lower() in ("true", "false"):
+                    result[section][key] = value.lower() == "true"
+                else:
+                    result[section][key] = value  # Leave as string
 
     return result
 

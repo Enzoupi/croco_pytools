@@ -1,0 +1,52 @@
+import xarray as xr
+import numpy as np
+
+
+class InputData:
+    """
+    Class for input data: functions to read dataset,
+    and manage indices of the domain (manage continuity around 0 and 180°)
+    """
+
+    def __repr__(self):
+        return str(self.__dict__.keys())
+
+    def __init__(self, **kwargs):
+        self.input_file = kwargs.pop("input_file", [])
+        self.dico = kwargs.pop("dico", [])
+        self.ds = []
+
+    def open_dataset(self):
+        self.ds = xr.open_dataset(self.input_file)
+
+    def select_area(self, crocogrd):
+        self.open_dataset()
+
+        for lonname, latname in zip(
+            [self.dico["lonr"], self.dico["lonu"], self.dico["lonv"]],
+            [self.dico["latr"], self.dico["latu"], self.dico["latv"]],
+        ):
+            if lonname in self.ds:
+                londata = getattr(self.ds, lonname)
+
+                dl = 5.0 * np.diff(londata)[0]
+
+                # manage 0-360 or -180-180
+                if crocogrd.lonmin() < 0:
+                    # Convert from 0–360 to -180–180
+                    self.ds = self.ds.assign_coords(
+                        {lonname: (((londata + 180) % 360) - 180)}
+                    ).sortby(londata)
+                else:
+                    # Convert from -180–180 to 0–360
+                    self.ds = self.ds.assign_coords({lonname: (londata % 360)}).sortby(
+                        londata
+                    )
+
+                # select sub-domain around the croco grid area
+                self.ds = self.ds.sel(
+                    {
+                        latname: slice(crocogrd.latmin() - dl, crocogrd.latmax() + dl),
+                        lonname: slice(crocogrd.lonmin() - dl, crocogrd.lonmax() + dl),
+                    }
+                )

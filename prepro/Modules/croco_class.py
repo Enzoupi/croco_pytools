@@ -2,6 +2,7 @@ import numpy as np
 from Modules.config_tools import load_ini, save_ini
 from Modules.widget import create_edit_widget, map_editor_widget
 from Modules.grid_tools import create_mask_and_topo, smooth_after_mask_edit, create_grid
+from Modules.ibc_tools import create_ini, handle_time_ini
 from Modules.plot_tools import plot_grid
 import netCDF4 as netcdf
 from datetime import datetime
@@ -81,59 +82,82 @@ class CROCO:
         plt.show()
         return figure, ax
 
-    def create_ini_nc(
-        self, filename, grdobj, created_by="make_ini.py", tracers=["temp", "salt"]
-    ):  # fillval
+    def create_ini(self):
+        self.ini = create_ini(self.config)
+
+    def save_ini_nc(self):
+        """
+        Create and save a new CROCO ini file
+        """
+
+        config = self.config
+        created_by = "make_ini.py"
+
+        # Edit croco_ini filename to add starting date
+        ini_filename = config["Files"]["ini_file"]
+        ini_date = f"Y{config['Dates']['Yini']}M{config['Dates']['Mini']:02d}"
+        ini_filename = ini_filename.replace(
+            ".nc",
+            "_%s_%s.nc" % (config["Ini_options"]["input_reader"], ini_date),
+        )
+
+        # Handle initial time
+        scrumt, oceant, tstart, tend = handle_time_ini(config)
+
+        # Create netcdf file
+
         # Global attributes
-        nc = netcdf.Dataset(filename, "w", format="NETCDF4")
+        nc = netcdf.Dataset(ini_filename, "w", format="NETCDF4")
         nc.created = datetime.now().isoformat()
         nc.type = "CROCO initial file produced by %s" % created_by
-        nc.grd_file = grdobj.grid_file
-        nc.hc = grdobj.hc
-        nc.theta_s = grdobj.theta_s
-        nc.theta_b = grdobj.theta_b
-        nc.Tcline = grdobj.hc
-        nc.Cs_r = grdobj.Cs_r()
-        nc.Cs_w = grdobj.Cs_w()
+        nc.Input_data_type = config["Ini_options"]["input_reader"]
+        nc.grd_file = config["Files"]["croco_grd"]
+        nc.hc = self.ini.hc
+        nc.theta_s = self.ini.theta_s
+        nc.theta_b = self.ini.theta_b
+        nc.Tcline = self.ini.hc  # hc and Tcline ??
+        nc.Cs_r = self.ini.Cs_r()
+        nc.Cs_w = self.ini.Cs_w()
         nc.VertCoordType = "NEW"
 
         # Dimensions
-        nc.createDimension("xi_rho", grdobj.lon.shape[1])
-        nc.createDimension("xi_u", grdobj.lon.shape[1] - 1)
-        nc.createDimension("eta_rho", grdobj.lon.shape[0])
-        nc.createDimension("eta_v", grdobj.lon.shape[0] - 1)
-        nc.createDimension("s_rho", grdobj.N)
-        nc.createDimension("s_w", grdobj.N + 1)
+        nc.createDimension("xi_rho", self.ini.grid.lon.shape[1])
+        nc.createDimension("xi_u", self.ini.grid.lon.shape[1] - 1)
+        nc.createDimension("eta_rho", self.ini.grid.lon.shape[0])
+        nc.createDimension("eta_v", self.ini.grid.lon.shape[0] - 1)
+        nc.createDimension("s_rho", self.ini.N)
+        nc.createDimension("s_w", self.ini.N + 1)
         nc.createDimension("time", None)
         nc.createDimension("one", 1)
 
         # Create the variables and write...
+        # sigma parameters
         nc.createVariable("theta_s", "f", ("one"), zlib=True)
         nc.variables["theta_s"].long_name = "S-coordinate surface control parameter"
         nc.variables["theta_s"].units = "nondimensional"
-        nc.variables["theta_s"][:] = grdobj.theta_s
+        nc.variables["theta_s"][:] = self.ini.theta_s
 
         nc.createVariable("theta_b", "f", ("one"), zlib=True)
         nc.variables["theta_b"].long_name = "S-coordinate bottom control parameter"
         nc.variables["theta_b"].units = "nondimensional"
-        nc.variables["theta_b"][:] = grdobj.theta_b
+        nc.variables["theta_b"][:] = self.ini.theta_b
 
         nc.createVariable("Tcline", "f", ("one"), zlib=True)
         nc.variables["Tcline"].long_name = "S-coordinate surface/bottom layer width"
         nc.variables["Tcline"].units = "meters"
-        nc.variables["Tcline"][:] = grdobj.hc
+        nc.variables["Tcline"][:] = self.ini.hc
 
         nc.createVariable("hc", "f", ("one"), zlib=True)
         nc.variables["hc"].long_name = "S-coordinate parameter, critical depth"
         nc.variables["hc"].units = "meters"
-        nc.variables["hc"][:] = grdobj.hc
+        nc.variables["hc"][:] = self.ini.hc
 
         nc.createVariable("s_rho", "f8", ("s_rho"))
         nc.variables["s_rho"].long_name = "S-coordinate at RHO-points"
         nc.variables["s_rho"].units = "nondimensional"
         nc.variables["s_rho"].valid_min = -1.0
         nc.variables["s_rho"].valid_max = 0.0
-        nc.variables["s_rho"][:] = grdobj.s_rho()
+        nc.variables["s_rho"][:] = self.ini.s_rho()
 
         nc.createVariable("Cs_rho", "f8", ("s_rho"), zlib=True)
         nc.variables[
@@ -142,30 +166,41 @@ class CROCO:
         nc.variables["Cs_rho"].units = "nondimensional"
         nc.variables["Cs_rho"].valid_min = -1.0
         nc.variables["Cs_rho"].valid_max = 0.0
-        nc.variables["Cs_rho"][:] = grdobj.Cs_r()
+        nc.variables["Cs_rho"][:] = self.ini.Cs_r()
 
         nc.createVariable("Cs_w", "f8", ("s_w"), zlib=True)
         nc.variables["Cs_w"].long_name = "S-coordinate stretching curves at w-points"
         nc.variables["Cs_w"].units = "nondimensional"
         nc.variables["Cs_w"].valid_min = -1.0
         nc.variables["Cs_w"].valid_max = 0.0
-        nc.variables["Cs_w"][:] = grdobj.Cs_w()
+        nc.variables["Cs_w"][:] = self.ini.Cs_w()
 
+        # time
         nc.createVariable("ocean_time", "f8", ("time"), zlib=True)
         nc.variables["ocean_time"].long_name = "time since initialization"
         nc.variables["ocean_time"].units = "seconds"
+        nc.variables["ocean_time"][:] = oceant
 
         nc.createVariable("scrum_time", "f8", ("time"), zlib=True)
         nc.variables["scrum_time"].long_name = "time since initialization"
-        nc.variables["scrum_time"].units = "seconds"
+        nc.variables["scrum_time"].units = "seconds since %s-%s-%s %s:00:00" % (
+            config["Time_origin"]["Yorig"],
+            f"{config['Time_origin']['Morig']:02d}",
+            f"{config['Time_origin']['Dorig']:02d}",
+            f"{config['Time_origin']['Horig']:02d}",
+        )
+        # nc.variables["scrum_time"].units = "seconds"
+        nc.variables["scrum_time"][:] = scrumt
 
         nc.createVariable("tstart", "f8", ("one"), zlib=True)
         nc.variables["tstart"].long_name = "start processing day"
         nc.variables["tstart"].units = "days"
+        nc.variables["tstart"][:] = tstart
 
         nc.createVariable("tend", "f8", ("one"), zlib=True)
         nc.variables["tend"].long_name = "end processing day"
         nc.variables["tend"].units = "days"
+        nc.variables["tend"][:] = tend
 
         # dictionary for the prognostic variables
         prog_vars = OrderedDict()
@@ -182,7 +217,7 @@ class CROCO:
             "meters second-1",
         ]
         prog_vars["zeta"] = ["rho2d", "initial sea surface height", "meters"]
-        for trc in tracers:
+        for trc in config["Ini_options"]["tracers"]:
             if trc == "temp":
                 prog_vars["temp"] = [
                     "rho3d",
@@ -219,6 +254,17 @@ class CROCO:
             nc.createVariable(varname, "f8", dims, zlib=True)  # fill_value=fillval
             nc.variables[varname].long_name = value[1]
             nc.variables[varname].units = value[2]
+
+        nc.variables["zeta"][0, :, :] = self.ini.zeta * self.ini.grid.maskr
+        for tracer in config["Ini_options"]["tracers"]:
+            nc.variables[tracer][0, :, :, :] = (
+                getattr(self.ini, tracer) * self.ini.mask3d()
+            )
+
+        nc.variables["u"][0, :, :, :] = self.ini.u * self.ini.umask3d()
+        nc.variables["v"][0, :, :, :] = self.ini.v * self.ini.vmask3d()
+        nc.variables["ubar"][0, :, :] = self.ini.ubar * self.ini.grid.umask
+        nc.variables["vbar"][0, :, :] = self.ini.vbar * self.ini.grid.vmask
 
         nc.close()
 

@@ -1,5 +1,4 @@
 import numpy as np
-import Modules.sigmagrid_tools as sig_tools
 import Modules.netcdf_tools as nc_tools
 import netCDF4 as netcdf
 
@@ -24,11 +23,6 @@ class CrocoGrid(object):
         self.umask = (None,)
         self.vmask = (None,)
         self.pmask = (None,)
-        self.theta_s = (None,)
-        self.theta_b = (None,)
-        self.hc = (None,)
-        self.N = (None,)
-        self.sc_r = None
 
     def read(self, filename, sigma_params=None):
         print("Reading CROCO grid: %s" % filename)
@@ -52,22 +46,7 @@ class CrocoGrid(object):
         self.umask = self.maskr[:, 0:-1] * self.maskr[:, 1:]
         self.vmask = self.maskr[0:-1, :] * self.maskr[1:, :]
         self.pmask = self.umask[0:-1, :] * self.umask[1:, :]
-        if sigma_params is not None:
-            self.theta_s = np.double(sigma_params["theta_s"])
-            self.theta_b = np.double(sigma_params["theta_b"])
-            self.hc = np.double(sigma_params["hc"])
-            self.N = np.double(sigma_params["N"])
-        self.sc_r = None
         nc.close
-
-    def mask3d(self):
-        return np.tile(self.maskr, (np.int_(self.N), 1, 1))
-
-    def umask3d(self):
-        return np.tile(self.umask, (np.int_(self.N), 1, 1))
-
-    def vmask3d(self):
-        return np.tile(self.vmask, (np.int_(self.N), 1, 1))
 
     def lonmin(self):
         return np.min(self.lon)
@@ -80,72 +59,6 @@ class CrocoGrid(object):
 
     def latmax(self):
         return np.max(self.lat)
-
-    def scoord2z_r(self, zeta=0.0, bdy="", scoord="new2008"):
-        """
-        Depths at vertical rho points
-        """
-        return sig_tools.scoord2z(
-            "r",
-            zeta=zeta,
-            topo=eval("".join(("self.h", bdy))),
-            theta_s=self.theta_s,
-            theta_b=self.theta_b,
-            N=self.N,
-            hc=self.hc,
-            scoord=scoord,
-        )[0]
-
-    def Cs_r(self, zeta=0.0, bdy="", scoord="new2008"):
-        """
-        S-coordinate stretching curves at rho points
-        """
-        return sig_tools.scoord2z(
-            "r",
-            zeta=zeta,
-            topo=eval("".join(("self.h", bdy))),
-            theta_s=self.theta_s,
-            theta_b=self.theta_b,
-            N=self.N,
-            hc=self.hc,
-            scoord=scoord,
-        )[1]
-
-    def scoord2z_w(self, zeta=0.0, bdy="", scoord="new2008"):
-        """
-        Depths at vertical w points
-        """
-        return sig_tools.scoord2z(
-            "w",
-            zeta=zeta,
-            topo=eval("".join(("self.h", bdy))),
-            theta_s=self.theta_s,
-            theta_b=self.theta_b,
-            N=self.N,
-            hc=self.hc,
-            scoord=scoord,
-        )[0]
-
-    def Cs_w(self, zeta=0.0, bdy="", scoord="new2008"):
-        """
-        S-coordinate stretching curves at w points
-        """
-        return sig_tools.scoord2z(
-            "w",
-            zeta=zeta,
-            topo=eval("".join(("self.h", bdy))),
-            theta_s=self.theta_s,
-            theta_b=self.theta_b,
-            N=self.N,
-            hc=self.hc,
-            scoord=scoord,
-        )[1]
-
-    def s_rho(self):
-        return ((np.arange(1, self.N + 1, dtype=np.float64)) - self.N - 0.5) / self.N
-
-    def s_w(self):
-        return (np.arange(self.N + 1, dtype=np.float64) - self.N) / self.N
 
     def WEST_grid(self, indices="[:,0:2]"):
         """

@@ -30,9 +30,10 @@ Author: Mathieu Le Corre
 Email: mathieu.le.corre@shom.fr
 Date: 2022-09
 License: GPL3
----------------------------------------------------------------------------
 Changelog:
-- 2025-06 (T. Delahaye - thibault.delahaye@ird.fr): Refactored and reorganized code structure for clarity and modularity.
+- 2025-06 (T. Delahaye): Refactored and reorganized code structure for clarity and modularity.
+- 2025-07 (S. Jullien, S. Le Gac): refacto classes, config ini files, notebooks
+===========================================================================
 """
 
 # Dependencies
