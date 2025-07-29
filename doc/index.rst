@@ -1,3 +1,5 @@
+croco_pytools
+=============
 
 .. toctree::
    :numbered:

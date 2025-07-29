@@ -1,5 +1,5 @@
-CROCO_PYTOOLS - Python tools for CROCO model
-============================================
+Python tools for CROCO: summary
+================================
 
 .. warning:: 
 
@@ -14,10 +14,10 @@ CROCO_PYTOOLS - Python tools for CROCO model
 
 The repository consists of several parts :
 
-* **_prepro_**: a set of python routines (and embedded fortran tools), to prepare the files
+* **prepro**: a set of python routines (and embedded fortran tools), to prepare the files
   needed by CROCO for running realistic simulations:
   grid, initial and boundary conditions, atmospheric, tides, and rivers forcings
-* **_croco_pyvisu_**: a vizualisation GUI for CROCO outputs
-* **_xcroco_**: a toolbox for CROCO output analysis based on xarray and xgcm
-* **_doc_**: the associated documentation
+* **croco_pyvisu**: a vizualisation GUI for CROCO outputs
+* **xcroco**: a toolbox for CROCO output analysis based on xarray and xgcm
+* **doc**: the associated documentation
 

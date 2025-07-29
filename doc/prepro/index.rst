@@ -1,5 +1,5 @@
-Preprocessing tools
-===================
+Preprocessing tools (prepro)
+============================
 
 .. toctree::
    :maxdepth: 1

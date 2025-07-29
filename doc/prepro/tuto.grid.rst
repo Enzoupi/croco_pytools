@@ -7,18 +7,18 @@ Subsequent steps, such as defining initial and boundary conditions, depend on th
 To create your grid, you can use:
 
 * ``make_grid.py``: script for batch execution without any user interaction
-* ``nb_make_grid.ipynb``: notebook version that allows user interaction: visualizing the grid, eventually manually editing bathymetry and mask
+* ``nb_make_grid.ipynb``: notebook version that allows user interaction: visualizing the grid, eventually manually editing the bathymetry and mask
 
 Both scripts perform the same following steps:
 
 * Define the grid position, and compute longitude and latitude
-* Interpolate the bathymetry onto the CROCO grid
-* Build the landmask
+* Interpolate the bathymetry onto CROCO grid
+* Build the land-sea mask
 * Smooth the bathymetry based on chosen criteria
 
-The notebook version allows you additional features:
+The notebook version allows additional features:
 
-* Edit the landmask and bathymetry manually to modify artifacts
+* Manually edit the land-sea mask and the bathymetry to modify artifacts, sharp transitions, etc.
 
 
 In the following you will be guided to use these scripts to create your grid. 
@@ -66,8 +66,9 @@ This file contains:
       sgl_index2 = 20
 
 
-The **_[Grid]_** section defines parameters to postion the grid:
+The **[Grid]** section defines parameters to postion the grid:
 
+============ ===================================================
 | Variable  | Description                                      |
 |-----------|--------------------------------------------------|
 | `tra_lon` | Central longitude of the grid                    |
@@ -77,6 +78,7 @@ The **_[Grid]_** section defines parameters to postion the grid:
 | `nx`      | Number of points along x                         |
 | `ny`      | Number of points along y                         |
 | `rot`     | Rotation angle of the grid (trigonometric convention) |
+============ ===================================================
 
 The grid will be created as a rectangular, orthogonal grid with minimal gridsize variation. 
 It uses a Mercator projection around the equator and then rotates the sphere around its three axes 
@@ -84,22 +86,24 @@ to position the grid wherever it is located.
 The grid resolution is given by dividing the domain size by the number of point in each direction (``size_x/nx``, in km). 
 
 
-The **_[Files]_** section defines directories and path of inputs and outputs files:
+The **[Files]** section defines directories and path of inputs and outputs files:
 
+=============== =========================================================
 | Variable     | Description                                           |
 |--------------|-------------------------------------------------------|
 | `topofile`   | Path/name of the source bathymetry file               |
 | `shp_file`   | Path/name of the source coastline file                |
 | `output_file`| Path/name of the CROCO grid file that will be created |
-
+=============== =========================================================
 
 To build a CROCO grid two input data are necessary:
 
 * bathymetry data (netcdf), examples available in DATASETS_CROCOTOOLS/Topo, and any other data can be used by creating a dedicated reader in  Readers/topo_reader.py
 * coastline data (shapefile), example available in DATASETS_CROCOTOOLS/gshhs
 
-The **_[Smoothing_params]_** section defines the bathymetry smoothing parameters:
+The **[Smoothing_params]** section defines the bathymetry smoothing parameters:
 
+================ =========================================================
 | Variable      | Description |
 |---------------|-------------|
 | `hmin`        | Minimum depth [m] used at the shore. Depends on resolution (e.g., `dx=100km → hmin=300`, `dx=25km → hmin=150`). Affects smoothing, which works on `grad(h)/h`. |
@@ -107,6 +111,7 @@ The **_[Smoothing_params]_** section defines the bathymetry smoothing parameters
 | `interp_rad`  | Interpolation radius (in grid points) for the CROCO grid. Typically between 2 and 8. |
 | `rfact`       | Maximum slope parameter, `r-fact = grad(h)/h`, used during smoothing. Lower values yield smoother results. |
 | `smooth_meth` | Smoothing method to use. Options: `'smooth'`, `'lsmooth'`, `'lsmooth_legacy'`, `'lsmooth2'`, `'lsmooth1'`, `'cond_rx0_topo'`. See [online documentation](https://croco-ocean.gitlabpages.inria.fr/croco_pytools/prepro/tuto.grid.html) for more details. |
+================ =========================================================
 
 Since CROCO is a sigma-coordinate model, it is sensitive to pressure gradient errors. 
 Although these are accounted for and reduced by the numerical methods used in the model, 
@@ -127,7 +132,7 @@ should be extended further than the usual coastline. In that case, the coastline
 and the topography data will be used instead. 
 The minimum depth, hmin, thus needs to be set to a value lower than zero. The mask will be drawn at hmin altitude.
 
-The **_[Single_Connect]_** section defines parameters used for eventually masking isolated water bodies:
+The **[Single_Connect]** section defines parameters used for eventually masking isolated water bodies:
 
 In some cases, mask generation can leave water bodies inside the land (lakes for example) which are not connected 
 to the main water body. If not wanted, the isolated water bodies can be masked using the `single_connect` functionnality. 
@@ -136,8 +141,8 @@ considers the adjacent non-masked points as “water”. Extending further, non-
 if at least one its neighbouring points is already marked as “water”. At the end, remaining non-connected water bodies, 
 not marked as “water”, because not connected to the main water body, are masked.
 
-Build the grid with ``make_grid.py```
-^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+Build the grid with ``make_grid.py``
+^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
 * Edit the ``grid.ini`` configuration file. 
 * Launch the script:
@@ -148,7 +153,7 @@ Build the grid with ``make_grid.py```
 
 
 .. note:: A "Permission denied: '/path/to/your/CROCO_FILES/croco_grd.nc'" generally means that you have not 
-          created your /path/to/your/CROCO_FILES directory. Create it before executing the running the script. 
+          created your /path/to/your/CROCO_FILES directory. Create it before executing the script. 
 
 Build the grid with ``nb_make_grid.ipynb``
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
@@ -164,7 +169,7 @@ Build the grid with ``nb_make_grid.ipynb``
       # Import custom modules
       from Modules.croco_class import CROCO
 
-* Run the cell to read and edit the **_[Files]_** section defines directories and path of inputs and outputs files
+* Run the cell to read and edit the **[Files]** section defines directories and path of inputs and outputs files
 
    ::
 
@@ -178,7 +183,7 @@ Edit the paths to your topographic/bathymetric data, coastline shapefile, and ou
 
 Click the ``Save changes`` button to save your new settings in the configuration local dictionnary. 
 
-* Run the cell to edit the **_[Grid]_** section defining parameters to postion the grid:
+* Run the cell to edit the **[Grid]** section defining parameters to postion the grid:
 
    ::
 
@@ -205,7 +210,7 @@ Click the ``Save changes`` button to save your new settings in the configuration
 
 If you are happy with the grid position, continue, otherwise change the grid parameters and run the last 2 cells again. 
 
-* Run the cell to edit the **_[Smoothing_params]_** section defining the bathymetry smoothing parameters:
+* Run the cell to edit the **[Smoothing_params]** section defining the bathymetry smoothing parameters:
 
    ::
 
@@ -216,7 +221,7 @@ Edit the smoothing parameters settings.
 
 Click the ``Save changes`` button to save your new settings in the configuration local dictionnary. 
 
-* Run the cell to edit the **_[Single_Connect]_** section defining parameters used for eventually masking isolated water bodies:
+* Run the cell to edit the **[Single_Connect]** section defining parameters used for eventually masking isolated water bodies:
 
    ::
 
