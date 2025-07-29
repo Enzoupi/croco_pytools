@@ -18,11 +18,15 @@ test:
     - mkdir -p data/DATASETS_CROCOTOOLS/Topo
     - mkdir -p data/DATASETS_CROCOTOOLS/TPXO7
     - mkdir -p data/DATASETS_CROCOTOOLS/gshhs
+    - mkdir -p data/GLOBAL_DATASETS/MERCATOR_GLOB_2013
     - curl --location "https://data-croco.ifremer.fr/DATASETS/DATASETS_CROCOTOOLS/Topo/etopo2.nc" --output data/DATASETS_CROCOTOOLS/Topo/etopo2.nc --fail --show-error
     - curl --location "https://data-croco.ifremer.fr/DATASETS/DATASETS_CROCOTOOLS/TPXO7/TPXO7.nc" --output data/DATASETS_CROCOTOOLS/TPXO7/TPXO7.nc --fail --show-error
     - curl --location "http://www.soest.hawaii.edu/pwessel/gshhg/gshhg-shp-2.3.7.zip" --output data/DATASETS_CROCOTOOLS/gshhs/gshhg-shp-2.3.7.zip --fail --show-error
+    - curl --location "https://data-croco.ifremer.fr/CONFIGS_EXAMPLES/DATASETS_GLOB_INTER/CROCO/MERCATOR_GLOB_201301.tar.gz" --output data/GLOBAL_DATASETS/MERCATOR_GLOB_201301.tar.gz --fail --show-error
     - cd data/DATASETS_CROCOTOOLS/gshhs
     - unzip gshhg-shp-2.3.7.zip
+    - cd $CI_PROJECT_DIR/data/GLOBAL_DATASETS
+    - tar -zxvf MERCATOR_GLOB_201301.tar.gz
   script:
     - cd $CI_PROJECT_DIR/prepro
     - python install.py --install-conda --compile-fortran
@@ -38,6 +42,7 @@ test:
     - python make_grid.py zoom_agrif.ini
     - python make_grid.py zoom_offline.ini
     - python download_glofas_river.py
+    - python make_ini.py
   artifacts:
     paths:
       - results
