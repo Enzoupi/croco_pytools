@@ -13,7 +13,7 @@ In the current state the script can handle:
     - soda
     - eccov4  (V4.3)
 
-To add a new dataset you just have to go in Readers/ibc_readers.py and
+To add a new dataset you just have to go in readers.jsonc and
 create a dico with correspondance between croco_var(ssh,u,v,temp,salt)
 and dataset variable names.
 
