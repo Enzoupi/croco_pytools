@@ -78,7 +78,7 @@ outputs files:
 +=====================+=============================================================+
 | ``topo_file``       | Path/name of the source bathymetry file                     |
 +---------------------+-------------------------------------------------------------+
-| ``topo_file_type``  | Type of data as described in readers.jsonc file for         | 
+| ``topo_file_type``  | Type of data as described in ``readers.jsonc`` file for         | 
 |                     | dimension name correspondance                               |
 +---------------------+-------------------------------------------------------------+
 | ``shp_file``        | Path/name of the source coastline file                      |
@@ -92,7 +92,7 @@ To build a CROCO grid two input data are necessary:
 
 * bathymetry data (netcdf), examples available in DATASETS_CROCOTOOLS/Topo, and 
   any other data can be used but you will probably have to specify the adquat 
-  relation name between file and expected value for this tools in reader.jsonc file
+  relation name between file and expected value for this tools in ``reader.jsonc`` file
 * coastline data (shapefile), example available in DATASETS_CROCOTOOLS/gshhs
 
 The **[Grid_Smoothing_Params]** section defines the bathymetry smoothing 

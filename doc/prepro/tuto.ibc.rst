@@ -1,7 +1,7 @@
 Build initial and boundary conditions
 --------------------------------------
 
-Initial and boundary conditions, hereafter "ibc", (surface elevation, 3D currents, barotropic currents, 
+Initial and boundary conditions, hereafter "ibc" (surface elevation, 3D currents, barotropic currents, 
 temperature and salinity, eventually other tracers) for realistic simulations are extracted 
 from an ocean (re-)analysis (generally at lower resolution, and encompassing a larger area). 
 
@@ -88,10 +88,11 @@ with :
     :nowrap:
 
       \begin{eqnarray}
-      Cs(\sigma) & = & \frac{e^{\theta_b csf}-1.}{1.-e^{-\theta_b}} \quad \qquad \textrm{if} \ \theta_s  > 0 , \quad  Cs(\sigma)=csf \quad \textrm{otherwise}
-      \end{eqnarray}
+      Cs(\sigma) & = & \frac{e^{\theta_b csf}-1.}{1.-e^{-\theta_b}} \quad \qquad \textrm{if} \ \theta_s  > 0 , \quad  Cs(\sigma)=csf \quad \textrm{otherwise}\\
       with csf & = & \frac{1.-cosh(\theta_s  \ sc)}{cosh(\theta_s)-1.}   \quad \textrm{if}    \ \theta_b  > 0 , \quad csf=-sc^2 \quad \textrm{otherwise}\\
       with sc  & = & \frac{\sigma-N}{N}  \\
+      \end{eqnarray}
+
 
 .. warning:: vertical grid stretching parameters MUST be the same here in the preprocessing, and in ``croco.in``!
 
@@ -100,7 +101,7 @@ The **[IBC_Options]** section defines several parameters regarding the initial i
 .. list-table::
 
    * - ``input_reader`` 
-     - keyword of the reader to use as defined in **readers.jsonc** 
+     - keyword of the reader to use as defined in ``readers.jsonc`` 
    * - ``tndx`` 
      - time index to read in the input dataset if the input file contains several time steps
    * - ``Nzgoodmin`` 
@@ -122,7 +123,7 @@ The **[IBC_Bry_options]** section defines several parameters regarding the bound
 
 .. list-table::
 
-   * - ``obc_dict```
+   * - ``obc_dict``
      - define boundary status: opened or closed (1=open , [S W E N])
    * - ``cycle_bry``
      - used if you want to create a cycle in number of days on bry conditions: typically, to have a repetition 
@@ -136,7 +137,7 @@ The **[IBC_Files]** section defines directories and path of inputs and outputs f
    * - ``input_dir`` 
      - path of OGCM input data
    * - ``ini_prefix`` 
-     - prefix of OGCM input data filenames (expected filename form is ``prefix_Y????M??input_extension``)
+     - prefix of OGCM input data filenames (expected filename form is ``prefixY????M??input_extension``)
    * - ``bry_prefix`` 
      - prefix of OGCM input data filenames. In bry case , several days/months need to be given. To facilitate input 
        selection we use python `glob module <https://docs.python.org/3/library/glob.html>`_ 
@@ -170,9 +171,13 @@ section 'Regional configuration (#define REGIONAL in cppdefs.h)'
 under 'Global datasets needed for preprocessing'. Here is the link to 
 download them: https://data-croco.ifremer.fr/CONFIGS_EXAMPLES/DATASETS_GLOB_INTER/CROCO/MERCATOR_GLOB_201301.tar.gz
 The following 3 files are provided:
-``mercator_Y2013M1.cdf, mercator_Y2013M2.cdf, mercator_Y2013M3.cdf``.
+
+* ``mercator_Y2013M1.cdf``
+* ``mercator_Y2013M2.cdf``
+* ``mercator_Y2013M3.cdf``
+
 These files are not "original" mercator files, and we will use the 
-``mercator_croco`` keyword in ``ibc_reader.py`` to differentiate their formatting. 
+``mercator_croco`` keyword in ``readers.jsonc`` to differentiate their formatting. 
 
 
 Check or add reader for input data
@@ -246,9 +251,7 @@ Build the initial conditions with ``make_ini.py``
 * Check the generated file, which path/name is defined as ``ini_file`` 
   in ``ibc.ini``. In this example it will be: 
 
-  ::
-
-    croco_ini_mercator_croco_Y2013M01.nc``
+``croco_ini_mercator_croco_Y2013M01.nc``
 
 Build the boundary conditions with ``make_bry.py``
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
@@ -266,9 +269,9 @@ As for ``make_ini``, edit ``ibc.ini``, and launch:
 Check the generated files, which path/name is defined as ``ini_file`` in ``ibc.ini``. 
 In this example they will be: 
 
-::
-
-  croco_bry_mercator_croco_Y2013M01.nc
-  croco_bry_mercator_croco_Y2013M02.nc
-  croco_bry_mercator_croco_Y2013M03.nc
+```
+croco_bry_mercator_croco_Y2013M01.nc
+croco_bry_mercator_croco_Y2013M02.nc
+croco_bry_mercator_croco_Y2013M03.nc
+```
 
