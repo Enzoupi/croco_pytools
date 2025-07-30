@@ -33,7 +33,9 @@ class CROCO:
         self.grid = create_grid(self.config)
 
     def map_editor(self, field):
-        map_editor_widget(self.grid, field, shp_file=self.config["Files"]["shp_file"])
+        map_editor_widget(
+            self.grid, field, shp_file=self.config["Grid_Files"]["shp_file"]
+        )
 
     def create_mask_and_topo(self):
         self.grid = create_mask_and_topo(self.config, self.grid)
@@ -81,7 +83,7 @@ class CROCO:
             self.grid,
             figure,
             ax,
-            shp_file=self.config["Files"]["shp_file"],
+            shp_file=self.config["Grid_Files"]["shp_file"],
             zview="h",
             plot_shape=True,
             plot_mask=True,
@@ -98,7 +100,7 @@ class CROCO:
             self.grid,
             figure,
             ax,
-            shp_file=self.config["Files"]["shp_file"],
+            shp_file=self.config["Grid_Files"]["shp_file"],
             zview="mask",
             plot_shape=True,
             plot_mesh=plot_mesh,
@@ -118,11 +120,11 @@ class CROCO:
         created_by = "make_ini.py"
 
         # Edit croco_ini filename to add starting date
-        ini_filename = config["Files"]["ini_file"]
-        ini_date = f"Y{config['Dates']['Yini']}M{config['Dates']['Mini']:02d}"
+        ini_filename = config["IBC_Files"]["ini_file"]
+        ini_date = f"Y{config['IBC_Dates']['Yini']}M{config['IBC_Dates']['Mini']:02d}"
         ini_filename = ini_filename.replace(
             ".nc",
-            "_%s_%s.nc" % (config["Ini_options"]["input_reader"], ini_date),
+            "_%s_%s.nc" % (config["IBC_Options"]["input_reader"], ini_date),
         )
 
         # Handle initial time
@@ -134,8 +136,8 @@ class CROCO:
         nc = netcdf.Dataset(ini_filename, "w", format="NETCDF4")
         nc.created = datetime.now().isoformat()
         nc.type = "CROCO initial file produced by %s" % created_by
-        nc.Input_data_type = config["Ini_options"]["input_reader"]
-        nc.grd_file = config["Files"]["croco_grd"]
+        nc.Input_data_type = config["IBC_Options"]["input_reader"]
+        nc.grd_file = config["IBC_Files"]["croco_grd"]
         nc.hc = self.ini.hc
         nc.theta_s = self.ini.theta_s
         nc.theta_b = self.ini.theta_b
@@ -184,9 +186,9 @@ class CROCO:
         nc.variables["s_rho"][:] = self.ini.s_rho()
 
         nc.createVariable("Cs_rho", "f8", ("s_rho"), zlib=True)
-        nc.variables[
-            "Cs_rho"
-        ].long_name = "S-coordinate stretching curves at RHO-points"
+        nc.variables["Cs_rho"].long_name = (
+            "S-coordinate stretching curves at RHO-points"
+        )
         nc.variables["Cs_rho"].units = "nondimensional"
         nc.variables["Cs_rho"].valid_min = -1.0
         nc.variables["Cs_rho"].valid_max = 0.0
@@ -208,10 +210,10 @@ class CROCO:
         nc.createVariable("scrum_time", "f8", ("time"), zlib=True)
         nc.variables["scrum_time"].long_name = "time since initialization"
         nc.variables["scrum_time"].units = "seconds since %s-%s-%s %s:00:00" % (
-            config["Time_origin"]["Yorig"],
-            f"{config['Time_origin']['Morig']:02d}",
-            f"{config['Time_origin']['Dorig']:02d}",
-            f"{config['Time_origin']['Horig']:02d}",
+            config["IBC_Time_origin"]["Yorig"],
+            f"{config['IBC_Time_origin']['Morig']:02d}",
+            f"{config['IBC_Time_origin']['Dorig']:02d}",
+            f"{config['IBC_Time_origin']['Horig']:02d}",
         )
         # nc.variables["scrum_time"].units = "seconds"
         nc.variables["scrum_time"][:] = scrumt
@@ -241,7 +243,7 @@ class CROCO:
             "meters second-1",
         ]
         prog_vars["zeta"] = ["rho2d", "initial sea surface height", "meters"]
-        for trc in config["Ini_options"]["tracers"]:
+        for trc in config["IBC_Options"]["tracers"]:
             if trc == "temp":
                 prog_vars["temp"] = [
                     "rho3d",
@@ -280,7 +282,7 @@ class CROCO:
             nc.variables[varname].units = value[2]
 
         nc.variables["zeta"][0, :, :] = self.ini.zeta * self.ini.grid.maskr
-        for tracer in config["Ini_options"]["tracers"]:
+        for tracer in config["IBC_Options"]["tracers"]:
             nc.variables[tracer][0, :, :, :] = (
                 getattr(self.ini, tracer) * self.ini.mask3d()
             )
@@ -353,9 +355,9 @@ class CROCO:
         nc.variables["s_rho"][:] = grdobj.s_rho()
 
         nc.createVariable("Cs_rho", "f8", ("s_rho"))
-        nc.variables[
-            "Cs_rho"
-        ].long_name = "S-coordinate stretching curves at RHO-points"
+        nc.variables["Cs_rho"].long_name = (
+            "S-coordinate stretching curves at RHO-points"
+        )
         nc.variables["Cs_rho"].units = "nondimensional"
         nc.variables["Cs_rho"].valid_min = -1.0
         nc.variables["Cs_rho"].valid_max = 0.0
@@ -448,32 +450,21 @@ class CROCO:
         """
         Create and save a new CROCO grid file
         """
-        #        prt_grd=[AGRIF,prt_file,coef,imi,imax,jmin,jmax]
-        # if prt_grd is not None:
-        #    if prt_grd[0]:  # Means we are in AGRIF
-        #        lev = prt_grd[1][-1]
-        #        if not lev.isnumeric():
-        #            grid_name = "croco_grd.nc.1"
-        #            output_file = output_file + grid_name
-        #        else:
-        #            grid_name = prt_grd[1][0:-1] + str(int(lev) + 1)
-        #            output_file = grid_name
-
         config = self.config
         outputs = self.grid
-        if "Agrif" in config:
+        if config["Grid_Options"]["agrif"]:
             prt_grd = [
                 True,
-                config["Files"]["parent_grid"],
-                config["Agrif"]["coef"],
-                config["Agrif"]["imin"],
-                config["Agrif"]["imax"],
-                config["Agrif"]["jmin"],
-                config["Agrif"]["jmax"],
+                config["Grid_Zoom_Params"]["parent_grid"],
+                config["Grid_Zoom_Agrif"]["coef"],
+                config["Grid_Zoom_Agrif"]["imin"],
+                config["Grid_Zoom_Agrif"]["imax"],
+                config["Grid_Zoom_Agrif"]["jmin"],
+                config["Grid_Zoom_Agrif"]["jmax"],
             ]
         else:
             prt_grd = None
-        output_file = config["Files"]["output_file"]
+        output_file = config["Grid_Files"]["output_file"]
 
         nc = netcdf.Dataset(output_file, "w", format="NETCDF4")
 
@@ -505,31 +496,31 @@ class CROCO:
             nc.variables["el"].units = "meters"
 
         else:  # Usual case
-            nc.nx = np.int32(config["Grid"]["nx"])
-            nc.ny = np.int32(config["Grid"]["ny"])
-            nc.size_x = config["Grid"]["size_x"]
-            nc.size_y = config["Grid"]["size_y"]
-            nc.tra_lon = config["Grid"]["tra_lon"]
-            nc.tra_lat = config["Grid"]["tra_lat"]
-            nc.rotation = config["Grid"]["rot"]
+            nc.nx = np.int32(config["Grid_Position"]["nx"])
+            nc.ny = np.int32(config["Grid_Position"]["ny"])
+            nc.size_x = config["Grid_Position"]["size_x"]
+            nc.size_y = config["Grid_Position"]["size_y"]
+            nc.tra_lon = config["Grid_Position"]["tra_lon"]
+            nc.tra_lat = config["Grid_Position"]["tra_lat"]
+            nc.rotation = config["Grid_Position"]["rot"]
 
             # create dimensions
-            nc.createDimension("xi_rho", config["Grid"]["nx"] + 2)
-            nc.createDimension("eta_rho", config["Grid"]["ny"] + 2)
-            nc.createDimension("xi_u", config["Grid"]["nx"] + 1)
-            nc.createDimension("eta_v", config["Grid"]["ny"] + 1)
-            nc.createDimension("xi_psi", config["Grid"]["nx"] + 1)
-            nc.createDimension("eta_psi", config["Grid"]["ny"] + 1)
+            nc.createDimension("xi_rho", config["Grid_Position"]["nx"] + 2)
+            nc.createDimension("eta_rho", config["Grid_Position"]["ny"] + 2)
+            nc.createDimension("xi_u", config["Grid_Position"]["nx"] + 1)
+            nc.createDimension("eta_v", config["Grid_Position"]["ny"] + 1)
+            nc.createDimension("xi_psi", config["Grid_Position"]["nx"] + 1)
+            nc.createDimension("eta_psi", config["Grid_Position"]["ny"] + 1)
 
             nc.createVariable("xl", "f8", ("one"))
             nc.variables["xl"].long_name = "domain length in the XI-direction"
             nc.variables["xl"].units = "meters"
-            nc.variables["xl"][:] = config["Grid"]["size_x"] * 1000
+            nc.variables["xl"][:] = config["Grid_Position"]["size_x"] * 1000
 
             nc.createVariable("el", "f8", ("one"))
             nc.variables["el"].long_name = "domain length in the ETA-direction"
             nc.variables["el"].units = "meters"
-            nc.variables["el"][:] = config["Grid"]["size_y"] * 1000
+            nc.variables["el"][:] = config["Grid_Position"]["size_y"] * 1000
 
         # create variables and attributes
         nc.createVariable("spherical", "S1", ("one"))
@@ -629,9 +620,9 @@ class CROCO:
             nc.variables["refine_coef"][:] = prt_grd[2]
 
             nc.createVariable("grd_pos", "i", ("four"))
-            nc.variables[
-                "grd_pos"
-            ].long_name = "Subgrid location in the parent grid: psi corner points (imin imax jmin jmax)"
+            nc.variables["grd_pos"].long_name = (
+                "Subgrid location in the parent grid: psi corner points (imin imax jmin jmax)"
+            )
             nc.variables["grd_pos"][0] = int(prt_grd[3]) + 1
             nc.variables["grd_pos"][1] = int(prt_grd[4]) + 1
             nc.variables["grd_pos"][2] = int(prt_grd[5]) + 1
@@ -698,15 +689,15 @@ class CROCO:
 
         if cur:
             nc.createVariable("tide_Cmin", "f8", ("tide_period", "eta_rho", "xi_rho"))
-            nc.variables[
-                "tide_Cmin"
-            ].long_name = "Tidal current ellipse semi-minor axis"
+            nc.variables["tide_Cmin"].long_name = (
+                "Tidal current ellipse semi-minor axis"
+            )
             nc.variables["tide_Cmin"].units = "m.s-1"
 
             nc.createVariable("tide_Cmax", "f8", ("tide_period", "eta_rho", "xi_rho"))
-            nc.variables[
-                "tide_Cmax"
-            ].long_name = "Tidal current, ellipse semi-major axis"
+            nc.variables["tide_Cmax"].long_name = (
+                "Tidal current, ellipse semi-major axis"
+            )
             nc.variables["tide_Cmax"].units = "m.s-1"
 
             nc.createVariable("tide_Cangle", "f8", ("tide_period", "eta_rho", "xi_rho"))

@@ -18,56 +18,36 @@ from Modules.easygrid import EasyGrid, Inputs, InputsAGRIF
 def create_grid(config):
     """
     Function to create a lon/lat grid for CROCO based on Easygrid.
-    If 'Agrif' is in the config dictionnary, it will build the lon/lat grid in reference with a parent grid defined as 'parent_grid' file path and name
-
-    This function takes as input a config object which should contain:
-        for parent grid or offline zoom grid:
-            a 'Grid' object with:
-                nx:      Number of grid point in the x direction
-                ny:      Number of grid point in the y direction
-                size_x:  Domain size in x-direction
-                size_y:  Domain size in y-direction
-                tra_lon: Desired longitude of grid center
-                tra_lat: Desired latitude of grid center
-                rot:     Rotation of grid direction (0: x direction is west-east)
-        for an Agrif child grid:
-            an 'Agrif' object with:
-                coef:    Resolution refinement coefficient compared to the parent grid
-                imin:    Starting index of the parent grid in x-direction
-                imax:    Ending index of the parent grid in x-direction
-                jmin:    Starting index of the parent grid in y-direction
-                jmax:    Ending index of the parent grid in y-direction
-            a 'Files' object including:
-                parent_grid: path and name of the parent grid netcdf file
+    This function takes as input a config object which should contain parameters
     """
 
     # Read parent grid in case of nest
-    if "parent_grid" in config["Files"]:
+    if config["Grid_Options"]["zoom"]:
         prt = CrocoGrid()
-        prt.read(config["Files"]["parent_grid"])
+        prt.read(config["Grid_Zoom_Params"]["parent_grid"])
     else:
         prt = None
 
     # Create lon/lat grid
     grid = CrocoGrid()
-    if "Agrif" in config:
+    if config["Grid_Options"]["agrif"]:
         inputs = InputsAGRIF(
-            config["Agrif"]["coef"],
-            config["Agrif"]["imin"],
-            config["Agrif"]["imax"],
-            config["Agrif"]["jmin"],
-            config["Agrif"]["jmax"],
+            config["Grid_Zoom_Agrif"]["coef"],
+            config["Grid_Zoom_Agrif"]["imin"],
+            config["Grid_Zoom_Agrif"]["imax"],
+            config["Grid_Zoom_Agrif"]["jmin"],
+            config["Grid_Zoom_Agrif"]["jmax"],
         )
         EasyGrid.AGRIFgrid(None, prt, inputs, grid)
     else:
         inputs = Inputs(
-            config["Grid"]["tra_lon"],
-            config["Grid"]["tra_lat"],
-            config["Grid"]["size_x"],
-            config["Grid"]["size_y"],
-            config["Grid"]["nx"],
-            config["Grid"]["ny"],
-            config["Grid"]["rot"],
+            config["Grid_Position"]["tra_lon"],
+            config["Grid_Position"]["tra_lat"],
+            config["Grid_Position"]["size_x"],
+            config["Grid_Position"]["size_y"],
+            config["Grid_Position"]["nx"],
+            config["Grid_Position"]["ny"],
+            config["Grid_Position"]["rot"],
         )
         EasyGrid.easygrid(None, inputs, grid)
 
@@ -80,77 +60,56 @@ def create_mask_and_topo(config, grid):
     In case of child grid, it ensures a merging area with the parent grid.
 
     This function takes as input
-        config : object which should contain:
-            a 'Smoothing_params' object with:
-                hmin        : Minimum depth [m] used at the shore
-                hmax        : Maximum depth [m]. Limits bathymetry to prevent extrapolation below available input levels.
-                inter_rad   : Interpolation radius (in grid points) for the CROCO grid. Typically between 2 and 8.
-                rfact       : Maximum slope parameter, r-fact = grad(h)/h, used during smoothing. Lower values yield smoother results.
-                smooth_meth : Smoothing method to use. Options: 'smooth', 'lsmooth', 'lsmooth_legacy', 'lsmooth2', 'lsmooth1', 'cond_rx0_topo'
-            a 'Files' object including:
-                topo_file   : Path/name of the source bathymetry file
-                shp_file   : Path/name of the source coastline file
-                output_file: Path/name of the CROCO grid file that will be created
-                parent_grid: Path and name of the parent grid netcdf file. FOR CHILD GRID ONLY
-            a 'Single_Connect' object including:
-                sgl_connect : True/FalseActivate/Deactivate functionality
-                sgl_index1  : Index of the starting point (in the main water body) in x-direction
-                sgl_index2  : Index of the starting point (in the main water body) in y-direction
-            FOR CHILD GRIDS ONLY, a 'Open_Boundary_Condition' object containing:
-                north       : True/False flag
-                south       : True/False flag
-                west        : True/False flag
-                east        : True/False flag
-                merging_area: number of points for merging parent and child bathymetry
+        config : object which should contains all parameters for grid creation
         grid : object containing the CROCO grid
     """
 
     # Read parent grid in case of nest
-    if "parent_grid" in config["Files"]:
+    if config["Grid_Options"]["zoom"]:
         prt = CrocoGrid()
-        prt.read(config["Files"]["parent_grid"])
+        prt.read(config["Grid_Zoom_Params"]["parent_grid"])
     else:
         prt = None
 
-    if "Agrif" in config:
+    if config["Grid_Options"]["agrif"]:
         hmin = np.nanmin(prt.h)
         hmax = np.nanmax(prt.h)
-        coef = config["Agrif"]["coef"]
+        coef = config["Grid_Zoom_Agrif"]["coef"]
     else:
-        hmin = config["Smoothing_params"]["hmin"]  # None
-        hmax = config["Smoothing_params"]["hmax"]  # None
+        hmin = config["Grid_Smoothing_Params"]["hmin"]  # None
+        hmax = config["Grid_Smoothing_Params"]["hmax"]  # None
         coef = None
         # je ne comprends pas pourquoi hmin et hmax étaient None ici
 
     inputs_smth_ = Inputs_smth(
-        config["Smoothing_params"]["hmin"],
-        config["Smoothing_params"]["hmax"],
-        config["Smoothing_params"]["interp_rad"],
-        config["Smoothing_params"]["rfact"],
-        config["Smoothing_params"]["smooth_meth"],
+        config["Grid_Smoothing_Params"]["hmin"],
+        config["Grid_Smoothing_Params"]["hmax"],
+        config["Grid_Smoothing_Params"]["interp_rad"],
+        config["Grid_Smoothing_Params"]["rfact"],
+        config["Grid_Smoothing_Params"]["smooth_meth"],
     )
 
     GetTopo.topo(
         None,
         grid,
-        config["Files"]["topo_file"],
-        config["Files"]["topo_file_type"],
-        config["Files"]["shp_file"],
+        config["Grid_Files"]["topo_file"],
+        config["Grid_Files"]["topo_file_type"],
+        config["Grid_Files"]["shp_file"],
         smooth=inputs_smth_,
         hmin=hmin,
         hmax=hmax,
         sgl_connect=[
-            config["Single_Connect"]["sgl_connect"],
-            config["Single_Connect"]["sgl_index1"],
-            config["Single_Connect"]["sgl_index2"],
+            config["Grid_Single_Connect"]["sgl_connect"],
+            config["Grid_Single_Connect"]["sgl_index1"],
+            config["Grid_Single_Connect"]["sgl_index2"],
         ],
         prt_grd=prt,
         coef=coef,
     )
 
     # Match parent/child topo for child grid case
-    if "parent_grid" in config["Files"]:
-        GetTopo.match_topo(None, prt, grid, config["Open_Boundary_Condition"])
+    if config["Grid_Options"]["zoom"]:
+        GetTopo.match_topo(None, prt, grid, config["Grid_Zoom_Params"])
 
     return grid
 
@@ -171,12 +130,12 @@ def smooth_after_mask_edit(config, grid):
     """
 
     # Retrieve the smoothing function dynamically from toolsf module
-    smoothing_function = getattr(toolsf, config["Smoothing_params"]["smooth_meth"])
+    smoothing_function = getattr(toolsf, config["Grid_Smoothing_Params"]["smooth_meth"])
     topo = smoothing_function(
         grid.h,
-        config["Smoothing_params"]["hmin"],
-        config["Smoothing_params"]["hmax"],
-        config["Smoothing_params"]["rfact"],
+        config["Grid_Smoothing_Params"]["hmin"],
+        config["Grid_Smoothing_Params"]["hmax"],
+        config["Grid_Smoothing_Params"]["rfact"],
         grid.maskr,
     )
 
@@ -311,10 +270,10 @@ class GetTopo:
     def match_topo(self, prt, outputs, obc):
         mask_tmp = np.copy(outputs.maskr)
         topo = toolsf.r2r_match_topo(
-            obc["west"],
-            obc["east"],
-            obc["south"],
-            obc["north"],
+            obc["west_obc"],
+            obc["east_obc"],
+            obc["south_obc"],
+            obc["north_obc"],
             obc["merging_area"],
             outputs.lon.T,
             outputs.lat.T,

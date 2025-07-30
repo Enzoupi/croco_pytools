@@ -30,14 +30,14 @@ This file contains:
    :language: ini
 
 
-The **[Dates]** section defines dates of the simulation:
+The **[IBC_Dates]** section defines dates of the simulation:
 
 .. list-table::
 
    * - ``Yini, Mini, Dini, Hini``
      - year, month, day, hour of the chosen initialization date
 
-The **[Time_origin]** section defines the date considered as time origin:
+The **[IBC_Time_origin]** section defines the date considered as time origin:
 
 .. list-table::
 
@@ -50,7 +50,7 @@ The definition of time origin should be kept the same for all the preprocessing 
 
     Origin time and initial time can be different.
 
-The **[Sigma_params]** section defines the stretching parameters for the sigma coordinate:
+The **[IBC_Sigma_params]** section defines the stretching parameters for the sigma coordinate:
 
 .. list-table::
 
@@ -95,12 +95,12 @@ with :
 
 .. warning:: vertical grid stretching parameters MUST be the same here in the preprocessing, and in ``croco.in``!
 
-The **[Ini_options]** section defines several parameters regarding the initial input data:
+The **[IBC_Options]** section defines several parameters regarding the initial input data:
 
 .. list-table::
 
    * - ``input_reader`` 
-     - keyword of the reader to use as defined in **Readers/ibc_reader.py** 
+     - keyword of the reader to use as defined in **readers.jsonc** 
    * - ``tndx`` 
      - time index to read in the input dataset if the input file contains several time steps
    * - ``Nzgoodmin`` 
@@ -118,7 +118,7 @@ The **[Ini_options]** section defines several parameters regarding the initial i
     This will not interpolate the solution to the given time, but simply change the start time to midnight.
 
 
-The **[Bry_options]** section defines several parameters regarding the boundary input data:
+The **[IBC_Bry_options]** section defines several parameters regarding the boundary input data:
 
 .. list-table::
 
@@ -129,7 +129,7 @@ The **[Bry_options]** section defines several parameters regarding the boundary 
        of a year of boundary forcing ``cycle`` would be set to 365. If no cycling put 0.
 
 
-The **[Files]** section defines directories and path of inputs and outputs files:
+The **[IBC_Files]** section defines directories and path of inputs and outputs files:
 
 .. list-table::
 

@@ -40,7 +40,8 @@ This file contains:
 .. literalinclude:: ../../prepro/grid.ini
    :language: ini
 
-The **[Grid]** section defines parameters to postion the grid:
+The **[Grid_Position]** section defines parameters to position the grid.
+It is used when no AGRIF zoom is asked.
 
 +--------------+---------------------------------------------------------------+
 | **Variable** | **Description**                                               |
@@ -61,13 +62,16 @@ The **[Grid]** section defines parameters to postion the grid:
 +--------------+---------------------------------------------------------------+
 
 
-The grid will be created as a rectangular, orthogonal grid with minimal gridsize variation. 
-It uses a Mercator projection around the equator and then rotates the sphere around its three axes 
-to position the grid wherever it is located.
-The grid resolution is given by dividing the domain size by the number of point in each direction (``size_x/nx``, in km). 
+The grid will be created as a rectangular, orthogonal grid with minimal gridsize 
+variation. 
+It uses a Mercator projection around the equator and then rotates the sphere 
+around its three axes to position the grid wherever it is located.
+The grid resolution is given by dividing the domain size by the number of point 
+in each direction (``size_x/nx``, in km). 
 
 
-The **[Files]** section defines directories and path of inputs and outputs files:
+The **[Grid_Files]** section defines directories and path of inputs and 
+outputs files:
 
 +---------------------+-------------------------------------------------------------+
 | **Variable**        | **Description**                                             |
@@ -91,7 +95,8 @@ To build a CROCO grid two input data are necessary:
   relation name between file and expected value for this tools in reader.jsonc file
 * coastline data (shapefile), example available in DATASETS_CROCOTOOLS/gshhs
 
-The **[Smoothing_params]** section defines the bathymetry smoothing parameters:
+The **[Grid_Smoothing_Params]** section defines the bathymetry smoothing 
+parameters:
 
 +----------------+--------------------------------------------------------------------------------+
 | **Variable**   | **Description**                                                                |
@@ -135,7 +140,7 @@ should be extended further than the usual coastline. In that case, the coastline
 and the topography data will be used instead. 
 The minimum depth, hmin, thus needs to be set to a value lower than zero. The mask will be drawn at hmin altitude.
 
-The **[Single_Connect]** section defines parameters used for eventually masking isolated water bodies:
+The **[Grid_Single_Connect]** section defines parameters used for eventually masking isolated water bodies:
 
 In some cases, mask generation can leave water bodies inside the land (lakes for example) which are not connected 
 to the main water body. If not wanted, the isolated water bodies can be masked using the `single_connect` functionnality. 
@@ -150,9 +155,9 @@ Build the grid with ``make_grid.py``
 * Edit the ``grid.ini`` configuration file. 
 * Launch the script:
 
-   ::
+  ::
 
-      python make_grid.py grid.ini
+    python make_grid.py grid.ini
 
 
 .. note:: A "Permission denied: '/path/to/your/CROCO_FILES/croco_grd.nc'" generally means that you have not 
@@ -163,35 +168,35 @@ Build the grid with ``nb_make_grid.ipynb``
 
 * Run the cell for importing dependencies: 
 
-   ::
+  ::
 
-      %matplotlib widget  
-      %load_ext autoreload
-      %autoreload 2
+    %matplotlib widget  
+    %load_ext autoreload
+    %autoreload 2
 
-      # Import custom modules
-      from Modules.croco_class import CROCO
+    # Import custom modules
+    from Modules.croco_class import CROCO
 
-* Run the cell to read and edit the **[Files]** section defines directories and path of inputs and outputs files
+* Run the cell to read and edit the **[Grid_Files]** section defines directories and path of inputs and outputs files
 
-   ::
+  ::
 
       # Read the config file and create a CROCO instance
       croco = CROCO("grid.ini")
 
       # Edit the appropriate section in the config file
-      croco.edit_section_widget("Files")
+      croco.edit_section_widget("Grid_Files")
 
 Edit the paths to your topographic/bathymetric data, coastline shapefile, and output path for CROCO grid. 
 
 Click the ``Save changes`` button to save your new settings in the configuration local dictionnary. 
 
-* Run the cell to edit the **[Grid]** section defining parameters to postion the grid:
+* Run the cell to edit the **[Grid_Position]** section defining parameters to postion the grid:
 
-   ::
+  ::
 
       # Edit the appropriate section in the config file
-      croco.edit_section_widget("Grid")
+      croco.edit_section_widget("Grid_Position")
 
 Edit the grid settings. 
 
@@ -199,37 +204,37 @@ Click the ``Save changes`` button to save your new settings in the configuration
 
 * Run the cell to create the grid:
 
-   ::
+  ::
 
       # Create lon/lat grid
       croco.create_grid()
 
 * Run the cell to display the grid position on a map:
 
-   ::
+  ::
 
       # Display the grid
       croco.plot_grid_outline()
 
 If you are happy with the grid position, continue, otherwise change the grid parameters and run the last 2 cells again. 
 
-* Run the cell to edit the **[Smoothing_params]** section defining the bathymetry smoothing parameters:
+* Run the cell to edit the **[Grid_Smoothing_params]** section defining the bathymetry smoothing parameters:
 
-   ::
+  ::
 
       # Edit the appropriate section in the config file
-      croco.edit_section_widget("Smoothing_params")
+      croco.edit_section_widget("Grid_Smoothing_params")
 
 Edit the smoothing parameters settings.
 
 Click the ``Save changes`` button to save your new settings in the configuration local dictionnary. 
 
-* Run the cell to edit the **[Single_Connect]** section defining parameters used for eventually masking isolated water bodies:
+* Run the cell to edit the **[Grid_Single_Connect]** section defining parameters used for eventually masking isolated water bodies:
 
-   ::
+  ::
 
       # Edit the appropriate section in the config file
-      croco.edit_section_widget("Single_Connect")
+      croco.edit_section_widget("Grid_Single_Connect")
 
 
 Edit the parameters for masking isolated water bodies settings.
@@ -238,7 +243,7 @@ Click the ``Save changes`` button to save your new settings in the configuration
 
 * Run the cell to interpolate the bathymetry, create the mask, and smooth the bathymetry:
 
-   ::
+  ::
             
       # Interpolate bathymetry, create mask and smooth bathymetry
       croco.create_mask_and_topo()
@@ -247,7 +252,7 @@ The smoothing coefficients are printed as output so you can check if the criteri
 
 * Run the cell to display the bathymetry and mask on a map:
 
-   ::
+  ::
 
       # Display the bathymetry and mask
       croco.plot_h()
@@ -260,19 +265,23 @@ If you further want to manually edit some bathymetry or mask points, go to the n
 
 * Run the cell to save your grid in a netcdf file, and save your settings for building the grid in a new configuration file:
 
-.. warning:: you need to have clicked the ``Save changes`` buttons on each section to actually update the dictionnary and save it properly!
+.. warning:: 
+   
+   You need to have clicked the ``Save changes`` buttons on each section to actually update the dictionnary and save it properly!
 
    ::
 
-      # Save CROCO grid in a netcdf file define as output_file
-      croco.save_grid_nc()
+       # Save CROCO grid in a netcdf file define as output_file
+       croco.save_grid_nc()
 
-      # Save your CROCO grid settings for later use
-      croco.save_config("grid_new.ini")
+       # Save your CROCO grid settings for later use
+       croco.save_config("grid_new.ini")
 
 
-.. note:: A "Permission denied: '/path/to/your/CROCO_FILES/croco_grd.nc'" generally means that you have not 
-          created your /path/to/your/CROCO_FILES directory. Create it before executing the cell for saving. 
+.. note:: 
+   
+   A "Permission denied: '/path/to/your/CROCO_FILES/croco_grd.nc'" generally means that you have not 
+   created your /path/to/your/CROCO_FILES directory. Create it before executing the cell for saving. 
 
 
 Mask and bathymetry manual edition
@@ -284,7 +293,7 @@ to change a larger area at once.
 
 * Run the cell to edit the bathymetry:
 
-   ::
+  ::
 
       # Edit the bathymetry
       croco.map_editor("h")
@@ -303,7 +312,7 @@ point or rectangle selector.
 
 * You can similarly edit the mask with the cell:
 
-   ::
+  ::
 
       # Edit the mask
       croco.map_editor("maskr")
@@ -317,14 +326,14 @@ point or rectangle selector.
 
 * Display the final smoothed bathymetry and mask with the cell:
 
-   ::
+  ::
 
       # Display the new bathymetry and mask
       croco.plot_h()
 
 * Eventually edit the CROCO grid file name:
 
-   ::
+  ::
 
       # Edit the appropriate section in the config file
       croco.edit_section_widget("Files")
@@ -333,7 +342,7 @@ Click the ``Save changes`` button to save your new settings in the configuration
 
 * Finally save your new CROCO grid file:
 
-   ::
+  ::
 
       # Save CROCO grid in a netcdf file define as output_file
       croco.save_grid_nc()
@@ -342,3 +351,23 @@ Click the ``Save changes`` button to save your new settings in the configuration
       croco.save_config("grid_new.ini")
 
 
+Build a nested grid
+^^^^^^^^^^^^^^^^^^^
+
+To build a nested grid you will have to define in **[Grid_Option]** section the
+variable zoom to True.
+
+Then you will have to indicates if your nested grid is an AGRIF on or not by
+choosing the variable agrif in this same section.
+
+Then you will have to fill the sections :
+
+* **[Grid_Zoom_Params]** 
+* **[Grid_Zoom_Agrid]** only if you are in an AGRIF case
+
+You can find example in ``grid_zoom_agrif.ini`` and ``grid_zoom_offline.ini`` 
+files.
+
+.. note:: 
+   
+   To create your nested grid file your parent grid file must exists.
