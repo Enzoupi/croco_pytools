@@ -257,7 +257,7 @@ If you further want to manually edit some bathymetry or mask points, go to the n
 
 * Run the cell to save your grid in a netcdf file, and save your settings for building the grid in a new configuration file:
 
-.. warning:: you need to have clicked the ``Save chnages`` buttons on each section to actually update the dictionnary and save it properly!
+.. warning:: you need to have clicked the ``Save changes`` buttons on each section to actually update the dictionnary and save it properly!
 
    ::
 

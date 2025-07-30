@@ -90,7 +90,7 @@ And the following fields:
 
 .. list-table::
 
-    * - ``ssh
+    * - ``ssh``
       - Sea Surface Elevation variable name
     * - ``u``
       - Eastward velocity (m/s) variable name
