@@ -26,56 +26,8 @@ All the requested user-defined parameters to build the grid are gathered in a co
 
 This file contains: 
 
-   ::
-
-      [Dates]
-      Yini = 2013
-      Mini = 1
-      Dini = 1
-      Hini = 12
-      Ystart = 2013
-      Mstart = 1
-      Yend = 2013
-      Mend = 3
-
-      [Time_origin]
-      Yorig = 2000
-      Morig = 1
-      Dorig = 1
-      Horig = 0
-
-      [Sigma_params]
-      theta_s = 7
-      theta_b = 2
-      N = 32
-      hc = 200
-
-      [Ini_options]
-      input_reader = mercator_croco
-      tndx = 0
-      Nzgoodmin = 4
-      tracers = ["temp", "salt"]
-      conserv = 1
-
-      [Bry_options]
-      obc_dict = dict(south=1, west=1, east=1, north=1)
-      cycle_bry = 0
-
-      [Files]
-      input_dir = ../data/GLOBAL_DATASETS/MERCATOR_GLOB_2013/
-      ini_prefix = mercator_
-      bry_prefix = mercator_*
-      input_extension = .cdf
-      multi_files = False
-      input_file_ssh = ETAN
-      input_file_temp = THETA
-      input_file_salt = SALT
-      input_file_u = EVEL
-      input_file_v = NVEL
-      ini_file = ../results/CROCO_FILES/croco_ini.nc
-      bry_file = ../results/CROCO_FILES/croco_ini.nc
-      bry_file_format = MONTHLY
-      croco_grd = ../results/CROCO_FILES/croco_grd.nc
+.. literalinclude:: ../../prepro/ibc.ini
+   :language: ini
 
 
 The **[Dates]** section defines dates of the simulation:
@@ -150,15 +102,15 @@ The **[Ini_options]** section defines several parameters regarding the initial i
    * - ``input_reader`` 
      - keyword of the reader to use as defined in **Readers/ibc_reader.py** 
    * - ``tndx`` 
-     -  time index to read in the input dataset if the input file contains several time steps
+     - time index to read in the input dataset if the input file contains several time steps
    * - ``Nzgoodmin`` 
-     -  minimum umber of points in the input data at a given z-level to consider this z-level as valid.
-        If at a certain depth this threshold is not reached, the level will be considered as not intersecting the ocean.
+     - minimum umber of points in the input data at a given z-level to consider this z-level as valid.
+       If at a certain depth this threshold is not reached, the level will be considered as not intersecting the ocean.
    * - ``tracers`` 
-     -  list of tracers to consider. Names defined here must also be defined in your reader
+     - list of tracers to consider. Names defined here must also be defined in your reader
    * - ``conserv`` 
-     -  0/1 flag to correct the horizontal velocities according to the barotropic OGCM transport, 
-        i.e. remove the integrated tranport and add the OGCM transport
+     - 0/1 flag to correct the horizontal velocities according to the barotropic OGCM transport, 
+       i.e. remove the integrated tranport and add the OGCM transport
 
 .. note::
 
@@ -187,24 +139,24 @@ The **[Files]** section defines directories and path of inputs and outputs files
      - prefix of OGCM input data filenames (expected filename form is ``prefix_Y????M??input_extension``)
    * - ``bry_prefix`` 
      - prefix of OGCM input data filenames. In bry case , several days/months need to be given. To facilitate input 
-     selection we use python `glob module <https://docs.python.org/3/library/glob.html>`_ 
-     which finds all the pathnames matching a specified pattern according to the 
-     rules used by the Unix shell. In ``input_prefix``, select a specified pattern and use Unix shell rules (\*, \$) 
-     to select all files following it. 
+       selection we use python `glob module <https://docs.python.org/3/library/glob.html>`_ 
+       which finds all the pathnames matching a specified pattern according to the 
+       rules used by the Unix shell. In ``input_prefix``, select a specified pattern and use Unix shell rules (\*, \$) 
+       to select all files following it. 
    * - ``input_extension`` 
      - extension (e.g. .nc or .cdf) of OGCM input data filenames (expected filename form is ``prefixY????M??input_extension``)
    * - ``multi_files`` 
-     -  True/False flag to indicate if the different variables are in separated files or in the same input file
+     - True/False flag to indicate if the different variables are in separated files or in the same input file
    * - ``input_file_ssh, input_file_temp, input_file_salt, input_file_u, input_file_v`` 
-     -  if ``multi_files`` is True provide the names of variables in the various filenames 
-        (expected filenames form is ``prefixinput_file_var.Y????M??input_extension``)
+     - if ``multi_files`` is True provide the names of variables in the various filenames 
+       (expected filenames form is ``prefixinput_file_var.Y????M??input_extension``)
    * - ``ini_file``
      - Path/name of the CROCO initial file that will be created
-   * - ``bry_file```
+   * - ``bry_file``
      - Path/name of the CROCO boundary file that will be created
-   * - `bry_file_format```
+   * - ``bry_file_format``
      - how boundary files are splitted (options: MONTHLY,YEARLY,FULL)
-   * - ``croco_grd```
+   * - ``croco_grd``
      -  Path/name of the CROCO grid file
 
 In the provided example of ``ibc.ini``, we use as initial and boundary conditions the 
@@ -238,25 +190,27 @@ In this example, we use the ``mercator_croco`` style of formatting:
              }
 
 You can check the variables name from the input data by doing:
+
 ::
 
   ncdump -h mercator_Y2013M1.cdf
 
 If you have downloaded mercator data on your own, with a more "mercator-native" format, you may rather use the ``mercator`` dictionnary:
-    ::
- 
-        if input == 'mercator':
-            dico={ 'depth':'depth',\
-                'lonr':'longitude','lonu':'longitude','lonv':'longitude',\
-                'latr':'latitude','latu':'latitude','latv':'latitude',\
-                'ssh':'zos',\
-                'temp':'thetao',\
-                'salt':'so',\
-                'u': 'uo',\
-                'v': 'vo',\
-                'time': 'time',\
-                'time_dim':'time'\
-                 }
+
+::
+
+    if input == 'mercator':
+        dico={ 'depth':'depth',\
+            'lonr':'longitude','lonu':'longitude','lonv':'longitude',\
+            'latr':'latitude','latu':'latitude','latv':'latitude',\
+            'ssh':'zos',\
+            'temp':'thetao',\
+            'salt':'so',\
+            'u': 'uo',\
+            'v': 'vo',\
+            'time': 'time',\
+            'time_dim':'time'\
+              }
 
 
 If you have another type of input data, not already existing in the ``Readers/ibc_reader.py``, you can add it. 
@@ -268,28 +222,30 @@ Build the initial conditions with ``make_ini.py``
 * Eventually edit the ``Readers/ibc_reader.py`` reader dictionnary
 * Launch the script:
 
-   ::
+  ::
 
-      python make_ini.py ibc.ini
+    python make_ini.py ibc.ini
 
 * Check the generated file, which path/name is defined as ``ini_file`` in ``ibc.ini``. In this example it will be: 
 
-::
-  croco_ini_mercator_croco_Y2013M01.nc``
+  ::
 
-Build the initial conditions with ``make_bry.py``
-^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    croco_ini_mercator_croco_Y2013M01.nc``
 
-``make_bry`` is quite similar to ``make_ini``, but you will have serveral time frames in the output bry file, and only the four boundaries are computed 
+Build the boundary conditions with ``make_bry.py``
+^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+``make_bry`` is quite similar to ``make_ini``, but you will have serveral time 
+frames in the output bry file, and only the four boundaries are computed 
 instead of the full 3D grid. 
 
 As for ``make_ini``, edit ``ibc.ini``, and launch:
 
-   ::
+::
 
-      python make_bry.py ibc.ini
+  python make_bry.py ibc.ini
 
-* Check the generated files, which path/name is defined as ``ini_file`` in ``ibc.ini``. 
+Check the generated files, which path/name is defined as ``ini_file`` in ``ibc.ini``. 
 In this example they will be: 
 
 ::

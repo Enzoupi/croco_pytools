@@ -37,48 +37,29 @@ All the requested user-defined parameters to build the grid are gathered in a co
 
 This file contains: 
 
-   ::
-
-      [Grid]
-      tra_lon = 15.0
-      tra_lat = -32.0
-      size_x = 1556
-      size_y = 1334
-      nx = 39
-      ny = 40
-      rot = 0.0
-
-      [Smoothing_params]
-      hmin = 50.0
-      hmax = 6000.0
-      interp_rad = 2
-      rfact = 0.2
-      smooth_meth = lsmooth
-
-      [Files]
-      topofile = ../data/DATASETS_CROCOTOOLS/Topo/etopo2.nc
-      shp_file = ../data/DATASETS_CROCOTOOLS/gshhs/GSHHS_shp/i/GSHHS_i_L1.shp
-      output_file = ../results/CROCO_FILES/croco_grd.nc
-
-      [Single_Connect]
-      sgl_connect = False
-      sgl_index1 = 20
-      sgl_index2 = 20
-
+.. literalinclude:: ../../prepro/grid.ini
+   :language: ini
 
 The **[Grid]** section defines parameters to postion the grid:
 
-============ ===================================================
-| Variable  | Description                                      |
-|-----------|--------------------------------------------------|
-| `tra_lon` | Central longitude of the grid                    |
-| `tra_lat` | Central latitude of the grid                     |
-| `size_x`  | Size of the domain along x in km                 |
-| `size_y`  | Size of the domain along y in km                 |
-| `nx`      | Number of points along x                         |
-| `ny`      | Number of points along y                         |
-| `rot`     | Rotation angle of the grid (trigonometric convention) |
-============ ===================================================
++--------------+---------------------------------------------------------------+
+| **Variable** | **Description**                                               |
++==============+===============================================================+
+| ``tra_lon``  | Central longitude of the grid                                 |
++--------------+---------------------------------------------------------------+
+| ``tra_lat``  | Central latitude of the grid                                  |
++--------------+---------------------------------------------------------------+
+| ``size_x``   | Size of the domain along x in km                              |
++--------------+---------------------------------------------------------------+
+| ``size_y``   | Size of the domain along y in km                              |
++--------------+---------------------------------------------------------------+
+| ``nx``       | Number of points along x                                      |
++--------------+---------------------------------------------------------------+
+| ``ny``       | Number of points along y                                      |
++--------------+---------------------------------------------------------------+
+| ``rot``      | Rotation angle of the grid (trigonometric convention)         |
++--------------+---------------------------------------------------------------+
+
 
 The grid will be created as a rectangular, orthogonal grid with minimal gridsize variation. 
 It uses a Mercator projection around the equator and then rotates the sphere around its three axes 
@@ -88,13 +69,17 @@ The grid resolution is given by dividing the domain size by the number of point 
 
 The **[Files]** section defines directories and path of inputs and outputs files:
 
-=============== =========================================================
-| Variable     | Description                                           |
-|--------------|-------------------------------------------------------|
-| `topofile`   | Path/name of the source bathymetry file               |
-| `shp_file`   | Path/name of the source coastline file                |
-| `output_file`| Path/name of the CROCO grid file that will be created |
-=============== =========================================================
++----------------+-------------------------------------------------------------+
+| **Variable**   | **Description**                                             |
++================+=============================================================+
+| ``topofile``   | Path/name of the source bathymetry file                     |
++----------------+-------------------------------------------------------------+
+| ``shp_file``   | Path/name of the source coastline file                      |
++----------------+-------------------------------------------------------------+
+| ``output_file``| Path/name of the CROCO grid file that will be created       |
++----------------+-------------------------------------------------------------+
+
+
 
 To build a CROCO grid two input data are necessary:
 
@@ -103,15 +88,28 @@ To build a CROCO grid two input data are necessary:
 
 The **[Smoothing_params]** section defines the bathymetry smoothing parameters:
 
-================ =========================================================
-| Variable      | Description |
-|---------------|-------------|
-| `hmin`        | Minimum depth [m] used at the shore. Depends on resolution (e.g., `dx=100km → hmin=300`, `dx=25km → hmin=150`). Affects smoothing, which works on `grad(h)/h`. |
-| `hmax`        | Maximum depth [m]. Limits bathymetry to prevent extrapolation below available input levels. |
-| `interp_rad`  | Interpolation radius (in grid points) for the CROCO grid. Typically between 2 and 8. |
-| `rfact`       | Maximum slope parameter, `r-fact = grad(h)/h`, used during smoothing. Lower values yield smoother results. |
-| `smooth_meth` | Smoothing method to use. Options: `'smooth'`, `'lsmooth'`, `'lsmooth_legacy'`, `'lsmooth2'`, `'lsmooth1'`, `'cond_rx0_topo'`. See [online documentation](https://croco-ocean.gitlabpages.inria.fr/croco_pytools/prepro/tuto.grid.html) for more details. |
-================ =========================================================
++----------------+--------------------------------------------------------------------------------+
+| **Variable**   | **Description**                                                                |
++================+================================================================================+
+| ``hmin``       | Minimum depth [m] used at the shore. Depends on resolution                     |
+|                | (e.g., ``dx=100km → hmin=300``, ``dx=25km → hmin=150``). Affects smoothing,    |
+|                | which works on ``grad(h)/h``.                                                  |
++----------------+--------------------------------------------------------------------------------+
+| ``hmax``       | Maximum depth [m]. Limits bathymetry to prevent extrapolation below            |
+|                | available input levels.                                                        |
++----------------+--------------------------------------------------------------------------------+
+| ``interp_rad`` | Interpolation radius (in grid points) for the CROCO grid. Typically between    |
+|                | 2 and 8.                                                                       |
++----------------+--------------------------------------------------------------------------------+
+| ``rfact``      | Maximum slope parameter, ``r-fact = grad(h)/h``, used during smoothing.        |
+|                | Lower values yield smoother results.                                           |
++----------------+--------------------------------------------------------------------------------+
+| ``smooth_meth``| Smoothing method to use. Options: ``'smooth'``, ``'lsmooth'``,                 |
+|                | ``'lsmooth_legacy'``, ``'lsmooth2'``, ``'lsmooth1'``, ``'cond_rx0_topo'``.     |
+|                | See `online documentation <https://croco-ocean.gitlabpages.inria.fr/           |
+|                | croco_pytools/prepro/tuto.grid.html>`_ for more details.                       |
++----------------+--------------------------------------------------------------------------------+
+
 
 Since CROCO is a sigma-coordinate model, it is sensitive to pressure gradient errors. 
 Although these are accounted for and reduced by the numerical methods used in the model, 
