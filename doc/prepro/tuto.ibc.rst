@@ -159,35 +159,46 @@ The **[Files]** section defines directories and path of inputs and outputs files
    * - ``croco_grd``
      -  Path/name of the CROCO grid file
 
-In the provided example of ``ibc.ini``, we use as initial and boundary conditions the 
+In the provided example of ``ibc.ini``, we use as initial and boundary 
+conditions the 
 `Mercator product GLORYS12 <https://data.marine.copernicus.eu/product/GLOBAL_MULTIYEAR_PHY_001_030/description>`_, 
-but already processed in a CROCO-like format by tools available for downloading Mercator data in croco_tools.  
-An extraction from January 2013 to March 2013 is available in the tutorial section of CROCO website: https://www.croco-ocean.org/trainings/, in the section 'Regional configuration (#define REGIONAL in cppdefs.h)' under 'Global datasets needed for preprocessing'. Here is the link to download them: https://data-croco.ifremer.fr/CONFIGS_EXAMPLES/DATASETS_GLOB_INTER/CROCO/MERCATOR_GLOB_201301.tar.gz
+but already processed in a CROCO-like format by tools available for 
+downloading Mercator data in croco_tools.  
+An extraction from January 2013 to March 2013 is available in the tutorial 
+section of CROCO website: https://www.croco-ocean.org/trainings/, in the 
+section 'Regional configuration (#define REGIONAL in cppdefs.h)' 
+under 'Global datasets needed for preprocessing'. Here is the link to 
+download them: https://data-croco.ifremer.fr/CONFIGS_EXAMPLES/DATASETS_GLOB_INTER/CROCO/MERCATOR_GLOB_201301.tar.gz
 The following 3 files are provided:
 ``mercator_Y2013M1.cdf, mercator_Y2013M2.cdf, mercator_Y2013M3.cdf``.
-These files are not "original" mercator files, and we will use the ``mercator_croco`` keyword in ``ibc_reader.py`` to differentiate their formatting. 
+These files are not "original" mercator files, and we will use the 
+``mercator_croco`` keyword in ``ibc_reader.py`` to differentiate their formatting. 
 
 
 Check or add reader for input data
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
-Check/edit the ibc reader, ``Readers/ibc_reader.py``, for these data. 
+Check/edit the reader configuration, ``readers.jsonc``, for these data. 
 In this example, we use the ``mercator_croco`` style of formatting:
 
-::
+.. code-block:: json
 
-    if input == 'mercator_croco':
-        dico={ 'depth':'depth',\
-               'lonr':'lonT','lonu':'lonU','lonv':'lonV',\
-               'latr':'latT','latu':'latU','latv':'latV',\
-               'ssh':'ssh',\
-               'temp':'temp',\
-               'salt':'salt',\
-               'u': 'u',\
-               'v': 'v',\
-               'time': 'time',\
-               'time_dim':'time'\
-             }
+   "mercator_croco": {
+        "depth": "depth",
+        "lonr": "lonT",
+        "lonu": "lonU",
+        "lonv": "lonV",
+        "latr": "latT",
+        "latu": "latU",
+        "latv": "latV",
+        "ssh": "ssh",
+        "temp": "temp",
+        "salt": "salt",
+        "u": "u",
+        "v": "v",
+        "time": "time",
+        "time_dim": "time"
+      }
 
 You can check the variables name from the input data by doing:
 
@@ -195,38 +206,45 @@ You can check the variables name from the input data by doing:
 
   ncdump -h mercator_Y2013M1.cdf
 
-If you have downloaded mercator data on your own, with a more "mercator-native" format, you may rather use the ``mercator`` dictionnary:
+If you have downloaded mercator data on your own, with a more "mercator-native" 
+format, you may rather use the ``mercator`` dictionnary:
 
-::
+.. code-block:: json
 
-    if input == 'mercator':
-        dico={ 'depth':'depth',\
-            'lonr':'longitude','lonu':'longitude','lonv':'longitude',\
-            'latr':'latitude','latu':'latitude','latv':'latitude',\
-            'ssh':'zos',\
-            'temp':'thetao',\
-            'salt':'so',\
-            'u': 'uo',\
-            'v': 'vo',\
-            'time': 'time',\
-            'time_dim':'time'\
-              }
+   "mercator": {
+        "depth": "depth",
+        "lonr": "longitude",
+        "lonu": "longitude",
+        "lonv": "longitude",
+        "latr": "latitude",
+        "latu": "latitude",
+        "latv": "latitude",
+        "ssh": "zos",
+        "temp": "thetao",
+        "salt": "so",
+        "u": "uo",
+        "v": "vo",
+        "time": "time",
+        "time_dim": "time"
+      },
 
 
-If you have another type of input data, not already existing in the ``Readers/ibc_reader.py``, you can add it. 
+If you have another type of input data, not already existing in reader 
+configuration (``readers.jsonc``), you can add it. 
 
 Build the initial conditions with ``make_ini.py``
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
 * Edit the ``ibc.ini`` configuration file. 
-* Eventually edit the ``Readers/ibc_reader.py`` reader dictionnary
+* Eventually edit the ``readers.jsonc`` reader dictionnary
 * Launch the script:
 
   ::
 
     python make_ini.py ibc.ini
 
-* Check the generated file, which path/name is defined as ``ini_file`` in ``ibc.ini``. In this example it will be: 
+* Check the generated file, which path/name is defined as ``ini_file`` 
+  in ``ibc.ini``. In this example it will be: 
 
   ::
 

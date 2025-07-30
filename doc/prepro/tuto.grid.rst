@@ -69,21 +69,26 @@ The grid resolution is given by dividing the domain size by the number of point 
 
 The **[Files]** section defines directories and path of inputs and outputs files:
 
-+----------------+-------------------------------------------------------------+
-| **Variable**   | **Description**                                             |
-+================+=============================================================+
-| ``topofile``   | Path/name of the source bathymetry file                     |
-+----------------+-------------------------------------------------------------+
-| ``shp_file``   | Path/name of the source coastline file                      |
-+----------------+-------------------------------------------------------------+
-| ``output_file``| Path/name of the CROCO grid file that will be created       |
-+----------------+-------------------------------------------------------------+
++---------------------+-------------------------------------------------------------+
+| **Variable**        | **Description**                                             |
++=====================+=============================================================+
+| ``topo_file``       | Path/name of the source bathymetry file                     |
++---------------------+-------------------------------------------------------------+
+| ``topo_file_type``  | Type of data as described in readers.jsonc file for         | 
+|                     | dimension name correspondance                               |
++---------------------+-------------------------------------------------------------+
+| ``shp_file``        | Path/name of the source coastline file                      |
++---------------------+-------------------------------------------------------------+
+| ``output_file``     | Path/name of the CROCO grid file that will be created       |
++---------------------+-------------------------------------------------------------+
 
 
 
 To build a CROCO grid two input data are necessary:
 
-* bathymetry data (netcdf), examples available in DATASETS_CROCOTOOLS/Topo, and any other data can be used by creating a dedicated reader in  Readers/topo_reader.py
+* bathymetry data (netcdf), examples available in DATASETS_CROCOTOOLS/Topo, and 
+  any other data can be used but you will probably have to specify the adquat 
+  relation name between file and expected value for this tools in reader.jsonc file
 * coastline data (shapefile), example available in DATASETS_CROCOTOOLS/gshhs
 
 The **[Smoothing_params]** section defines the bathymetry smoothing parameters:

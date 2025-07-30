@@ -2,7 +2,7 @@
 # -*- coding: utf-8 -*-
 import numpy as np
 import xarray as xr
-import Readers.topo_reader as topo_reader
+import Modules.readers as readers
 import Modules.toolsf as toolsf
 
 import scipy.interpolate as itp
@@ -88,7 +88,7 @@ def create_mask_and_topo(config, grid):
                 rfact       : Maximum slope parameter, r-fact = grad(h)/h, used during smoothing. Lower values yield smoother results.
                 smooth_meth : Smoothing method to use. Options: 'smooth', 'lsmooth', 'lsmooth_legacy', 'lsmooth2', 'lsmooth1', 'cond_rx0_topo'
             a 'Files' object including:
-                topofile   : Path/name of the source bathymetry file
+                topo_file   : Path/name of the source bathymetry file
                 shp_file   : Path/name of the source coastline file
                 output_file: Path/name of the CROCO grid file that will be created
                 parent_grid: Path and name of the parent grid netcdf file. FOR CHILD GRID ONLY
@@ -133,7 +133,8 @@ def create_mask_and_topo(config, grid):
     GetTopo.topo(
         None,
         grid,
-        config["Files"]["topofile"],
+        config["Files"]["topo_file"],
+        config["Files"]["topo_file_type"],
         config["Files"]["shp_file"],
         smooth=inputs_smth_,
         hmin=hmin,
@@ -223,6 +224,7 @@ class GetTopo:
         self,
         outputs,
         topo_file,
+        topo_file_type,
         shpfile,
         smooth=None,
         hmin=None,
@@ -236,7 +238,7 @@ class GetTopo:
         else:
             rd = 1
 
-        topo_type = topo_reader.lookvar(topo_file)
+        topo_type = readers.lookvar("Topo", topo_file_type)
         if "srtm" in topo_type.keys():
             srtm_file = "/".join(topo_file.split("/")[:-1])
             topo = toolsf.srtopo(
@@ -247,7 +249,7 @@ class GetTopo:
                 outputs.lon, outputs.lat, rd
             )
             topo_lon, topo_lat, topo = topo_periodicity(
-                topo_file, [lonmin, lonmax, latmin, latmax]
+                topo_file, topo_file_type, [lonmin, lonmax, latmin, latmax]
             )
             print("Interpolating topography to CROCO grid")
             topo = toolsf.compute_hraw(
@@ -274,16 +276,15 @@ class GetTopo:
                     prt_grd=prt_grd,
                     ref_coef=coef,
                 )
-                topo = eval(
-                    "".join(
-                        (
-                            "toolsf.",
-                            smooth.smooth,
-                            "(topo,hmin,hmax, \
-                                    smooth.rfact,outputs.maskr)",
-                        )
-                    )
+                smoothing_function = getattr(toolsf, smooth.smooth)
+                topo = smoothing_function(
+                    topo,
+                    hmin,
+                    hmax,
+                    smooth.rfact,
+                    outputs.maskr,
                 )
+
             else:
                 if prt_grd is not None:  # compute approximatively the ref coeff
                     coef = int(np.nanmean(outputs.pm) / np.nanmean(prt_grd.pm))
@@ -297,15 +298,9 @@ class GetTopo:
                     sgl_connect=sgl_connect,
                     prt_grd=prt_grd,
                 )
-                topo = eval(
-                    "".join(
-                        (
-                            "toolsf.",
-                            smooth.smooth,
-                            "(topo,smooth.depthmin,smooth.depthmax, \
-                                    smooth.rfact,outputs.maskr)",
-                        )
-                    )
+                smoothing_function = getattr(toolsf, smooth.smooth)
+                topo = smoothing_function(
+                    topo, smooth.depthmin, smooth.depthmax, smooth.rfact, outputs.maskr
                 )
             outputs.h = topo
             return outputs
@@ -573,7 +568,7 @@ def indx_bound(x, x0):
     return indx_bound
 
 
-def topo_periodicity(topo_file, geolim):
+def topo_periodicity(topo_file, topo_file_type, geolim):
     """
     topo_periodicity checks whether domain is inside the topo file.
     If so, check if there is a need for create a periodicity between
@@ -582,7 +577,7 @@ def topo_periodicity(topo_file, geolim):
     geolim = [lonmin,lonmax,latmin,latmax]
     """
 
-    topo_type = topo_reader.lookvar(topo_file)
+    topo_type = readers.lookvar("Topo", topo_file_type)
 
     try:
         print("Reading topography file:", topo_file)
@@ -592,8 +587,8 @@ def topo_periodicity(topo_file, geolim):
             "".join(("ERROR: \n", "Topo file -> ", topo_file, " does not exist... "))
         )
 
-    topo_lon = eval("".join(("nc." + topo_type["lon"] + ".values")))
-    topo_lat = eval("".join(("nc." + topo_type["lat"] + ".values")))
+    topo_lon = nc[topo_type["lon"]].values
+    topo_lat = nc[topo_type["lat"]].values
     if topo_lon.ndim == 2:  # gebco is a bit different
         topo_lon = np.linspace(topo_lon[0, 0], topo_lon[0, -1], num=topo_lon.shape[1])
         topo_lat = np.linspace(topo_lat[0, 0], topo_lat[-1, 0], num=topo_lat.shape[0])
@@ -745,20 +740,12 @@ def topo_periodicity(topo_file, geolim):
         end1 = start1 + nx_lon
         count1 = nx_lon
         if gebco:
-            topo = topo_fact * eval("".join(("nc." + topo_type["topo"] + ".values")))
+            topo = topo_fact * nc[topo_type["topo"]].values
             topo = np.reshape(topo, (topo_lat.size, topo_lon.size))
             topo = topo[start2:end2, start1:end1]
         else:
-            topo = topo_fact * eval(
-                "".join(
-                    (
-                        "nc."
-                        + topo_type["topo"]
-                        + "[start2:end2, start1:end1]"
-                        + ".values"
-                    )
-                )
-            )
+            topo_var = topo_type["topo"]
+            topo = topo_fact * nc[topo_var][start2:end2, start1:end1].values
         nc.close()
 
         ishft = imin
@@ -789,20 +776,11 @@ def topo_periodicity(topo_file, geolim):
         count1 = imax + 1
 
         if gebco:
-            topo = topo_fact * eval("".join(("nc." + topo_type["topo"] + ".values")))
+            topo = topo_fact * nc[topo_type["topo"]].values
             topo = np.reshape(topo, (topo_lat.size, topo_lon.size))
             topo = topo[start2:end2, start1:end1]
         else:
-            topo = topo_fact * eval(
-                "".join(
-                    (
-                        "nc."
-                        + topo_type["topo"]
-                        + "[start2:end2, start1:end1]"
-                        + ".values"
-                    )
-                )
-            )
+            topo = topo_fact * nc[topo_type["topo"]][start2:end2, start1:end1].values
         for j in range(0, count2):
             for i in range(0, count1):
                 htopo[j, nx_lon - imax + i - 1] = topo[j, i]
@@ -824,20 +802,11 @@ def topo_periodicity(topo_file, geolim):
         count1 = period - imin
         end1 = start1 + count1
         if gebco:
-            topo = topo_fact * eval("".join(("nc." + topo_type["topo"] + ".values")))
+            topo = topo_fact * nc[topo_type["topo"]].values
             topo = np.reshape(topo, (topo_lat.size, topo_lon.size))
             topo = topo[start2:end2, start1:end1]
         else:
-            topo = topo_fact * eval(
-                "".join(
-                    (
-                        "nc."
-                        + topo_type["topo"]
-                        + "[start2:end2, start1:end1]"
-                        + ".values"
-                    )
-                )
-            )
+            topo = topo_fact * nc[topo_type["topo"]][start2:end2, start1:end1].values
         nc.close()
 
         for j in range(0, count2):

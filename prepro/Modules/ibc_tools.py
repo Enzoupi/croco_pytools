@@ -2,7 +2,7 @@ import numpy as np
 import xarray as xr
 from datetime import datetime
 from pylab import date2num
-import Readers.ibc_reader as ibc_reader
+import Modules.readers as readers
 from Modules.crocogrid import CrocoGrid
 from Modules.crocoibc import CrocoIBC
 from Modules.input_class import InputData
@@ -49,7 +49,7 @@ def create_ini(config):
 
     # Read chosen OGCM reader dictionnary
     print("  Read data type " + config["Ini_options"]["input_reader"])
-    dico = ibc_reader.lookvar(str(config["Ini_options"]["input_reader"]))
+    dico = readers.lookvar("IBC", config["Ini_options"]["input_reader"])
 
     # First deal with SSH
     input_file = select_file(config, var="ssh")
