@@ -14,16 +14,19 @@ class CrocoIBC(object):
         self.v = (None,)
         self.ubar = (None,)
         self.vbar = (None,)
-        self.grid = CrocoGrid()
         self.theta_s = None
         self.theta_b = None
         self.hc = None
         self.N = None
         self.sc_r = None
+        self.scrumt = None
+        self.oceant = None
+        self.tstart = None
+        self.tend = None
+        self.grid = CrocoGrid()
 
-    def read(self, filename, sigma_params=None, grid=None):
+    def read(self, filename, filegrid):
         print("Reading CROCO file: %s" % filename)
-        self.grid_file = filename
         nc = netcdf.Dataset(filename, "r")
         self.zeta = nc_tools.read_nc(filename, "zeta")
         self.temp = nc_tools.read_nc(filename, "temp")
@@ -32,30 +35,15 @@ class CrocoIBC(object):
         self.v = nc_tools.read_nc(filename, "v")
         self.ubar = nc_tools.read_nc(filename, "ubar")
         self.vbar = nc_tools.read_nc(filename, "vbar")
-        if grid is not None:
-            self.grid.lon = nc_tools.read_nc(filename, "lon_rho")
-            self.grid.lat = nc_tools.read_nc(filename, "lat_rho")
-            self.grid.lonu = nc_tools.read_nc(filename, "lon_u")
-            self.grid.latu = nc_tools.read_nc(filename, "lat_u")
-            self.grid.lonv = nc_tools.read_nc(filename, "lon_v")
-            self.grid.latv = nc_tools.read_nc(filename, "lat_v")
-            self.grid.lonp = nc_tools.read_nc(filename, "lon_psi")
-            self.grid.latp = nc_tools.read_nc(filename, "lat_psi")
-            self.grid.pm = nc_tools.read_nc(filename, "pm")
-            self.grid.pn = nc_tools.read_nc(filename, "pn")
-            self.grid.maskr = nc_tools.read_nc(filename, "mask_rho")
-            self.grid.angle = nc_tools.read_nc(filename, "angle")
-            self.grid.h = nc_tools.read_nc(filename, "h")
-            self.grid.hraw = nc_tools.read_nc(filename, "hraw")
-            self.grid.f = nc_tools.read_nc(filename, "f")
-            self.grid.umask = self.maskr[:, 0:-1] * self.maskr[:, 1:]
-            self.grid.vmask = self.maskr[0:-1, :] * self.maskr[1:, :]
-            self.grid.pmask = self.umask[0:-1, :] * self.umask[1:, :]
-        if sigma_params is not None:
-            self.theta_s = np.double(sigma_params["theta_s"])
-            self.theta_b = np.double(sigma_params["theta_b"])
-            self.hc = np.double(sigma_params["hc"])
-            self.N = np.double(sigma_params["N"])
+        self.theta_s = np.double(nc_tools.read_nc(filename, "theta_s")[0])
+        self.theta_b = np.double(nc_tools.read_nc(filename, "theta_b")[0])
+        self.hc = np.double(nc_tools.read_nc(filename, "hc")[0])
+        self.N = np.double(len(nc_tools.read_nc(filename, "s_rho")))
+
+        self.scrumt, self.oceant, self.tstart, self.tend = nc_tools.read_time_variables(
+            filename
+        )
+        self.grid.read(filegrid)
         nc.close
 
     def mask3d(self):

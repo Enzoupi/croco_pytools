@@ -57,7 +57,7 @@ def create_ini(config):
     # First deal with SSH
     input_file = select_file(config, var="ssh")
     myds = read_ds(input_file, dico, crocogrd=crocovars.grid)
-    crocovars.zeta = get_ssh(myds, crocovars, time=config["IBC_Options"]["tndx"])
+    crocovars.zeta = get_ssh(myds, crocovars.grid, time=config["IBC_Options"]["tndx"])
 
     # Compute depth (z) of sigma coords for vertical interpolations (needs SSH)
     print(
@@ -162,6 +162,11 @@ def create_ini(config):
         - ubar_ogcm * np.sin(crocovars.grid.angle)
     )
 
+    # Handle initial time
+    crocovars.scrumt, crocovars.oceant, crocovars.tstart, crocovars.tend = (
+        handle_time_ini(config)
+    )
+
     return crocovars
 
 
@@ -254,17 +259,17 @@ def get_var(myds, crocogrd=None, var=None, time=0):
     return myvar
 
 
-def get_ssh(myds, crocovars, time=0):
+def get_ssh(myds, grid, time=0):
     """
     Manage ssh interpolation onto croco grid:
          - extract input data around croco grid,
          - interpolate ssh on croco horizontal grid
     """
     # Get ssh
-    myvar = get_var(myds, crocogrd=crocovars.grid, var="ssh", time=time)
+    myvar = get_var(myds, crocogrd=grid, var="ssh", time=time)
     # Interpolate ssh
     print("-- Interpolate ssh")
-    ssh, Ngood = interp_horiz(myvar, crocovars.grid)
+    ssh, Ngood = interp_horiz(myvar, grid)
 
     return ssh
 

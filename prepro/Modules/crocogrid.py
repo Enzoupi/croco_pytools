@@ -23,8 +23,9 @@ class CrocoGrid(object):
         self.umask = (None,)
         self.vmask = (None,)
         self.pmask = (None,)
+        self.grid_file = None
 
-    def read(self, filename, sigma_params=None):
+    def read(self, filename):
         print("Reading CROCO grid: %s" % filename)
         self.grid_file = filename
         nc = netcdf.Dataset(filename, "r")
@@ -60,74 +61,71 @@ class CrocoGrid(object):
     def latmax(self):
         return np.max(self.lat)
 
-    def WEST_grid(self, indices="[:,0:2]"):
+    def WEST_grid(self, indices=np.s_[:, 0:2]):
+        """Defines some vars for Western grid
+        Indices use numpy object slice to avoid eval.
         """
-        Defines some vars for Western grid
-        """
-        self.h_west = eval("".join(("self.h", indices)))
-        self.lon_west = eval("".join(("self.lon", indices)))
-        self.lat_west = eval("".join(("self.lat", indices)))
-        self.lonu_west = eval("".join(("self.lonu", indices)))
-        self.latu_west = eval("".join(("self.latu", indices)))
-        self.lonv_west = eval("".join(("self.lonv", indices)))
-        self.latv_west = eval("".join(("self.latv", indices)))
-        self.maskr_west = eval("".join(("self.maskr", indices)))
-        self.umask_west = eval("".join(("self.umask", indices)))
-        self.vmask_west = eval("".join(("self.vmask", indices)))
-        self.angle_west = eval("".join(("self.angle", indices)))
+        self.h_west = self.h[indices]
+        self.lon_west = self.lon[indices]
+        self.lat_west = self.lat[indices]
+        self.lonu_west = self.lonu[indices]
+        self.latu_west = self.latu[indices]
+        self.lonv_west = self.lonv[indices]
+        self.latv_west = self.latv[indices]
+        self.maskr_west = self.maskr[indices]
+        self.umask_west = self.umask[indices]
+        self.vmask_west = self.vmask[indices]
+        self.angle_west = self.angle[indices]
 
         return self
 
-    def EAST_grid(self, indices="[:,-2:]"):
+    def EAST_grid(self, indices=np.s_[:, -2:]):
+        """Defines vars for Eastern grid
+        Indices use numpy object slice to avoid eval.
         """
-        Defines some vars for Western grid
-        """
-        self.h_east = eval("".join(("self.h", indices)))
-        self.lon_east = eval("".join(("self.lon", indices)))
-        self.lat_east = eval("".join(("self.lat", indices)))
-        self.lonu_east = eval("".join(("self.lonu", indices)))
-        self.latu_east = eval("".join(("self.latu", indices)))
-        self.lonv_east = eval("".join(("self.lonv", indices)))
-        self.latv_east = eval("".join(("self.latv", indices)))
-        self.maskr_east = eval("".join(("self.maskr", indices)))
-        self.umask_east = eval("".join(("self.umask", indices)))
-        self.vmask_east = eval("".join(("self.vmask", indices)))
-        self.angle_east = eval("".join(("self.angle", indices)))
-
+        self.h_east = self.h[indices]
+        self.lon_east = self.lon[indices]
+        self.lat_east = self.lat[indices]
+        self.lonu_east = self.lonu[indices]
+        self.latu_east = self.latu[indices]
+        self.lonv_east = self.lonv[indices]
+        self.latv_east = self.latv[indices]
+        self.maskr_east = self.maskr[indices]
+        self.umask_east = self.umask[indices]
+        self.vmask_east = self.vmask[indices]
+        self.angle_east = self.angle[indices]
         return self
 
-    def SOUTH_grid(self, indices="[0:2,:]"):
+    def SOUTH_grid(self, indices=np.s_[0:2, :]):
+        """Defines vars for Southern grid
+        Indices use numpy object slice to avoid eval.
         """
-        Defines some vars for Western grid
-        """
-        self.h_south = eval("".join(("self.h", indices)))
-        self.lon_south = eval("".join(("self.lon", indices)))
-        self.lat_south = eval("".join(("self.lat", indices)))
-        self.lonu_south = eval("".join(("self.lonu", indices)))
-        self.latu_south = eval("".join(("self.latu", indices)))
-        self.lonv_south = eval("".join(("self.lonv", indices)))
-        self.latv_south = eval("".join(("self.latv", indices)))
-        self.maskr_south = eval("".join(("self.maskr", indices)))
-        self.umask_south = eval("".join(("self.umask", indices)))
-        self.vmask_south = eval("".join(("self.vmask", indices)))
-        self.angle_south = eval("".join(("self.angle", indices)))
-
+        self.h_south = self.h[indices]
+        self.lon_south = self.lon[indices]
+        self.lat_south = self.lat[indices]
+        self.lonu_south = self.lonu[indices]
+        self.latu_south = self.latu[indices]
+        self.lonv_south = self.lonv[indices]
+        self.latv_south = self.latv[indices]
+        self.maskr_south = self.maskr[indices]
+        self.umask_south = self.umask[indices]
+        self.vmask_south = self.vmask[indices]
+        self.angle_south = self.angle[indices]
         return self
 
-    def NORTH_grid(self, indices="[-2:,:]"):
+    def NORTH_grid(self, indices=np.s_[-2:, :]):
+        """Defines vars for Northern grid
+        Indices use numpy object slice to avoid eval.
         """
-        Defines some vars for Western grid
-        """
-        self.h_north = eval("".join(("self.h", indices)))
-        self.lon_north = eval("".join(("self.lon", indices)))
-        self.lat_north = eval("".join(("self.lat", indices)))
-        self.lonu_north = eval("".join(("self.lonu", indices)))
-        self.latu_north = eval("".join(("self.latu", indices)))
-        self.lonv_north = eval("".join(("self.lonv", indices)))
-        self.latv_north = eval("".join(("self.latv", indices)))
-        self.maskr_north = eval("".join(("self.maskr", indices)))
-        self.umask_north = eval("".join(("self.umask", indices)))
-        self.vmask_north = eval("".join(("self.vmask", indices)))
-        self.angle_north = eval("".join(("self.angle", indices)))
-
+        self.h_north = self.h[indices]
+        self.lon_north = self.lon[indices]
+        self.lat_north = self.lat[indices]
+        self.lonu_north = self.lonu[indices]
+        self.latu_north = self.latu[indices]
+        self.lonv_north = self.lonv[indices]
+        self.latv_north = self.latv[indices]
+        self.maskr_north = self.maskr[indices]
+        self.umask_north = self.umask[indices]
+        self.vmask_north = self.vmask[indices]
+        self.angle_north = self.angle[indices]
         return self

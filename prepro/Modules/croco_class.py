@@ -2,7 +2,7 @@ import numpy as np
 from Modules.config_tools import load_ini, save_ini
 from Modules.widget import create_edit_widget, map_editor_widget
 from Modules.grid_tools import create_mask_and_topo, smooth_after_mask_edit, create_grid
-from Modules.ibc_tools import create_ini, handle_time_ini
+from Modules.ibc_tools import create_ini
 from Modules.plot_tools import plot_grid
 from Modules.crocogrid import CrocoGrid
 from Modules.tides_tools import TidesData, PotTide, EgbertCorrection
@@ -224,9 +224,6 @@ class CROCO:
             "_%s_%s.nc" % (config["IBC_Options"]["input_reader"], ini_date),
         )
 
-        # Handle initial time
-        scrumt, oceant, tstart, tend = handle_time_ini(config)
-
         # Create netcdf file
 
         # Global attributes
@@ -302,7 +299,7 @@ class CROCO:
         nc.createVariable("ocean_time", "f8", ("time"), zlib=True)
         nc.variables["ocean_time"].long_name = "time since initialization"
         nc.variables["ocean_time"].units = "seconds"
-        nc.variables["ocean_time"][:] = oceant
+        nc.variables["ocean_time"][:] = self.ini.oceant
 
         nc.createVariable("scrum_time", "f8", ("time"), zlib=True)
         nc.variables["scrum_time"].long_name = "time since initialization"
@@ -313,17 +310,17 @@ class CROCO:
             f"{config['IBC_Time_origin']['Horig']:02d}",
         )
         # nc.variables["scrum_time"].units = "seconds"
-        nc.variables["scrum_time"][:] = scrumt
+        nc.variables["scrum_time"][:] = self.ini.scrumt
 
         nc.createVariable("tstart", "f8", ("one"), zlib=True)
         nc.variables["tstart"].long_name = "start processing day"
         nc.variables["tstart"].units = "days"
-        nc.variables["tstart"][:] = tstart
+        nc.variables["tstart"][:] = self.ini.tstart
 
         nc.createVariable("tend", "f8", ("one"), zlib=True)
         nc.variables["tend"].long_name = "end processing day"
         nc.variables["tend"].units = "days"
-        nc.variables["tend"][:] = tend
+        nc.variables["tend"][:] = self.ini.tend
 
         # dictionary for the prognostic variables
         prog_vars = OrderedDict()
