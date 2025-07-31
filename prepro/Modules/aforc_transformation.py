@@ -81,6 +81,21 @@ def extrapolation(data,lon,lat,land_mask,interp_meth):
         
     return Vout
 
+def remove_cumul(var_cumul, cumul_step): 
+    dt_hours = float((var_cumul.time[1] - var_cumul.time[0]) / np.timedelta64(1, 'h'))
+    n = int(cumul_step / dt_hours)
+
+    var_nocumul = var_cumul.copy(deep=True) * np.nan
+    for i in range(0, len(var_cumul.time), n):
+        block_start = i
+        block_end = min(i + n, len(var_cumul.time))
+        ref = var_cumul.isel(time=block_start)
+        for j in range(block_start + 1, block_end):
+            var_nocumul[j] = (var_cumul.isel(time=j) - ref) / dt_hours
+        var_nocumul[block_start] = (var_cumul.isel(time=block_start)) / cumul_step
+
+    return var_nocumul
+
 def strd_calculation(str_var,sst,variables,croco_variables):
 # Calculation of the surface thermal radiation downwards
 # ---------------------
@@ -123,50 +138,360 @@ def ssr_calculation(uswrf,dswrf,croco_variables):
     ssr.attrs = { 'units': croco_variables['ssr'][1], 'long_name': croco_variables['ssr'][0] }
     return ssr
 
-def remove_cumul(var_cumul,cumul_step):
-# Remove accumulation for data with 'cumul' in the reader
-# ---------------------
-# var_cumul : accumulated data
-# cumul_step : accumulation period in hours
-    # Find indices where data is not accumulated :
-    c_step = int(dt.timedelta(hours=cumul_step).total_seconds())
-    mask_resetcumul = (var_cumul.time - var_cumul.time[0]) % np.timedelta64(c_step,'s')
-    mask_resetcumul = mask_resetcumul == np.timedelta64(0)
-    # Compute var[t=i] - var[t=i-1] :
-    var_dif = var_cumul.diff(dim='time',n=1)
-    
-    # Create a frame of zeros to add to var_dif and represent t=0 :
-    if len(var_cumul.lon.dims) == 2: # 2D lon/lat
-        zero_frame = xr.DataArray(
-                np.zeros((1, var_cumul.sizes[var_cumul.lon.dims[0]], var_cumul.sizes[var_cumul.lon.dims[1]])),  
-                dims=['time', var_cumul.lon.dims[0], var_cumul.lon.dims[1]], 
-                coords={'time': [var_cumul.time.values[0]], 
-                      var_cumul.lon.dims[0] : var_dif[var_cumul.lon.dims[0]], var_cumul.lon.dims[1]: var_dif[var_cumul.lon.dims[1]]}  
+def grdcroco_xesmf(grid,point,var=None):
+# Change lon and lat name to be understandable by xesmf interpolation
+# -----------------------
+# grid : croco_grid
+# point : 'rho' ; 'u' ; 'v'
+    if var == None:
+        grid2= grid.rename({'lon_' + point : 'lon'})
+        grid2 = grid2.rename({'lat_' + point : 'lat'})
+        
+        grid2['lon']=grid2['lon'][0,:]
+        grid2['lat']=grid2['lat'][:,0]
+    else:
+        delta = grid['lon_psi'][0,0] - grid['lon_rho'][0,0]
+        
+        if point == 'rho': # bounds are psi-points
+            pt_b = 'psi'
+            lon_b = np.zeros((grid['lon_psi'].shape[0]+2, grid['lon_psi'].shape[1]+2))
+            lat_b = np.zeros((grid['lat_psi'].shape[0]+2, grid['lat_psi'].shape[1]+2))
+            
+            lon_b[1:-1, 1:-1] = grid['lon_psi'].values ; lat_b[1:-1, 1:-1] = grid['lat_psi'].values
+            
+            lon_b[:, 0] = grid['lon_rho'][0,0] - delta ; lon_b[ :,-1] = grid['lon_rho'][0,-1] + delta
+            lon_b[0, :] = lon_b[1,:]                   ; lon_b[-1,:] = lon_b[1,:]
+            
+            lat_b[0, :] = grid['lat_rho'][0,0] - delta ; lat_b[-1, :] = grid['lat_rho'][-1,0] + delta
+            lat_b[:, 0] = lat_b[:,1] ; lat_b[:,-1] = lat_b[:,1]
+                   
+        elif point == 'v': # bounds are u-points
+            pt_b = 'u'
+            lon_b = np.zeros((grid['lon_u'].shape[0], grid['lon_u'].shape[1]+2))
+            lat_b = np.zeros((grid['lat_u'].shape[0], grid['lat_u'].shape[1]+2))
+        
+            lon_b[:, 1:-1] = grid['lon_u'].values ; lat_b[:, 1:-1] = grid['lat_u'].values
+        
+            lon_b[:, 0] = grid['lon_v'][0,0] - delta ; lon_b[:, -1] = grid['lon_v'][0,-1] + delta
+            lat_b[:, 0] = lat_b[:,1]                 ; lat_b[:, -1] = lat_b[:,1]
+
+        elif point == 'u': # bounds are v-points
+            pt_b = 'v'
+            lon_b = np.zeros((grid['lon_v'].shape[0]+2, grid['lon_v'].shape[1]))
+            lat_b = np.zeros((grid['lat_v'].shape[0]+2, grid['lat_v'].shape[1]))
+        
+            lon_b[1:-1,:] = grid['lon_v'].values ; lat_b[1:-1,:] = grid['lat_v'].values
+        
+            lon_b[0, :] = lon_b[1,:]                 ; lon_b[-1, :] = lon_b[1,:]
+            lat_b[0, :] = grid['lat_u'][0,0] - delta ; lat_b[-1, :] = grid['lat_u'][-1,0] + delta
+        
+        # Creation of the grid with bounders points
+        eta_b = np.arange(lon_b.shape[0])  
+        xi_b = np.arange(lon_b.shape[1])   
+
+        grid2 = xr.Dataset(
+            {
+                var : (('eta_'+point, 'xi_'+point), grid[var].data),
+                # 'lon_b': (('eta_'+pt_b, 'xi_'+pt_b), lon_b),
+                # 'lat_b': (('eta_'+pt_b, 'xi_'+pt_b), lat_b),
+                # 'lon': (('eta_'+point, 'xi_'+point), grid['lon_'+point].data),
+                # 'lat': (('eta_'+point, 'xi_'+point), grid['lat_'+point].data),
+            },
+            coords={
+                'lon': (('eta_'+point, 'xi_'+point), grid['lon_'+point].data),
+                'lat': (('eta_'+point, 'xi_'+point), grid['lat_'+point].data),
+                'eta_'+pt_b: eta_b,
+                'xi_'+pt_b: xi_b,
+                'eta_'+point: grid['eta_'+point].data,
+                'xi_'+point: grid['xi_'+point].data
+            },
+            attrs=grid.attrs 
             )
-    else: # 1D lon/lat
-        zero_frame = xr.DataArray(
-            np.zeros((1, var_cumul.sizes[var_cumul.lat.dims[0]], var_cumul.sizes[var_cumul.lon.dims[0]])),  
-            dims=['time', var_cumul.lat.dims[0], var_cumul.lon.dims[0]], 
-            coords={'time': [var_cumul.time.values[0]], 
-                    var_cumul.lat.dims[0] : var_dif[var_cumul.lat.dims[0]], var_cumul.lon.dims[0]: var_dif[var_cumul.lon.dims[0]]}  
-        )
-    var_dif = xr.concat([zero_frame, var_dif], dim='time')
+        
+        grid2.lon.attrs['bounds'] = 'lon_b'
+        grid2.lat.attrs['bounds'] = 'lat_b'
     
-    # For indices where data is not accumulated : var_cumul
-    # For others                                : var_dif
-    var_tmp = mask_resetcumul * var_cumul + (1 - mask_resetcumul) * var_dif
+    grid2.lon.attrs["standard_name"] = "longitude"
+    grid2.lat.attrs["standard_name"] = "latitude"
 
-    # To have [var] = unit per hour :
-    step_time = var_cumul.time[1] - var_cumul.time[0]
-    step_time = float(step_time / np.timedelta64(1, 'h'))
-    var_nocumul = var_tmp / step_time
+    return grid2
+
+# def grdcroco_xesmf(grid,point,var=None):
+# # Change lon and lat name to be understandable by xesmf interpolation
+# # -----------------------
+# # grid : croco_grid
+# # point : 'rho' ; 'u' ; 'v'
+#     if var == None:
+#         grid2= grid.rename({'lon_' + point : 'lon'})
+#         grid2 = grid2.rename({'lat_' + point : 'lat'})
+        
+#         grid2['lon']=grid2['lon'][0,:]
+#         grid2['lat']=grid2['lat'][:,0]
+#     else:
+#         delta = grid['lon_psi'][0,0] - grid['lon_rho'][0,0]
+        
+#         if point == 'rho': # bounds are psi-points
+#             pt_b = 'psi'
+#             lon_b = np.zeros((grid['lon_psi'].shape[0]+2, grid['lon_psi'].shape[1]+2))
+#             lat_b = np.zeros((grid['lat_psi'].shape[0]+2, grid['lat_psi'].shape[1]+2))
+            
+#             lon_b[1:-1, 1:-1] = grid['lon_psi'].values ; lat_b[1:-1, 1:-1] = grid['lat_psi'].values
+            
+#             lon_b[:, 0] = grid['lon_rho'][0,0] - delta ; lon_b[ :,-1] = grid['lon_rho'][0,-1] + delta
+#             lon_b[0, :] = lon_b[1,:]                   ; lon_b[-1,:] = lon_b[1,:]
+            
+#             lat_b[0, :] = grid['lat_rho'][0,0] - delta ; lat_b[-1, :] = grid['lat_rho'][-1,0] + delta
+#             lat_b[:, 0] = lat_b[:,1] ; lat_b[:,-1] = lat_b[:,1]
+                   
+#         elif point == 'v': # bounds are u-points
+#             pt_b = 'u'
+#             lon_b = np.zeros((grid['lon_u'].shape[0], grid['lon_u'].shape[1]+2))
+#             lat_b = np.zeros((grid['lat_u'].shape[0], grid['lat_u'].shape[1]+2))
+        
+#             lon_b[:, 1:-1] = grid['lon_u'].values ; lat_b[:, 1:-1] = grid['lat_u'].values
+        
+#             lon_b[:, 0] = grid['lon_v'][0,0] - delta ; lon_b[:, -1] = grid['lon_v'][0,-1] + delta
+#             lat_b[:, 0] = lat_b[:,1]                 ; lat_b[:, -1] = lat_b[:,1]
+
+#         elif point == 'u': # bounds are v-points
+#             pt_b = 'v'
+#             lon_b = np.zeros((grid['lon_v'].shape[0]+2, grid['lon_v'].shape[1]))
+#             lat_b = np.zeros((grid['lat_v'].shape[0]+2, grid['lat_v'].shape[1]))
+        
+#             lon_b[1:-1,:] = grid['lon_v'].values ; lat_b[1:-1,:] = grid['lat_v'].values
+        
+#             lon_b[0, :] = lon_b[1,:]                 ; lon_b[-1, :] = lon_b[1,:]
+#             lat_b[0, :] = grid['lat_u'][0,0] - delta ; lat_b[-1, :] = grid['lat_u'][-1,0] + delta
+        
+#         # Creation of the grid with bounders points
+#         eta_b = np.arange(lon_b.shape[0])  
+#         xi_b = np.arange(lon_b.shape[1])   
+
+#         grid2 = xr.Dataset(
+#             {
+#                 var : (('eta_'+point, 'xi_'+point), grid[var].data),
+#                 # 'lon_b': (('eta_'+pt_b, 'xi_'+pt_b), lon_b),
+#                 # 'lat_b': (('eta_'+pt_b, 'xi_'+pt_b), lat_b),
+#                 # 'lon': (('eta_'+point, 'xi_'+point), grid['lon_'+point].data),
+#                 # 'lat': (('eta_'+point, 'xi_'+point), grid['lat_'+point].data),
+#             },
+#             coords={
+#                 'lon': (('eta_'+point, 'xi_'+point), grid['lon_'+point].data),
+#                 'lat': (('eta_'+point, 'xi_'+point), grid['lat_'+point].data),
+#                 'eta_'+pt_b: eta_b,
+#                 'xi_'+pt_b: xi_b,
+#                 'eta_'+point: grid['eta_'+point].data,
+#                 'xi_'+point: grid['xi_'+point].data
+#             },
+#             attrs=grid.attrs 
+#             )
+        
+#         grid2.lon.attrs['bounds'] = 'lon_b'
+#         grid2.lat.attrs['bounds'] = 'lat_b'
     
-    return var_nocumul
+#     grid2.lon.attrs["standard_name"] = "longitude"
+#     grid2.lat.attrs["standard_name"] = "latitude"
+
+#     return grid2
 
 
+# def grdatm_xesmf(grid,point,var=None):
+# # Change lon and lat name to be understandable by xesmf interpolation
+# # -----------------------
+# # grid : croco_grid
+# # point : 'rho' ; 'u' ; 'v'
+#     if var == None:
+#         grid2= grid.rename({'lon_' + point : 'lon'})
+#         grid2 = grid2.rename({'lat_' + point : 'lat'})
+        
+#         grid2['lon']=grid2['lon'][0,:]
+#         grid2['lat']=grid2['lat'][:,0]
+#     else:
+#         delta = grid['lon_psi'][0,0] - grid['lon_rho'][0,0]
+        
+#         if point == 'rho': # bounds are psi-points
+#             pt_b = 'psi'
+#             lon_b = np.zeros((grid['lon_psi'].shape[0]+2, grid['lon_psi'].shape[1]+2))
+#             lat_b = np.zeros((grid['lat_psi'].shape[0]+2, grid['lat_psi'].shape[1]+2))
+            
+#             lon_b[1:-1, 1:-1] = grid['lon_psi'].values ; lat_b[1:-1, 1:-1] = grid['lat_psi'].values
+            
+#             lon_b[:, 0] = grid['lon_rho'][0,0] - delta ; lon_b[ :,-1] = grid['lon_rho'][0,-1] + delta
+#             lon_b[0, :] = lon_b[1,:]                   ; lon_b[-1,:] = lon_b[1,:]
+            
+#             lat_b[0, :] = grid['lat_rho'][0,0] - delta ; lat_b[-1, :] = grid['lat_rho'][-1,0] + delta
+#             lat_b[:, 0] = lat_b[:,1] ; lat_b[:,-1] = lat_b[:,1]
+            
+            
+#         elif point == 'v': # bounds are u-points
+#             pt_b = 'u'
+#             lon_b = np.zeros((grid['lon_u'].shape[0], grid['lon_u'].shape[1]+2))
+#             lat_b = np.zeros((grid['lat_u'].shape[0], grid['lat_u'].shape[1]+2))
+        
+#             lon_b[:, 1:-1] = grid['lon_u'].values ; lat_b[:, 1:-1] = grid['lat_u'].values
+        
+#             lon_b[:, 0] = grid['lon_v'][0,0] - delta ; lon_b[:, -1] = grid['lon_v'][0,-1] + delta
+#             lat_b[:, 0] = lat_b[:,1]                 ; lat_b[:, -1] = lat_b[:,1]
+
+#         elif point == 'u': # bounds are v-points
+#             pt_b = 'v'
+#             lon_b = np.zeros((grid['lon_v'].shape[0]+2, grid['lon_v'].shape[1]))
+#             lat_b = np.zeros((grid['lat_v'].shape[0]+2, grid['lat_v'].shape[1]))
+        
+#             lon_b[1:-1,:] = grid['lon_v'].values ; lat_b[1:-1,:] = grid['lat_v'].values
+        
+#             lon_b[0, :] = lon_b[1,:]                 ; lon_b[-1, :] = lon_b[1,:]
+#             lat_b[0, :] = grid['lat_u'][0,0] - delta ; lat_b[-1, :] = grid['lat_u'][-1,0] + delta
+        
+#         # Creation of the grid with bounders points
+#         eta_b = np.arange(lon_b.shape[0])  
+#         xi_b = np.arange(lon_b.shape[1])   
+
+#         # grid2 = xr.Dataset(
+#         #     {
+#         #         'lon_b': (('eta_'+pt_b, 'xi_'+pt_b), lon_b),
+#         #         'lat_b': (('eta_'+pt_b, 'xi_'+pt_b), lat_b),
+#         #         # 'lon': (('eta_'+point, 'xi_'+point), grid['lon_'+point].data),
+#         #         # 'lat': (('eta_'+point, 'xi_'+point), grid['lat_'+point].data),
+#         #     },
+#         #     coords={
+#         #         'lon': (('eta_'+point, 'xi_'+point), grid['lon_'+point].data),
+#         #         'lat': (('eta_'+point, 'xi_'+point), grid['lat_'+point].data),
+#         #         'eta_'+pt_b: eta_b,
+#         #         'xi_'+pt_b: xi_b,
+#         #         'eta_'+point: grid['eta_'+point].data,
+#         #         'xi_'+point: grid['xi_'+point].data
+#         #     }
+#         #     ) 
+      
+#         ######
+#         # Pour la grille data
+#         ######
+#         grid2 = xr.Dataset(
+#             {
+#                 var : (('eta_'+point, 'xi_'+point), grid[var].data),
+#                 # 'lon_b': (('eta_'+pt_b, 'xi_'+pt_b), lon_b),
+#                 # 'lat_b': (('eta_'+pt_b, 'xi_'+pt_b), lat_b),
+#                 # 'lon': (('eta_'+point, 'xi_'+point), grid['lon_'+point].data),
+#                 # 'lat': (('eta_'+point, 'xi_'+point), grid['lat_'+point].data),
+#             },
+#             coords={
+#                 'lon': (('eta_'+point, 'xi_'+point), grid['lon_'+point].data),
+#                 'lat': (('eta_'+point, 'xi_'+point), grid['lat_'+point].data),
+#                 'eta_'+pt_b: eta_b,
+#                 'xi_'+pt_b: xi_b,
+#                 'eta_'+point: grid['eta_'+point].data,
+#                 'xi_'+point: grid['xi_'+point].data
+#             },
+#             attrs=grid.attrs 
+#             )
+        
+        
+#         # grid2 = xr.Dataset(
+#         #     {
+#         #         'var' : (('eta_'+point, 'xi_'+point), grid[var].data)
+#         #     },
+#         #     coords={
+#         #         'lon': (('eta_'+point, 'xi_'+point), grid['lon_'+point].data),
+#         #         'lat': (('eta_'+point, 'xi_'+point), grid['lat_'+point].data),
+#         #         'eta_'+pt_b: eta_b,
+#         #         'xi_'+pt_b: xi_b,
+#         #         'eta_'+point: grid['eta_'+point].data,
+#         #         'xi_'+point: grid['xi_'+point].data
+#         #     }
+#         #         attrs=grid.attrs  # tu gardes les attributs globaux
+#         #     )
+        
+        
+#         grid2.lon.attrs['bounds'] = 'lon_b'
+#         grid2.lat.attrs['bounds'] = 'lat_b'
+    
+#     grid2.lon.attrs["standard_name"] = "longitude"
+#     grid2.lat.attrs["standard_name"] = "latitude"
+
+#     return grid2
 
 
+def grdatm_xesmf(grid,point,var=None):
+# Change lon and lat name to be understandable by xesmf interpolation
+# -----------------------
+# grid : croco_grid
+# point : 'rho' ; 'u' ; 'v'
+    if var == None:
+        grid2 = grid.rename({'lon_' + point : 'lon'})
+        grid2 = grid2.rename({'lat_' + point : 'lat'})
+        
+        grid2['lon']=grid2['lon'][0,:]
+        grid2['lat']=grid2['lat'][:,0]
+        
+    else:
+        delta = grid['lon_psi'][0,0] - grid['lon_rho'][0,0]
+        
+        if point == 'rho': # bounds are psi-points
+            pt_b = 'psi'
+            lon_b = np.zeros((grid['lon_psi'].shape[0]+2, grid['lon_psi'].shape[1]+2))
+            lat_b = np.zeros((grid['lat_psi'].shape[0]+2, grid['lat_psi'].shape[1]+2))
+            
+            lon_b[1:-1, 1:-1] = grid['lon_psi'].values ; lat_b[1:-1, 1:-1] = grid['lat_psi'].values
+            
+            lon_b[:, 0] = grid['lon_rho'][0,0] - delta ; lon_b[ :,-1] = grid['lon_rho'][0,-1] + delta
+            lon_b[0, :] = lon_b[1,:]                   ; lon_b[-1,:] = lon_b[1,:]
+            
+            lat_b[0, :] = grid['lat_rho'][0,0] - delta ; lat_b[-1, :] = grid['lat_rho'][-1,0] + delta
+            lat_b[:, 0] = lat_b[:,1] ; lat_b[:,-1] = lat_b[:,1]
+            
+            
+        elif point == 'v': # bounds are u-points
+            pt_b = 'u'
+            lon_b = np.zeros((grid['lon_u'].shape[0], grid['lon_u'].shape[1]+2))
+            lat_b = np.zeros((grid['lat_u'].shape[0], grid['lat_u'].shape[1]+2))
+        
+            lon_b[:, 1:-1] = grid['lon_u'].values ; lat_b[:, 1:-1] = grid['lat_u'].values
+        
+            lon_b[:, 0] = grid['lon_v'][0,0] - delta ; lon_b[:, -1] = grid['lon_v'][0,-1] + delta
+            lat_b[:, 0] = lat_b[:,1]                 ; lat_b[:, -1] = lat_b[:,1]
 
+        elif point == 'u': # bounds are v-points
+            pt_b = 'v'
+            lon_b = np.zeros((grid['lon_v'].shape[0]+2, grid['lon_v'].shape[1]))
+            lat_b = np.zeros((grid['lat_v'].shape[0]+2, grid['lat_v'].shape[1]))
+        
+            lon_b[1:-1,:] = grid['lon_v'].values ; lat_b[1:-1,:] = grid['lat_v'].values
+        
+            lon_b[0, :] = lon_b[1,:]                 ; lon_b[-1, :] = lon_b[1,:]
+            lat_b[0, :] = grid['lat_u'][0,0] - delta ; lat_b[-1, :] = grid['lat_u'][-1,0] + delta
+        
+        # Creation of the grid with bounders points
+        eta_b = np.arange(lon_b.shape[0])  
+        xi_b = np.arange(lon_b.shape[1])   
 
+        ######
+        # Pour la grille data
+        ######
+        grid2 = xr.Dataset(
+            {
+                var : (('eta_'+point, 'xi_'+point), grid[var].data),
+                # 'lon_b': (('eta_'+pt_b, 'xi_'+pt_b), lon_b),
+                # 'lat_b': (('eta_'+pt_b, 'xi_'+pt_b), lat_b),
+                # 'lon': (('eta_'+point, 'xi_'+point), grid['lon_'+point].data),
+                # 'lat': (('eta_'+point, 'xi_'+point), grid['lat_'+point].data),
+            },
+            coords={
+                'lon': (('eta_'+point, 'xi_'+point), grid['lon_'+point].data),
+                'lat': (('eta_'+point, 'xi_'+point), grid['lat_'+point].data),
+                'eta_'+pt_b: eta_b,
+                'xi_'+pt_b: xi_b,
+                'eta_'+point: grid['eta_'+point].data,
+                'xi_'+point: grid['xi_'+point].data
+            },
+            attrs=grid.attrs 
+            )
+        
+        grid2.lon.attrs['bounds'] = 'lon_b'
+        grid2.lat.attrs['bounds'] = 'lat_b'
+    
+    grid2.lon.attrs["standard_name"] = "longitude"
+    grid2.lat.attrs["standard_name"] = "latitude"
 
+    return grid2
 

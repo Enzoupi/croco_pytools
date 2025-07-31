@@ -65,13 +65,16 @@ def find_input(pathin,input_prefix,year_inprocess,month_inprocess,multi_files,RE
             pass
         else:
             if input_prefix[0] == '*':
-                input_file=sorted(glob.glob(pathin + variables.get_filename(var) + input_prefix[1:] + str(year_inprocess) + str(month_inprocess).zfill(2)+'*'))
+                input_path = pathin + variables.get_filename(var) + input_prefix[1:] + str(year_inprocess) + str(month_inprocess).zfill(2)+'*'
             else:
-                input_file=sorted(glob.glob(pathin + input_prefix + variables.get_filename(var) + '*' + str(year_inprocess) + str(month_inprocess).zfill(2)+'*'))
+                input_path = pathin + input_prefix + variables.get_filename(var) + '*' + str(year_inprocess) + str(month_inprocess).zfill(2)+'*'
     else:
-        input_file=sorted(glob.glob(pathin + input_prefix[:-1] + str(year_inprocess) + str(month_inprocess).zfill(2) + '*' ))
+        input_path = pathin + input_prefix[:-1] + str(year_inprocess) + str(month_inprocess).zfill(2) + '*'
+    
+    input_file = sorted(glob.glob(input_path))
 
     if not input_file:
+        print('INPUT : ' + input_path)
         raise FileNotFoundError('Please follow these kinds of path : \n /input_dir/files  \n /input_dir/YYYY/MM/files \n /input_dir/YYYY/files \n /input_dir/MM/files')
          
     return input_file
@@ -173,7 +176,6 @@ def extrapolation_plot(data,data_extra,land_mask,drowning_plot_folder):
     mplt.subplots_adjust(left=0.1, right=0.80, bottom=0.05, top=0.95)
     mplt.savefig(drowning_plot_folder+'extrapolation_'+data.name+'.png')
 
-
 # ------------------------------------------------------
 # FUNCTIONS USED BY make_aforc.py TO PREPARE NEW NETCDF
 # ------------------------------------------------------
@@ -219,37 +221,54 @@ def missing_data(data,var):
             var.upper(): {'_FillValue': 9999.0,
                           'missing_value': 9999.0}
             }
-    
     return data,encoding
 
 # ---------------------------------------------------
 # FUNCTIONS USED BY make_aforc.py TO CREATE NETCDF
 # ---------------------------------------------------
-def output_name(data,output_dir,output_file_format):
+def output_name(data,output_dir,year,month,output_file_format,interp_crocogrd=False):
 # data : xarray.DataArray of one variable
 # output_dir : path to output files
 # output_file_format : DAILY or MONTHLY : indicate how output will be separate
-    time = num2date(data.time[0].values, data.time.encoding['units'])
-    if output_file_format.upper() == "MONTHLY":
-        aforc_filename = output_dir + f'{data.name.upper()}_Y%sM%02i.nc' %(time.year,time.month)
-    elif output_file_format.upper() == "DAILY":
-        aforc_filename = output_dir + f"{data.name.upper()}_Y%sM%02iD%02i.nc"%(time.year,time.month,time.day)
+    if interp_crocogrd:
+        aforc_filename = output_dir + 'croco_blk_Y%sM%02i.nc' %(year,month)
+    else:
+        if output_file_format.upper() == "MONTHLY":
+            aforc_filename = output_dir + f'{data.name.upper()}_Y%sM%02i.nc' %(year,month)
+        elif output_file_format.upper() == "DAILY":
+            time = num2date(data.time[0].values, data.time.encoding['units'])
+            aforc_filename = output_dir + f"{data.name.upper()}_Y%sM%02iD%02i.nc"%(time.year,time.month,time.day)
     return aforc_filename
 
-def create_netcdf(data,output_dir,output_file_format,encoding):
+def atm2blk(data,bulk_lw):
+# data : dataset with all variables ready to be saved
+# --------------------------
+    rename_dict = {
+    'T2M': 'tair',
+    'R': 'rhum',
+    'TP': 'prate',
+    'SSR': 'radsw',
+    'U10M': 'uwnd',
+    'V10M': 'vwnd',
+    'STRD' : 'radlw_in',
+    'STR'  : 'radlw'
+}
+    blkfile = data.rename({'time' : 'bulk_time'})
+    encoding = {'bulk_time': {'_FillValue': None}}
+    
+    for var_atm in data.data_vars:
+        blkfile = blkfile.rename({var_atm : rename_dict[var_atm]})
+        encoding[rename_dict[var_atm]] = {'_FillValue': 9999.0, 'missing_value': 9999.0}
+    
+    return blkfile, encoding
+
+def create_netcdf(data,filename_out,encoding,interp_crocogrd):
 # data : xarray.DataArray of one variable
 # output_dir : path to output files
 # output_file_format : DAILY or MONTHLY : indicate how output will be separate
 # encoding : give information to missing and fill values
-    filename_out = output_name(data,output_dir,output_file_format)
     data = data.astype(np.float32)
-    data = data.to_netcdf(filename_out,engine='netcdf4',encoding = encoding, compute='False')
-    return data  
-
-
-
-
-
+    data = data.to_netcdf(filename_out,engine='netcdf4',encoding = encoding)
 
 
 
