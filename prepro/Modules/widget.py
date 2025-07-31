@@ -7,6 +7,7 @@ import matplotlib.pyplot as plt
 import cartopy.crs as ccrs
 import netCDF4
 from matplotlib.widgets import RectangleSelector
+from functools import partial
 
 
 def create_edit_widget(config, section):
@@ -126,6 +127,7 @@ def map_editor_widget(grid, field, shp_file=None, proj=ccrs.PlateCarree()):
 
     fig_ref = [None]  # <-- fig ref
     ax_ref = [None]  # <-- axe ref
+    colorbar_ref = [None]
 
     # === Widgets ===
     value_type = "int" if np.issubdtype(data.dtype, np.integer) else "float"
@@ -171,7 +173,7 @@ def map_editor_widget(grid, field, shp_file=None, proj=ccrs.PlateCarree()):
         with figure_output:
             clear_output(wait=True)
             fig, ax = plt.subplots(figsize=(6, 5), subplot_kw={"projection": proj})
-            ax, mesh = plot_grid(
+            ax, mesh, colorbar = plot_grid(
                 grid,
                 fig,
                 ax,
@@ -183,6 +185,7 @@ def map_editor_widget(grid, field, shp_file=None, proj=ccrs.PlateCarree()):
             mesh_ref[0] = mesh
             fig_ref[0] = fig  # <-- Save ref fig
             ax_ref[0] = ax  # <-- Save ref axe
+            colorbar_ref[0] = colorbar
             ax.set_title(f"Editing: {field}")
             plt.show()
 
@@ -223,6 +226,42 @@ def map_editor_widget(grid, field, shp_file=None, proj=ccrs.PlateCarree()):
                 focused_index[0] = (i, j)
                 old_value_widget.value = float(data[i, j])
                 status_label.value = f"Selected: ({i}, {j})"
+
+            def update_colorbar_on_zoom(event_ax, colorbar, fig, lon, lat, data):
+                xlim = event_ax.get_xlim()
+                ylim = event_ax.get_ylim()
+
+                mask = (
+                    (lon >= xlim[0])
+                    & (lon <= xlim[1])
+                    & (lat >= ylim[0])
+                    & (lat <= ylim[1])
+                )
+                visible_values = data[mask]
+
+                if visible_values.size > 0:
+                    vmin = visible_values.min()
+                    vmax = visible_values.max()
+
+                    # Mettre à jour les limites de la colormap
+                    # mappable.set_clim(vmin, vmax)
+                    colorbar.ax.set_xlim(vmin, vmax)
+                    fig.canvas.draw_idle()
+
+            handler = partial(
+                update_colorbar_on_zoom,
+                # mappable=mesh,
+                colorbar=colorbar,
+                fig=fig,  # fig_ref[0], #fig,
+                lon=grid.lon,
+                lat=grid.lat,
+                data=getattr(grid, field),
+            )
+
+            ax.callbacks.connect("xlim_changed", handler)
+            # ax_ref[0].callbacks.connect('xlim_changed', handler)
+            # ax_ref[0].callbacks.connect('ylim_changed', handler)
+            ax.callbacks.connect("ylim_changed", handler)
 
             fig.canvas.mpl_connect("button_press_event", on_click)
 

@@ -17,6 +17,7 @@ def plot_grid(
     x_rho, y_rho = outputs.lon, outputs.lat
     x_psi, y_psi = outputs.lonp, outputs.latp
     cb = None  # Initialisation
+    colorbar = None
 
     # check if grid cross lon=180 and change central lon for cartopy
     if min(x_rho.ravel()) < 180 and max(x_rho.ravel()) > 180:
@@ -74,40 +75,40 @@ def plot_grid(
         cb = ax.pcolormesh(
             x_rho, y_rho, 1 / outputs.pm, shading="auto", cmap=cmap, zorder=1
         )
-        figure.colorbar(cb, location="bottom", fraction=0.06, pad=0.02)
+        colorbar = figure.colorbar(cb, location="bottom", fraction=0.06, pad=0.02)
 
     elif zview == "1_pn":
         ax.set_title("1/pn")
         cb = ax.pcolormesh(
             x_rho, y_rho, 1 / outputs.pn, shading="auto", cmap=cmap, zorder=1
         )
-        figure.colorbar(cb, location="bottom", fraction=0.06, pad=0.02)
+        colorbar = figure.colorbar(cb, location="bottom", fraction=0.06, pad=0.02)
 
     elif zview == "angle":
         ax.set_title("Grid angle")
         cb = ax.pcolormesh(
             x_rho, y_rho, outputs.angle, shading="auto", cmap=cmap, zorder=1
         )
-        figure.colorbar(cb, location="bottom", fraction=0.06, pad=0.02)
+        colorbar = figure.colorbar(cb, location="bottom", fraction=0.06, pad=0.02)
 
     elif zview == "hraw":
         ax.set_title("Raw Topography (m)")
         cb = ax.pcolormesh(
             x_rho, y_rho, outputs.hraw, shading="auto", zorder=1, cmap=cmap
         )
-        figure.colorbar(cb, location="bottom", fraction=0.06, pad=0.02)
+        colorbar = figure.colorbar(cb, location="bottom", fraction=0.06, pad=0.02)
 
     elif zview == "h":
         ax.set_title("Smoothed Topography (m)")
         cb = ax.pcolormesh(x_rho, y_rho, outputs.h, shading="auto", cmap=cmap, zorder=1)
-        figure.colorbar(cb, location="bottom", fraction=0.06, pad=0.02)
+        colorbar = figure.colorbar(cb, location="bottom", fraction=0.06, pad=0.02)
 
     elif zview == "maskr":
         ax.set_title("Mask")
         cb = ax.pcolormesh(
             x_rho, y_rho, outputs.maskr, shading="auto", cmap=cmap, zorder=1
         )
-        figure.colorbar(cb, location="bottom", fraction=0.06, pad=0.02)
+        colorbar = figure.colorbar(cb, location="bottom", fraction=0.06, pad=0.02)
 
     if plot_mask:
         # create rectangle patch to hatch the mask
@@ -183,7 +184,7 @@ def plot_grid(
         zorder=4,
     )
 
-    return ax, cb
+    return ax, cb, colorbar
 
 
 def grid_outline(lon, lat):
