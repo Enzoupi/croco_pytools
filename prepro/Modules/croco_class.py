@@ -50,7 +50,7 @@ class CROCO:
         figure, ax = plt.subplots(
             figsize=(6, 5), subplot_kw={"projection": proj}, constrained_layout=True
         )
-        ax, cb = plot_grid(
+        ax, cb, _ = plot_grid(
             self.grid,
             figure,
             ax,
@@ -62,11 +62,58 @@ class CROCO:
         plt.show()
         return figure, ax
 
+    def plot_extent_prt(self, prt, ax):
+        padding_lon = (prt.lonmax() - prt.lonmin()) * 0.05
+        padding_lat = (prt.latmax() - prt.latmin()) * 0.05
+        ax.set_extent(
+            [
+                prt.lonmin() - padding_lon,
+                prt.lonmax() + padding_lon,
+                prt.latmin() - padding_lat,
+                prt.latmax() + padding_lat,
+            ],
+            crs=ax.projection,
+        )
+        return ax
+
+    def plot_grid_outline_zoom(self, proj=ccrs.PlateCarree(), plot_mesh=False):
+        prt = CrocoGrid()
+        prt.read(self.config["Grid_Zoom_Params"]["parent_grid"])
+
+        figure, ax = plt.subplots(
+            figsize=(6, 5), subplot_kw={"projection": proj}, constrained_layout=True
+        )
+
+        ax, cb_prt, _ = plot_grid(
+            prt,
+            figure,
+            ax,
+            shp_file=None,
+            zview="grid_outline",
+            plot_shape=True,
+            plot_mesh=plot_mesh,
+        )
+
+        ax, cb, _ = plot_grid(
+            self.grid,
+            figure,
+            ax,
+            shp_file=None,
+            zview="grid_outline",
+            plot_shape=True,
+            plot_mesh=plot_mesh,
+        )
+
+        ax = self.plot_extent_prt(prt, ax)
+
+        plt.show()
+        return figure, ax
+
     def plot_grid_points(self, proj=ccrs.PlateCarree(), plot_mesh=False):
         figure, ax = plt.subplots(
             figsize=(6, 5), subplot_kw={"projection": proj}, constrained_layout=True
         )
-        ax, cb = plot_grid(
+        ax, cb, _ = plot_grid(
             self.grid,
             figure,
             ax,
@@ -82,7 +129,7 @@ class CROCO:
         figure, ax = plt.subplots(
             figsize=(6, 5), subplot_kw={"projection": proj}, constrained_layout=True
         )
-        ax, cb = plot_grid(
+        ax, cb, cbar = plot_grid(
             self.grid,
             figure,
             ax,
@@ -93,6 +140,53 @@ class CROCO:
             plot_mesh=plot_mesh,
         )
         plt.show()
+        return figure, ax
+
+    def plot_h_zoom(self, proj=ccrs.PlateCarree(), plot_mesh=False):
+        prt = CrocoGrid()
+        prt.read(self.config["Grid_Zoom_Params"]["parent_grid"])
+
+        figure, ax = plt.subplots(
+            figsize=(6, 5), subplot_kw={"projection": proj}, constrained_layout=True
+        )
+        # parent topo
+        ax, cb_prt, cbar = plot_grid(
+            prt,
+            figure,
+            ax,
+            shp_file=self.config["Grid_Files"]["shp_file"],
+            zview="h",
+            plot_shape=True,
+            plot_mask=True,
+            plot_mesh=plot_mesh,
+        )
+        # zoom grid outline
+        ax, cb_out, _ = plot_grid(
+            self.grid,
+            figure,
+            ax,
+            shp_file=None,
+            zview="grid_outline",
+            plot_shape=True,
+            plot_mesh=plot_mesh,
+        )
+        # zoom topo
+        ax, cb, cbar2 = plot_grid(
+            self.grid,
+            figure,
+            ax,
+            shp_file=self.config["Grid_Files"]["shp_file"],
+            zview="h",
+            plot_shape=True,
+            plot_mask=True,
+            plot_mesh=plot_mesh,
+            cb=cb_prt,
+            colorbar=cbar,
+        )
+
+        ax = self.plot_extent_prt(prt, ax)
+        plt.show()
+
         return figure, ax
 
     def plot_mask(self, proj=ccrs.PlateCarree(), plot_mesh=False):
@@ -140,7 +234,7 @@ class CROCO:
         nc.created = datetime.now().isoformat()
         nc.type = "CROCO initial file produced by %s" % created_by
         nc.Input_data_type = config["IBC_Options"]["input_reader"]
-        nc.grd_file = config["IBC_Files"]["croco_grd"]
+        nc.grd_file = config["IBC_Files"]["grd_file"]
         nc.hc = self.ini.hc
         nc.theta_s = self.ini.theta_s
         nc.theta_b = self.ini.theta_b
@@ -467,7 +561,7 @@ class CROCO:
             ]
         else:
             prt_grd = None
-        output_file = config["Grid_Files"]["output_file"]
+        output_file = config["Grid_Files"]["grd_file"]
 
         nc = netcdf.Dataset(output_file, "w", format="NETCDF4")
 
@@ -672,7 +766,7 @@ class CROCO:
     def fill_tide_file(self, tides_data):
         config = self.config
         crocogrd = CrocoGrid()
-        crocogrd.read(self.config["Tides_Croco_Grid"]["croco_grd"])
+        crocogrd.read(self.config["Tides_Croco_Grid"]["grd_file"])
         filename = self.config["Tides_Output"]["croco_frc"]
         Correction_ssh = config["Tides_Options"]["Correction_ssh"]
         Correction_uv = config["Tides_Options"]["Correction_uv"]
@@ -889,7 +983,7 @@ class CROCO:
         filename = self.config["Tides_Output"]["croco_frc"]
 
         grdobj = CrocoGrid()
-        grdobj.read(self.config["Tides_Croco_Grid"]["croco_grd"])
+        grdobj.read(self.config["Tides_Croco_Grid"]["grd_file"])
 
         cur = self.config["Tides_Options"]["cur"]
         pot = self.config["Tides_Options"]["pot"]

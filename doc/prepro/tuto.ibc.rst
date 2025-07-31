@@ -112,22 +112,16 @@ The **[IBC_Options]** section defines several parameters regarding the initial i
    * - ``conserv`` 
      - 0/1 flag to correct the horizontal velocities according to the barotropic OGCM transport, 
        i.e. remove the integrated tranport and add the OGCM transport
-
-.. note::
-
-    To start your simulation at midnight when the input data is at noon, simply set ``Hini`` to ``0``. 
-    This will not interpolate the solution to the given time, but simply change the start time to midnight.
-
-
-The **[IBC_Bry_options]** section defines several parameters regarding the boundary input data:
-
-.. list-table::
-
    * - ``obc_dict``
      - define boundary status: opened or closed (1=open , [S W E N])
    * - ``cycle_bry``
      - used if you want to create a cycle in number of days on bry conditions: typically, to have a repetition 
        of a year of boundary forcing ``cycle`` would be set to 365. If no cycling put 0.
+
+.. note::
+
+    To start your simulation at midnight when the input data is at noon, simply set ``Hini`` to ``0``. 
+    This will not interpolate the solution to the given time, but simply change the start time to midnight.
 
 
 The **[IBC_Files]** section defines directories and path of inputs and outputs files:
@@ -157,7 +151,7 @@ The **[IBC_Files]** section defines directories and path of inputs and outputs f
      - Path/name of the CROCO boundary file that will be created
    * - ``bry_file_format``
      - how boundary files are splitted (options: MONTHLY,YEARLY,FULL)
-   * - ``croco_grd``
+   * - ``grd_file``
      -  Path/name of the CROCO grid file
 
 In the provided example of ``ibc.ini``, we use as initial and boundary 
@@ -246,7 +240,7 @@ Build the initial conditions with ``make_ini.py``
 
   ::
 
-    python make_ini.py ibc.ini
+    ./make_ini.py ibc.ini
 
 * Check the generated file, which path/name is defined as ``ini_file`` 
   in ``ibc.ini``. In this example it will be: 
@@ -264,7 +258,7 @@ As for ``make_ini``, edit ``ibc.ini``, and launch:
 
 ::
 
-  python make_bry.py ibc.ini
+  ./make_bry.py ibc.ini
 
 Check the generated files, which path/name is defined as ``ini_file`` in ``ibc.ini``. 
 In this example they will be: 

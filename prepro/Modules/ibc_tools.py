@@ -33,7 +33,7 @@ def create_ini(config):
 
     # Read and append croco grid
     crocovars.grid = CrocoGrid()
-    crocovars.grid.read(config["IBC_Files"]["croco_grd"])
+    crocovars.grid.read(config["IBC_Files"]["grd_file"])
 
     # Create class and add sigma parameters
     print(

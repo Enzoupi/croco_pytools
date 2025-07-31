@@ -171,7 +171,7 @@ def map_editor_widget(grid, field, shp_file=None, proj=ccrs.PlateCarree()):
         with figure_output:
             clear_output(wait=True)
             fig, ax = plt.subplots(figsize=(6, 5), subplot_kw={"projection": proj})
-            ax, mesh = plot_grid(
+            ax, mesh, cbar = plot_grid(
                 grid,
                 fig,
                 ax,

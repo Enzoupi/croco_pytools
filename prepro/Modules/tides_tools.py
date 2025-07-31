@@ -196,7 +196,7 @@ class TidesData:
         self.input_file_v = input_file_v
 
         self.crocogrd = CrocoGrid()
-        self.crocogrd.read(self.config["Tides_Croco_Grid"]["croco_grd"])
+        self.crocogrd.read(self.config["Tides_Croco_Grid"]["grd_file"])
 
         self.var = readers.lookvar("Tides", self.input_data)
         inputfile = self.input_file_ssh

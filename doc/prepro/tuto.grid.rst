@@ -1,7 +1,7 @@
 Build the grid
 --------------
 
-The first step in creating a configuration is to build the grid for the region of interest. 
+The first step in creating a configuration is to build the grid for the region of interest.
 Subsequent steps, such as defining initial and boundary conditions, depend on the grid and use the CROCO grid file.
 
 To create your grid, you can use:
@@ -40,6 +40,19 @@ This file contains:
 .. literalinclude:: ../../prepro/grid.ini
    :language: ini
 
+The **[Grid_Options]** section defines if the grid is the main grid (parent grid) or a nested grid (zoom or child grid):
+
++--------------+-------------------------------------------------------------------+
+| **Variable** | **Description**                                                   |
++==============+===================================================================+
+| ``zoom``     |  True/False flag to define if the grid is a zoom or the main grid |
++--------------+-------------------------------------------------------------------+
+| ``agrif``    | True/False flag to define if the grid is an agrif nested grid     |
++--------------+-------------------------------------------------------------------+
+
+
+For starting building the main/parent grid, put ``False`` to both these fields. 
+
 The **[Grid_Position]** section defines parameters to position the grid.
 It is used when no AGRIF zoom is asked.
 
@@ -69,31 +82,6 @@ around its three axes to position the grid wherever it is located.
 The grid resolution is given by dividing the domain size by the number of point 
 in each direction (``size_x/nx``, in km). 
 
-
-The **[Grid_Files]** section defines directories and path of inputs and 
-outputs files:
-
-+---------------------+-------------------------------------------------------------+
-| **Variable**        | **Description**                                             |
-+=====================+=============================================================+
-| ``topo_file``       | Path/name of the source bathymetry file                     |
-+---------------------+-------------------------------------------------------------+
-| ``topo_file_type``  | Type of data as described in ``readers.jsonc`` file for         | 
-|                     | dimension name correspondance                               |
-+---------------------+-------------------------------------------------------------+
-| ``shp_file``        | Path/name of the source coastline file                      |
-+---------------------+-------------------------------------------------------------+
-| ``output_file``     | Path/name of the CROCO grid file that will be created       |
-+---------------------+-------------------------------------------------------------+
-
-
-
-To build a CROCO grid two input data are necessary:
-
-* bathymetry data (netcdf), examples available in DATASETS_CROCOTOOLS/Topo, and 
-  any other data can be used but you will probably have to specify the adquat 
-  relation name between file and expected value for this tools in ``reader.jsonc`` file
-* coastline data (shapefile), example available in DATASETS_CROCOTOOLS/gshhs
 
 The **[Grid_Smoothing_Params]** section defines the bathymetry smoothing 
 parameters:
@@ -125,11 +113,36 @@ Since CROCO is a sigma-coordinate model, it is sensitive to pressure gradient er
 Although these are accounted for and reduced by the numerical methods used in the model, 
 it is however necessary to smooth the bathymetry so that the slope is everywhere less than a defined r-factor. 
 The default value for r-factor is set to 0.2 but can be changed by the user. The lower the value, the smoother the topography.
-
 Before smoothing, routine uses hmin and hmax to bound topography before smoothing. 
-Topography values lower than hmin, repectively higher than hmax, will be set to hmin, repectively hmax.
+Topography values lower than hmin, repectively higher than hmax, will be set to hmin, repectively hmax. Then smoothing is performed. 
+Several smoothing methods exists in CROCO, which can be divided into two categories:
 
-The bathymetry is interpolated on the CROCO grid using weighted averaging.
+* rx-condition: smoothes the raw topography until the slope criterion is met
+* log-smooth: transforms the topography into its logaritm and smoothes it
+
+Here is a brief description of the various available smoothing method:
+
+.. list-table::
+  
+   * - ``smooth``
+     - mask-dependent r-factor based on rx-condition, using Neumann boundary condition at the coastline
+   * - ``lsmooth``
+     - mask-dependent r-factor based on log_smooth condition
+   * - ``lsmooth2``
+     - same as lsmooth, but instead of explicitly computing diagonal fluxes apply cross-averaging to 90-degree fluxes
+   * - ``lsmooth1```
+     - same as lsmooth, but without diagonal fluxes
+   * - ``lsmooth_legacy``
+     - same as lsmooth but mask independant
+   * - ``cond_rx0_topo```
+     - it compares pair-wise adjacent points in either X or Y direction and if r-factor exceeds the prescribed maximum,
+     the shallower depth between the two points is increased so that r-factor remains within the limit. 
+     Because of inter-dependency among the points the process is repeated iteratively.
+
+.. note:: To avoid errors close to the coastline, it is better to choose data with continuity on land.
+
+
+The bathymetry is then interpolated on the CROCO grid using weighted averaging.
 Weights are computed with a Hann window and more precisely with its polynomial fit (less costly). 
 When input data is coarser than CROCO grid and no data is found in the radius window, a bi-linear interpolation 
 is performed with the four closest points.
@@ -142,12 +155,47 @@ The minimum depth, hmin, thus needs to be set to a value lower than zero. The ma
 
 The **[Grid_Single_Connect]** section defines parameters used for eventually masking isolated water bodies:
 
+.. list-table::
+  
+   * - ``sgl_connect``
+     - True/False flag to activate/deactivate functionality 
+   * - ``sgl_index1``
+     - Index of the starting point (in the main water body) in x-direction 
+   * - ``sgl_index2``
+     - Index of the starting point (in the main water body) in y-direction
+
+
 In some cases, mask generation can leave water bodies inside the land (lakes for example) which are not connected 
 to the main water body. If not wanted, the isolated water bodies can be masked using the `single_connect` functionnality. 
 It takes a user-specified initial point, which is assumed to be in the main water body and, starting from this point, 
 considers the adjacent non-masked points as “water”. Extending further, non-masked point are also marked as “water” 
 if at least one its neighbouring points is already marked as “water”. At the end, remaining non-connected water bodies, 
 not marked as “water”, because not connected to the main water body, are masked.
+
+The **[Grid_Files]** section defines directories and path of inputs and 
+outputs files:
+
++---------------------+-------------------------------------------------------------+
+| **Variable**        | **Description**                                             |
++=====================+=============================================================+
+| ``topo_file``       | Path/name of the source bathymetry file                     |
++---------------------+-------------------------------------------------------------+
+| ``topo_file_reader``| Keyword for the data reader to use in ``readers.jsonc``     | 
+|                     | file for dimension name correspondance                      |
++---------------------+-------------------------------------------------------------+
+| ``shp_file``        | Path/name of the source coastline file                      |
++---------------------+-------------------------------------------------------------+
+| ``grd_file``        | Path/name of the CROCO grid file that will be created       |
++---------------------+-------------------------------------------------------------+
+
+
+To build a CROCO grid two input data are necessary:
+
+* bathymetry data (netcdf), examples available in DATASETS_CROCOTOOLS/Topo, and 
+  any other data can be used but you will probably have to specify the adquat 
+  relation name between file and expected value for this tools in ``reader.jsonc`` file
+* coastline data (shapefile), example available in DATASETS_CROCOTOOLS/gshhs
+
 
 Build the grid with ``make_grid.py``
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
@@ -157,11 +205,12 @@ Build the grid with ``make_grid.py``
 
   ::
 
-    python make_grid.py grid.ini
+    ./make_grid.py grid.ini
 
 
 .. note:: A "Permission denied: '/path/to/your/CROCO_FILES/croco_grd.nc'" generally means that you have not 
           created your /path/to/your/CROCO_FILES directory. Create it before executing the script. 
+
 
 Build the grid with ``nb_make_grid.ipynb``
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
@@ -271,7 +320,7 @@ If you further want to manually edit some bathymetry or mask points, go to the n
 
    ::
 
-       # Save CROCO grid in a netcdf file define as output_file
+       # Save CROCO grid in a netcdf file define as grd_file
        croco.save_grid_nc()
 
        # Save your CROCO grid settings for later use
@@ -344,7 +393,7 @@ Click the ``Save changes`` button to save your new settings in the configuration
 
   ::
 
-      # Save CROCO grid in a netcdf file define as output_file
+      # Save CROCO grid in a netcdf file define as grd_file
       croco.save_grid_nc()
 
       # Save your CROCO grid settings for later use
@@ -354,20 +403,7 @@ Click the ``Save changes`` button to save your new settings in the configuration
 Build a nested grid
 ^^^^^^^^^^^^^^^^^^^
 
-To build a nested grid you will have to define in **[Grid_Option]** section the
-variable zoom to True.
+To build a nested grid you will have to define in **[Grid_Options]** section the
+variable zoom to True, as well as fill additionnal sections: **[Grid_Zoom_Params]**, **[Grid_Zoom_Agrif]**.
 
-Then you will have to indicates if your nested grid is an AGRIF on or not by
-choosing the variable agrif in this same section.
-
-Then you will have to fill the sections :
-
-* **[Grid_Zoom_Params]** 
-* **[Grid_Zoom_Agrid]** only if you are in an AGRIF case
-
-You can find example in ``grid_zoom_agrif.ini`` and ``grid_zoom_offline.ini`` 
-files.
-
-.. note:: 
-   
-   To create your nested grid file your parent grid file must exists.
+To do so, follow the "Build a nest" tutorial. 

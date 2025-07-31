@@ -93,7 +93,7 @@ def create_mask_and_topo(config, grid):
         None,
         grid,
         config["Grid_Files"]["topo_file"],
-        config["Grid_Files"]["topo_file_type"],
+        config["Grid_Files"]["topo_file_reader"],
         config["Grid_Files"]["shp_file"],
         smooth=inputs_smth_,
         hmin=hmin,
@@ -183,7 +183,7 @@ class GetTopo:
         self,
         outputs,
         topo_file,
-        topo_file_type,
+        topo_file_reader,
         shpfile,
         smooth=None,
         hmin=None,
@@ -197,7 +197,7 @@ class GetTopo:
         else:
             rd = 1
 
-        topo_type = readers.lookvar("Topo", topo_file_type)
+        topo_type = readers.lookvar("Topo", topo_file_reader)
         if "srtm" in topo_type.keys():
             srtm_file = "/".join(topo_file.split("/")[:-1])
             topo = toolsf.srtopo(
@@ -208,7 +208,7 @@ class GetTopo:
                 outputs.lon, outputs.lat, rd
             )
             topo_lon, topo_lat, topo = topo_periodicity(
-                topo_file, topo_file_type, [lonmin, lonmax, latmin, latmax]
+                topo_file, topo_file_reader, [lonmin, lonmax, latmin, latmax]
             )
             print("Interpolating topography to CROCO grid")
             topo = toolsf.compute_hraw(
@@ -527,7 +527,7 @@ def indx_bound(x, x0):
     return indx_bound
 
 
-def topo_periodicity(topo_file, topo_file_type, geolim):
+def topo_periodicity(topo_file, topo_file_reader, geolim):
     """
     topo_periodicity checks whether domain is inside the topo file.
     If so, check if there is a need for create a periodicity between
@@ -536,7 +536,7 @@ def topo_periodicity(topo_file, topo_file_type, geolim):
     geolim = [lonmin,lonmax,latmin,latmax]
     """
 
-    topo_type = readers.lookvar("Topo", topo_file_type)
+    topo_type = readers.lookvar("Topo", topo_file_reader)
 
     try:
         print("Reading topography file:", topo_file)

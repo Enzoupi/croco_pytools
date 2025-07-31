@@ -8,7 +8,7 @@ Several types of data are used to prepare files for CROCO realistic simulations:
 * tidal harmonics to build the tidal forcing
 
 To read these data, depending on their own formatting, the toolbox uses a configuration file
-readers.jsonc.
+``readers.jsonc``.
 
 Several readers are already implemented, but you can add any other reader for managing your
 input data if needed. 
@@ -19,8 +19,8 @@ input data if needed.
   example datasets provided along with CROCO (e.g. etopo2, cfsr, mercator_croco...)
 
 
-Topography : section "Topo" of readers.jsonc file
-^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+Topography : section "Topo" of ``readers.jsonc`` file
+^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
 Input data needed by the tools must be in netcdf format. The extensions
 of the files could be .nc or .grd.
@@ -46,8 +46,8 @@ To build bathymetry from a netcdf file, the dictionnary needs at least four keys
 
 
 
-Initial and boundary conditions: section "IBC" of readers.jsonc file
-^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+Initial and boundary conditions: section "IBC" of ``readers.jsonc`` file
+^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
 Reader for initial and boundary conditions (ibc) handles 2D and 3D fields and 
 their evolution in time. It requires their coordinates:
@@ -87,8 +87,8 @@ You can also add other tracers if needed following the same pattern
     'tracer':'tracer_name_in_dataset'
 
 
-Tides: section "Tide" of readers.jsonc file
-^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+Tides: section "Tide" of ``readers.jsonc`` file
+^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
 As for ``ibc_reader``, you need to specify the keys for geographical coordinates
 
