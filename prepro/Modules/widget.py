@@ -154,6 +154,7 @@ def map_editor_widget(grid, field, shp_file=None, proj=ccrs.PlateCarree()):
     mode_selector = widgets.Dropdown(
         options=["point", "rectangle"], value="point", description="Mode:"
     )
+    title = widgets.HTML("<h2>Map Edition</h2>")
     status = widgets.Label("")
 
     init_status = widgets.Label(
@@ -172,7 +173,9 @@ def map_editor_widget(grid, field, shp_file=None, proj=ccrs.PlateCarree()):
     def redraw_figure():
         with figure_output:
             clear_output(wait=True)
-            fig, ax = plt.subplots(figsize=(6, 5), subplot_kw={"projection": proj})
+            fig, ax = plt.subplots(
+                figsize=(6, 5), subplot_kw={"projection": proj}, constrained_layout=True
+            )
             ax, mesh, colorbar = plot_grid(
                 grid,
                 fig,
@@ -330,6 +333,7 @@ def map_editor_widget(grid, field, shp_file=None, proj=ccrs.PlateCarree()):
     # === User interface ===
     control_box = widgets.VBox(
         [
+            title,
             mode_selector,
             editor_widgets["box"],
             widgets.HBox([undo_button, save_button]),
@@ -339,6 +343,12 @@ def map_editor_widget(grid, field, shp_file=None, proj=ccrs.PlateCarree()):
         ]
     )
 
-    display(control_box, figure_output)
+    layout = widgets.HBox(
+        [control_box, figure_output],
+        layout=widgets.Layout(align_items="flex-start"),  # optional: align to top
+    )
+
+    # Display them
+    display(layout)
     # Clear "be patient..." message after loading
     init_status.value = ""
