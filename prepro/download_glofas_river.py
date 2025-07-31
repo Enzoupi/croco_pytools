@@ -41,7 +41,7 @@ def main():
     Yend = config["Download_glofas"]["Yend"]
     Mend = config["Download_glofas"]["Mend"]
     dataset = config["Download_glofas"]["dataset"]
-    croco_grd = config["Download_glofas"]["croco_grd"]
+    croco_grd = config["Download_glofas"]["grd_file"]
     output_dir = config["Download_glofas"]["output_dir"]
     output_name = config["Download_glofas"]["output_name"]
 

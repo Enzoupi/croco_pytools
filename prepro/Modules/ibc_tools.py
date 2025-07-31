@@ -2,7 +2,7 @@ import numpy as np
 import xarray as xr
 from datetime import datetime
 from pylab import date2num
-import Readers.ibc_reader as ibc_reader
+import Modules.readers as readers
 from Modules.crocogrid import CrocoGrid
 from Modules.crocoibc import CrocoIBC
 from Modules.input_class import InputData
@@ -33,11 +33,14 @@ def create_ini(config):
 
     # Read and append croco grid
     crocovars.grid = CrocoGrid()
-    crocovars.grid.read(config["Files"]["croco_grd"])
+    crocovars.grid.read(config["IBC_Files"]["grd_file"])
 
     # Create class and add sigma parameters
-    print("  Read sigma grid parameters from [Sigma_params] : ", config["Sigma_params"])
-    for key, value in config["Sigma_params"].items():
+    print(
+        "  Read sigma grid parameters from [Sigma_params] : ",
+        config["IBC_Sigma_params"],
+    )
+    for key, value in config["IBC_Sigma_params"].items():
         if isinstance(value, int):
             setattr(crocovars, key, value)
         elif isinstance(value, str) and value.isdigit():
@@ -48,13 +51,13 @@ def create_ini(config):
     crocovars.Cs_w()
 
     # Read chosen OGCM reader dictionnary
-    print("  Read data type " + config["Ini_options"]["input_reader"])
-    dico = ibc_reader.lookvar(str(config["Ini_options"]["input_reader"]))
+    print("  Read data type " + config["IBC_Options"]["input_reader"])
+    dico = readers.lookvar("IBC", config["IBC_Options"]["input_reader"])
 
     # First deal with SSH
     input_file = select_file(config, var="ssh")
     myds = read_ds(input_file, dico, crocogrd=crocovars.grid)
-    crocovars.zeta = get_ssh(myds, crocovars, time=config["Ini_options"]["tndx"])
+    crocovars.zeta = get_ssh(myds, crocovars, time=config["IBC_Options"]["tndx"])
 
     # Compute depth (z) of sigma coords for vertical interpolations (needs SSH)
     print(
@@ -64,7 +67,7 @@ def create_ini(config):
     crocovars.z_w = crocovars.scoord2z_w(zeta=crocovars.zeta)
 
     # Deal with tracers
-    for tracer in config["Ini_options"]["tracers"]:
+    for tracer in config["IBC_Options"]["tracers"]:
         input_file_tmp = select_file(config, var=tracer)
         # Check if the file is the same, and dataset is already open or open it
         if input_file_tmp != input_file:
@@ -74,8 +77,8 @@ def create_ini(config):
             myds,
             crocovars,
             tracer,
-            Nzgoodmin=config["Ini_options"]["Nzgoodmin"],
-            time=config["Ini_options"]["tndx"],
+            Nzgoodmin=config["IBC_Options"]["Nzgoodmin"],
+            time=config["IBC_Options"]["tndx"],
         )
         setattr(crocovars, tracer, mytracer)
 
@@ -90,8 +93,8 @@ def create_ini(config):
             myds,
             crocovars,
             vel,
-            Nzgoodmin=config["Ini_options"]["Nzgoodmin"],
-            time=config["Ini_options"]["tndx"],
+            Nzgoodmin=config["IBC_Options"]["Nzgoodmin"],
+            time=config["IBC_Options"]["tndx"],
         )
         # Compute vertical integral of myvel on OGCM grid
         print("-- Compute " + vel + " integrated value over the water column from OGCM")
@@ -118,7 +121,7 @@ def create_ini(config):
             vbar_ogcm = velbar_ogcm_interp
         # Correct horizontal velocities according to OGCM transport
         # i.e. remove the intergrated sigma tranport and add the OGCM transport
-        if config["Ini_options"]["conserv"] == 1:
+        if config["IBC_Options"]["conserv"] == 1:
             # compute integrated usigma, vsigma
             velbar_croco, _ = (
                 sig_tools.vintegr(
@@ -170,19 +173,21 @@ def select_file(config, var=None):
         - config   : the config dict
     """
     # Select file to read
-    input_prefix = f"{config['Files']['input_dir']}{config['Files']['input_prefix']}"
-    input_dates = f"Y{config['Dates']['Yini']}M{config['Dates']['Mini']:02d}"
-    if config["Files"]["multi_files"]:
+    input_prefix = (
+        f"{config['IBC_Files']['input_dir']}{config['IBC_Files']['input_prefix']}"
+    )
+    input_dates = f"Y{config['IBC_Dates']['Yini']}M{config['IBC_Dates']['Mini']:02d}"
+    if config["IBC_Files"]["multi_files"]:
         attr = "input_file_" + var
         input_file = (
             input_prefix
-            + config["Files"][attr]
+            + config["IBC_Files"][attr]
             + "."
             + input_dates
-            + config["Files"]["input_extension"]
+            + config["IBC_Files"]["input_extension"]
         )
     else:
-        input_file = input_prefix + input_dates + config["Files"]["input_extension"]
+        input_file = input_prefix + input_dates + config["IBC_Files"]["input_extension"]
 
     return input_file
 
@@ -292,17 +297,17 @@ def get_3dfield(myds, crocovars, field, Nzgoodmin=4, time=0):
 
 def handle_time_ini(config):
     ini_date_num = datetime(
-        int(config["Dates"]["Yini"]),
-        int(config["Dates"]["Mini"]),
-        int(config["Dates"]["Dini"]),
-        int(config["Dates"]["Hini"]),
+        int(config["IBC_Dates"]["Yini"]),
+        int(config["IBC_Dates"]["Mini"]),
+        int(config["IBC_Dates"]["Dini"]),
+        int(config["IBC_Dates"]["Hini"]),
     )
     ini_date_num = date2num(ini_date_num) + 0.5
     day_zero_num = datetime(
-        int(config["Time_origin"]["Yorig"]),
-        int(config["Time_origin"]["Morig"]),
-        int(config["Time_origin"]["Dorig"]),
-        int(config["Time_origin"]["Horig"]),
+        int(config["IBC_Time_origin"]["Yorig"]),
+        int(config["IBC_Time_origin"]["Morig"]),
+        int(config["IBC_Time_origin"]["Dorig"]),
+        int(config["IBC_Time_origin"]["Horig"]),
     )
     day_zero_num = date2num(day_zero_num)
     tstart = 0

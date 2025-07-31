@@ -4,6 +4,8 @@ from Modules.widget import create_edit_widget, map_editor_widget
 from Modules.grid_tools import create_mask_and_topo, smooth_after_mask_edit, create_grid
 from Modules.ibc_tools import create_ini, handle_time_ini
 from Modules.plot_tools import plot_grid
+from Modules.crocogrid import CrocoGrid
+from Modules.tides_tools import TidesData, PotTide, EgbertCorrection
 import netCDF4 as netcdf
 from datetime import datetime
 from collections import OrderedDict
@@ -11,6 +13,7 @@ import os
 from IPython.display import display
 import matplotlib.pyplot as plt
 import cartopy.crs as ccrs
+import cftime
 
 
 class CROCO:
@@ -33,7 +36,9 @@ class CROCO:
         self.grid = create_grid(self.config)
 
     def map_editor(self, field):
-        map_editor_widget(self.grid, field, shp_file=self.config["Files"]["shp_file"])
+        map_editor_widget(
+            self.grid, field, shp_file=self.config["Grid_Files"]["shp_file"]
+        )
 
     def create_mask_and_topo(self):
         self.grid = create_mask_and_topo(self.config, self.grid)
@@ -45,7 +50,7 @@ class CROCO:
         figure, ax = plt.subplots(
             figsize=(6, 5), subplot_kw={"projection": proj}, constrained_layout=True
         )
-        ax, cb = plot_grid(
+        ax, cb, _ = plot_grid(
             self.grid,
             figure,
             ax,
@@ -57,11 +62,58 @@ class CROCO:
         plt.show()
         return figure, ax
 
+    def plot_extent_prt(self, prt, ax):
+        padding_lon = (prt.lonmax() - prt.lonmin()) * 0.05
+        padding_lat = (prt.latmax() - prt.latmin()) * 0.05
+        ax.set_extent(
+            [
+                prt.lonmin() - padding_lon,
+                prt.lonmax() + padding_lon,
+                prt.latmin() - padding_lat,
+                prt.latmax() + padding_lat,
+            ],
+            crs=ax.projection,
+        )
+        return ax
+
+    def plot_grid_outline_zoom(self, proj=ccrs.PlateCarree(), plot_mesh=False):
+        prt = CrocoGrid()
+        prt.read(self.config["Grid_Zoom_Params"]["parent_grid"])
+
+        figure, ax = plt.subplots(
+            figsize=(6, 5), subplot_kw={"projection": proj}, constrained_layout=True
+        )
+
+        ax, cb_prt, _ = plot_grid(
+            prt,
+            figure,
+            ax,
+            shp_file=None,
+            zview="grid_outline",
+            plot_shape=True,
+            plot_mesh=plot_mesh,
+        )
+
+        ax, cb, _ = plot_grid(
+            self.grid,
+            figure,
+            ax,
+            shp_file=None,
+            zview="grid_outline",
+            plot_shape=True,
+            plot_mesh=plot_mesh,
+        )
+
+        ax = self.plot_extent_prt(prt, ax)
+
+        plt.show()
+        return figure, ax
+
     def plot_grid_points(self, proj=ccrs.PlateCarree(), plot_mesh=False):
         figure, ax = plt.subplots(
             figsize=(6, 5), subplot_kw={"projection": proj}, constrained_layout=True
         )
-        ax, cb = plot_grid(
+        ax, cb, _ = plot_grid(
             self.grid,
             figure,
             ax,
@@ -77,17 +129,64 @@ class CROCO:
         figure, ax = plt.subplots(
             figsize=(6, 5), subplot_kw={"projection": proj}, constrained_layout=True
         )
-        ax, cb = plot_grid(
+        ax, cb, cbar = plot_grid(
             self.grid,
             figure,
             ax,
-            shp_file=self.config["Files"]["shp_file"],
+            shp_file=self.config["Grid_Files"]["shp_file"],
             zview="h",
             plot_shape=True,
             plot_mask=True,
             plot_mesh=plot_mesh,
         )
         plt.show()
+        return figure, ax
+
+    def plot_h_zoom(self, proj=ccrs.PlateCarree(), plot_mesh=False):
+        prt = CrocoGrid()
+        prt.read(self.config["Grid_Zoom_Params"]["parent_grid"])
+
+        figure, ax = plt.subplots(
+            figsize=(6, 5), subplot_kw={"projection": proj}, constrained_layout=True
+        )
+        # parent topo
+        ax, cb_prt, cbar = plot_grid(
+            prt,
+            figure,
+            ax,
+            shp_file=self.config["Grid_Files"]["shp_file"],
+            zview="h",
+            plot_shape=True,
+            plot_mask=True,
+            plot_mesh=plot_mesh,
+        )
+        # zoom grid outline
+        ax, cb_out, _ = plot_grid(
+            self.grid,
+            figure,
+            ax,
+            shp_file=None,
+            zview="grid_outline",
+            plot_shape=True,
+            plot_mesh=plot_mesh,
+        )
+        # zoom topo
+        ax, cb, cbar2 = plot_grid(
+            self.grid,
+            figure,
+            ax,
+            shp_file=self.config["Grid_Files"]["shp_file"],
+            zview="h",
+            plot_shape=True,
+            plot_mask=True,
+            plot_mesh=plot_mesh,
+            cb=cb_prt,
+            colorbar=cbar,
+        )
+
+        ax = self.plot_extent_prt(prt, ax)
+        plt.show()
+
         return figure, ax
 
     def plot_mask(self, proj=ccrs.PlateCarree(), plot_mesh=False):
@@ -98,7 +197,7 @@ class CROCO:
             self.grid,
             figure,
             ax,
-            shp_file=self.config["Files"]["shp_file"],
+            shp_file=self.config["Grid_Files"]["shp_file"],
             zview="mask",
             plot_shape=True,
             plot_mesh=plot_mesh,
@@ -118,11 +217,11 @@ class CROCO:
         created_by = "make_ini.py"
 
         # Edit croco_ini filename to add starting date
-        ini_filename = config["Files"]["ini_file"]
-        ini_date = f"Y{config['Dates']['Yini']}M{config['Dates']['Mini']:02d}"
+        ini_filename = config["IBC_Files"]["ini_file"]
+        ini_date = f"Y{config['IBC_Dates']['Yini']}M{config['IBC_Dates']['Mini']:02d}"
         ini_filename = ini_filename.replace(
             ".nc",
-            "_%s_%s.nc" % (config["Ini_options"]["input_reader"], ini_date),
+            "_%s_%s.nc" % (config["IBC_Options"]["input_reader"], ini_date),
         )
 
         # Handle initial time
@@ -134,8 +233,8 @@ class CROCO:
         nc = netcdf.Dataset(ini_filename, "w", format="NETCDF4")
         nc.created = datetime.now().isoformat()
         nc.type = "CROCO initial file produced by %s" % created_by
-        nc.Input_data_type = config["Ini_options"]["input_reader"]
-        nc.grd_file = config["Files"]["croco_grd"]
+        nc.Input_data_type = config["IBC_Options"]["input_reader"]
+        nc.grd_file = config["IBC_Files"]["grd_file"]
         nc.hc = self.ini.hc
         nc.theta_s = self.ini.theta_s
         nc.theta_b = self.ini.theta_b
@@ -208,10 +307,10 @@ class CROCO:
         nc.createVariable("scrum_time", "f8", ("time"), zlib=True)
         nc.variables["scrum_time"].long_name = "time since initialization"
         nc.variables["scrum_time"].units = "seconds since %s-%s-%s %s:00:00" % (
-            config["Time_origin"]["Yorig"],
-            f"{config['Time_origin']['Morig']:02d}",
-            f"{config['Time_origin']['Dorig']:02d}",
-            f"{config['Time_origin']['Horig']:02d}",
+            config["IBC_Time_origin"]["Yorig"],
+            f"{config['IBC_Time_origin']['Morig']:02d}",
+            f"{config['IBC_Time_origin']['Dorig']:02d}",
+            f"{config['IBC_Time_origin']['Horig']:02d}",
         )
         # nc.variables["scrum_time"].units = "seconds"
         nc.variables["scrum_time"][:] = scrumt
@@ -241,7 +340,7 @@ class CROCO:
             "meters second-1",
         ]
         prog_vars["zeta"] = ["rho2d", "initial sea surface height", "meters"]
-        for trc in config["Ini_options"]["tracers"]:
+        for trc in config["IBC_Options"]["tracers"]:
             if trc == "temp":
                 prog_vars["temp"] = [
                     "rho3d",
@@ -280,7 +379,7 @@ class CROCO:
             nc.variables[varname].units = value[2]
 
         nc.variables["zeta"][0, :, :] = self.ini.zeta * self.ini.grid.maskr
-        for tracer in config["Ini_options"]["tracers"]:
+        for tracer in config["IBC_Options"]["tracers"]:
             nc.variables[tracer][0, :, :, :] = (
                 getattr(self.ini, tracer) * self.ini.mask3d()
             )
@@ -448,32 +547,21 @@ class CROCO:
         """
         Create and save a new CROCO grid file
         """
-        #        prt_grd=[AGRIF,prt_file,coef,imi,imax,jmin,jmax]
-        # if prt_grd is not None:
-        #    if prt_grd[0]:  # Means we are in AGRIF
-        #        lev = prt_grd[1][-1]
-        #        if not lev.isnumeric():
-        #            grid_name = "croco_grd.nc.1"
-        #            output_file = output_file + grid_name
-        #        else:
-        #            grid_name = prt_grd[1][0:-1] + str(int(lev) + 1)
-        #            output_file = grid_name
-
         config = self.config
         outputs = self.grid
-        if "Agrif" in config:
+        if config["Grid_Options"]["agrif"]:
             prt_grd = [
                 True,
-                config["Files"]["parent_grid"],
-                config["Agrif"]["coef"],
-                config["Agrif"]["imin"],
-                config["Agrif"]["imax"],
-                config["Agrif"]["jmin"],
-                config["Agrif"]["jmax"],
+                config["Grid_Zoom_Params"]["parent_grid"],
+                config["Grid_Zoom_Agrif"]["coef"],
+                config["Grid_Zoom_Agrif"]["imin"],
+                config["Grid_Zoom_Agrif"]["imax"],
+                config["Grid_Zoom_Agrif"]["jmin"],
+                config["Grid_Zoom_Agrif"]["jmax"],
             ]
         else:
             prt_grd = None
-        output_file = config["Files"]["output_file"]
+        output_file = config["Grid_Files"]["grd_file"]
 
         nc = netcdf.Dataset(output_file, "w", format="NETCDF4")
 
@@ -505,31 +593,31 @@ class CROCO:
             nc.variables["el"].units = "meters"
 
         else:  # Usual case
-            nc.nx = np.int32(config["Grid"]["nx"])
-            nc.ny = np.int32(config["Grid"]["ny"])
-            nc.size_x = config["Grid"]["size_x"]
-            nc.size_y = config["Grid"]["size_y"]
-            nc.tra_lon = config["Grid"]["tra_lon"]
-            nc.tra_lat = config["Grid"]["tra_lat"]
-            nc.rotation = config["Grid"]["rot"]
+            nc.nx = np.int32(config["Grid_Position"]["nx"])
+            nc.ny = np.int32(config["Grid_Position"]["ny"])
+            nc.size_x = config["Grid_Position"]["size_x"]
+            nc.size_y = config["Grid_Position"]["size_y"]
+            nc.tra_lon = config["Grid_Position"]["tra_lon"]
+            nc.tra_lat = config["Grid_Position"]["tra_lat"]
+            nc.rotation = config["Grid_Position"]["rot"]
 
             # create dimensions
-            nc.createDimension("xi_rho", config["Grid"]["nx"] + 2)
-            nc.createDimension("eta_rho", config["Grid"]["ny"] + 2)
-            nc.createDimension("xi_u", config["Grid"]["nx"] + 1)
-            nc.createDimension("eta_v", config["Grid"]["ny"] + 1)
-            nc.createDimension("xi_psi", config["Grid"]["nx"] + 1)
-            nc.createDimension("eta_psi", config["Grid"]["ny"] + 1)
+            nc.createDimension("xi_rho", config["Grid_Position"]["nx"] + 2)
+            nc.createDimension("eta_rho", config["Grid_Position"]["ny"] + 2)
+            nc.createDimension("xi_u", config["Grid_Position"]["nx"] + 1)
+            nc.createDimension("eta_v", config["Grid_Position"]["ny"] + 1)
+            nc.createDimension("xi_psi", config["Grid_Position"]["nx"] + 1)
+            nc.createDimension("eta_psi", config["Grid_Position"]["ny"] + 1)
 
             nc.createVariable("xl", "f8", ("one"))
             nc.variables["xl"].long_name = "domain length in the XI-direction"
             nc.variables["xl"].units = "meters"
-            nc.variables["xl"][:] = config["Grid"]["size_x"] * 1000
+            nc.variables["xl"][:] = config["Grid_Position"]["size_x"] * 1000
 
             nc.createVariable("el", "f8", ("one"))
             nc.variables["el"].long_name = "domain length in the ETA-direction"
             nc.variables["el"].units = "meters"
-            nc.variables["el"][:] = config["Grid"]["size_y"] * 1000
+            nc.variables["el"][:] = config["Grid_Position"]["size_y"] * 1000
 
         # create variables and attributes
         nc.createVariable("spherical", "S1", ("one"))
@@ -670,13 +758,240 @@ class CROCO:
             fid.write("\n~")
             fid.close()
 
-    def create_tide_nc(
-        self, filename, grdobj, created_by="make_tides.py", cur=False, pot=False
-    ):
+    def create_tide_nc(self):
+        tides_data = TidesData(self.config)
+        self.create_tide_file()
+        self.fill_tide_file(tides_data)
+
+    def fill_tide_file(self, tides_data):
+        config = self.config
+        crocogrd = CrocoGrid()
+        crocogrd.read(self.config["Tides_Croco_Grid"]["grd_file"])
+        filename = self.config["Tides_Output"]["croco_frc"]
+        Correction_ssh = config["Tides_Options"]["Correction_ssh"]
+        Correction_uv = config["Tides_Options"]["Correction_uv"]
+        Yini = config["Tides_Options"]["Correction_ini_date_Yini"]
+        Mini = config["Tides_Options"]["Correction_ini_date_Mini"]
+        Dini = config["Tides_Options"]["Correction_ini_date_Dini"]
+        Yorig = config["Tides_Options"]["Correction_origin_date_Yorig"]
+        Morig = config["Tides_Options"]["Correction_origin_date_Morig"]
+        Dorig = config["Tides_Options"]["Correction_origin_date_Dorig"]
+        cur = self.config["Tides_Options"]["cur"]
+        pot = self.config["Tides_Options"]["pot"]
+        tides_list = [
+            t.strip() for t in self.config["Tides_Options"]["tides_waves"].split(",")
+        ]
+        multi_files = self.config["Tides_Input"]["multi_files"]
+        input_data = config["Tides_Input"]["input_data"]
+        available_tides_names = tides_data.available_tides_names
+        available_tides_periods = tides_data.available_tides_periods
+
+        if Correction_ssh or Correction_uv:
+            date_ini = cftime.datetime(Yini, Mini, Dini)
+            date_orig = cftime.datetime(Yorig, Morig, Dorig)
+
+        vars_list = ["H"]
+
+        if cur:
+            vars_list += ["cur"]
+        if pot:
+            vars_list += ["pot"]
+            coslat2 = np.cos(np.deg2rad(crocogrd.lat)) ** 2
+            sin2lat = np.sin(2.0 * np.deg2rad(crocogrd.lat))
+
+        # --- Start loop on waves --------------------------------------------
+        nc = netcdf.Dataset(filename, "a")
+
+        if Correction_ssh or Correction_uv:
+            nc.Nodal_Correction = "".join(("Origin time is ", str(date_orig)))
+        else:
+            nc.Nodal_Correction = "No nodal correction"
+
+        for i, tide in enumerate(tides_list):
+            print("\nProcessing *%s* wave" % (tide))
+            print("-----------------------")
+            index = np.argwhere(available_tides_names == tide.lower())
+            if len(index) > 0:
+                print("  tides %s is in the list" % (tide))
+                # get period
+                index = index[0][0]
+                period = float(available_tides_periods[index])
+                print("  Period of the wave %s is %f" % (tide, period))
+
+                nc.variables["tide_period"][i] = period
+            if multi_files:
+                # In this case waves had been concatenated in the order they appear in the list
+                tndx = i
+            else:
+                # read ntime/periods dimension and find the closest wave
+                tndx = np.argwhere(abs(tides_data.ntides - period) < 1e-3)
+                if len(tndx) == 0:
+                    raise ValueError(f"Did not find wave '{tide}' in input file")
+                elif len(tndx) > 1:
+                    # Augmente la précision pour désambiguïser
+                    tndx_close = np.argwhere(abs(tides_data.ntides - period) < 1e-4)
+                    if len(tndx_close) == 0:
+                        raise ValueError(
+                            f"Did not find wave '{tide}' in input file (after precision increase)"
+                        )
+                    else:
+                        tndx = tndx_close[0]
+                else:
+                    tndx = tndx[0]
+
+            correction = EgbertCorrection(date_ini)
+            pf, pu, mkB = correction.correct(tide)
+            # For phase shift time should be in seconds relatively Jan 1 1992
+            # As mkB is the wave phase at this date
+            t0 = cftime.date2num(date_orig, "seconds since 1992-01-01:00:00:00")
+            if Correction_ssh or Correction_uv:
+                correc_amp = pf
+                correc_phase = mkB + np.deg2rad(t0 / (period * 10)) + pu
+                #              |--- phase at origin time ---|  |nodal cor at ini time|
+            else:
+                correc_amp = 1
+                correc_phase = mkB + np.deg2rad(t0 / (period * 10))
+
+            # --- Start loop on var ------------------------------------------
+            for vars in vars_list:
+                # get data
+                if vars == "H":
+                    print("\n  Processing tidal elevation")
+                    print("  -------------------------")
+                    (tide_complex, NzGood) = tides_data.interp_tides(vars, tndx)
+                    if Correction_ssh:
+                        tide_amp = np.ma.abs(tide_complex) * correc_amp
+                        if "tpxo" in input_data:
+                            tide_phase = np.mod(
+                                np.ma.angle(tide_complex) * -180 / np.pi
+                                - correc_phase * 180 / np.pi,
+                                360,
+                            )
+                        else:
+                            tide_phase = np.mod(
+                                np.ma.angle(tide_complex) * 180.0 / np.pi
+                                - correc_phase * 180 / np.pi,
+                                360,
+                            )
+                    else:
+                        tide_amp = np.ma.abs(tide_complex)
+                        if "tpxo" in input_data:
+                            tide_phase = np.mod(
+                                np.ma.angle(tide_complex) * -180 / np.pi, 360
+                            )
+                        else:
+                            tide_phase = np.mod(
+                                np.ma.angle(tide_complex) * 180.0 / np.pi, 360
+                            )
+
+                    nc.variables["tide_Ephase"][i, :] = tide_phase * crocogrd.maskr
+                    nc.variables["tide_Eamp"][i, :] = tide_amp * crocogrd.maskr
+
+                #########################
+                elif vars == "cur":
+                    print("\n  Processing tidal currents")
+                    print("  -------------------------")
+                    (u_tide_complex, v_tide_complex, NzGood) = tides_data.interp_tides(
+                        vars, tndx
+                    )
+
+                    if Correction_uv:
+                        u_tide_amp = np.ma.abs(u_tide_complex) * correc_amp
+                        v_tide_amp = np.ma.abs(v_tide_complex) * correc_amp
+
+                        if "tpxo" in input_data:
+                            u_tide_phase = np.mod(
+                                np.ma.angle(u_tide_complex) * -180 / np.pi
+                                - correc_phase * 180 / np.pi,
+                                360,
+                            )
+                            v_tide_phase = np.mod(
+                                np.ma.angle(v_tide_complex) * -180 / np.pi
+                                - correc_phase * 180 / np.pi,
+                                360,
+                            )
+                        else:
+                            u_tide_phase = np.mod(
+                                np.ma.angle(u_tide_complex) * 180.0 / np.pi
+                                - correc_phase * 180 / np.pi,
+                                360,
+                            )
+                            v_tide_phase = np.mod(
+                                np.ma.angle(v_tide_complex) * 180.0 / np.pi
+                                - correc_phase * 180 / np.pi,
+                                360,
+                            )
+                    else:
+                        u_tide_amp = np.ma.abs(u_tide_complex)
+                        v_tide_amp = np.ma.abs(v_tide_complex)
+
+                        if "tpxo" in input_data:
+                            u_tide_phase = np.mod(
+                                np.ma.angle(u_tide_complex) * -180 / np.pi, 360
+                            )
+                            v_tide_phase = np.mod(
+                                np.ma.angle(v_tide_complex) * -180 / np.pi, 360
+                            )
+                        else:
+                            u_tide_phase = np.mod(
+                                np.ma.angle(u_tide_complex) * 180.0 / np.pi, 360
+                            )
+                            v_tide_phase = np.mod(
+                                np.ma.angle(v_tide_complex) * 180.0 / np.pi, 360
+                            )
+
+                    major, eccentricity, inclination, phase = tides_data.ap2ep(
+                        u_tide_amp, u_tide_phase, v_tide_amp, v_tide_phase
+                    )
+
+                    nc.variables["tide_Cmin"][i, :, :] = (
+                        major[:, :] * eccentricity[:, :] * crocogrd.maskr
+                    )
+                    nc.variables["tide_Cmax"][i, :, :] = major[:, :] * crocogrd.maskr
+                    nc.variables["tide_Cangle"][i, :, :] = (
+                        inclination[:, :] * crocogrd.maskr
+                    )
+                    nc.variables["tide_Cphase"][i, :, :] = phase[:, :] * crocogrd.maskr
+                #########################
+                elif vars == "pot":
+                    print("\n  Processing equilibrium tidal potential")
+                    print("  --------------------------------------")
+                    try:
+                        coef = PotTide.get(tide.lower())
+                    except AttributeError:
+                        print(f"No potential parameter defined for wave {tide}")
+                        coef = [1, 0]
+
+                    if period < 13:  # semidiurnal
+                        Pamp = correc_amp * coef[0] * coef[1] * coslat2
+                        Ppha = np.mod(
+                            -2 * crocogrd.lon - correc_phase * 180 / np.pi, 360
+                        )
+                    elif period < 26:  # diurnal
+                        Pamp = correc_amp * coef[0] * coef[1] * sin2lat
+                        Ppha = np.mod(-crocogrd.lon - correc_phase * 180 / np.pi, 360)
+                    else:  # long-term
+                        Pamp = correc_amp * coef[0] * coef[1] * (1 - 1.5 * coslat2)
+                        Ppha = np.mod(-correc_phase * 180 / np.pi, 360.0)
+
+                    nc.variables["tide_Pamp"][i, :, :] = Pamp * crocogrd.maskr
+                    nc.variables["tide_Pphase"][i, :, :] = Ppha * crocogrd.maskr
+
+        nc.close()
+
+    def create_tide_file(self):
+        filename = self.config["Tides_Output"]["croco_frc"]
+
+        grdobj = CrocoGrid()
+        grdobj.read(self.config["Tides_Croco_Grid"]["grd_file"])
+
+        cur = self.config["Tides_Options"]["cur"]
+        pot = self.config["Tides_Options"]["pot"]
+
         # Global attributes
         nc = netcdf.Dataset(filename, "w", format="NETCDF4")
         nc.created = datetime.now().isoformat()
-        nc.type = "CROCO tide file produced by %s" % created_by
+        nc.type = "CROCO tide file produced by croco_pytools"
 
         # Dimensions
         nc.createDimension("xi_rho", grdobj.lon.shape[1])

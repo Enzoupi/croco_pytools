@@ -2,7 +2,7 @@
 # -*- coding: utf-8 -*-
 import numpy as np
 import xarray as xr
-import Readers.topo_reader as topo_reader
+import Modules.readers as readers
 import Modules.toolsf as toolsf
 
 import scipy.interpolate as itp
@@ -18,56 +18,36 @@ from Modules.easygrid import EasyGrid, Inputs, InputsAGRIF
 def create_grid(config):
     """
     Function to create a lon/lat grid for CROCO based on Easygrid.
-    If 'Agrif' is in the config dictionnary, it will build the lon/lat grid in reference with a parent grid defined as 'parent_grid' file path and name
-
-    This function takes as input a config object which should contain:
-        for parent grid or offline zoom grid:
-            a 'Grid' object with:
-                nx:      Number of grid point in the x direction
-                ny:      Number of grid point in the y direction
-                size_x:  Domain size in x-direction
-                size_y:  Domain size in y-direction
-                tra_lon: Desired longitude of grid center
-                tra_lat: Desired latitude of grid center
-                rot:     Rotation of grid direction (0: x direction is west-east)
-        for an Agrif child grid:
-            an 'Agrif' object with:
-                coef:    Resolution refinement coefficient compared to the parent grid
-                imin:    Starting index of the parent grid in x-direction
-                imax:    Ending index of the parent grid in x-direction
-                jmin:    Starting index of the parent grid in y-direction
-                jmax:    Ending index of the parent grid in y-direction
-            a 'Files' object including:
-                parent_grid: path and name of the parent grid netcdf file
+    This function takes as input a config object which should contain parameters
     """
 
     # Read parent grid in case of nest
-    if "parent_grid" in config["Files"]:
+    if config["Grid_Options"]["zoom"]:
         prt = CrocoGrid()
-        prt.read(config["Files"]["parent_grid"])
+        prt.read(config["Grid_Zoom_Params"]["parent_grid"])
     else:
         prt = None
 
     # Create lon/lat grid
     grid = CrocoGrid()
-    if "Agrif" in config:
+    if config["Grid_Options"]["agrif"]:
         inputs = InputsAGRIF(
-            config["Agrif"]["coef"],
-            config["Agrif"]["imin"],
-            config["Agrif"]["imax"],
-            config["Agrif"]["jmin"],
-            config["Agrif"]["jmax"],
+            config["Grid_Zoom_Agrif"]["coef"],
+            config["Grid_Zoom_Agrif"]["imin"],
+            config["Grid_Zoom_Agrif"]["imax"],
+            config["Grid_Zoom_Agrif"]["jmin"],
+            config["Grid_Zoom_Agrif"]["jmax"],
         )
         EasyGrid.AGRIFgrid(None, prt, inputs, grid)
     else:
         inputs = Inputs(
-            config["Grid"]["tra_lon"],
-            config["Grid"]["tra_lat"],
-            config["Grid"]["size_x"],
-            config["Grid"]["size_y"],
-            config["Grid"]["nx"],
-            config["Grid"]["ny"],
-            config["Grid"]["rot"],
+            config["Grid_Position"]["tra_lon"],
+            config["Grid_Position"]["tra_lat"],
+            config["Grid_Position"]["size_x"],
+            config["Grid_Position"]["size_y"],
+            config["Grid_Position"]["nx"],
+            config["Grid_Position"]["ny"],
+            config["Grid_Position"]["rot"],
         )
         EasyGrid.easygrid(None, inputs, grid)
 
@@ -80,76 +60,56 @@ def create_mask_and_topo(config, grid):
     In case of child grid, it ensures a merging area with the parent grid.
 
     This function takes as input
-        config : object which should contain:
-            a 'Smoothing_params' object with:
-                hmin        : Minimum depth [m] used at the shore
-                hmax        : Maximum depth [m]. Limits bathymetry to prevent extrapolation below available input levels.
-                inter_rad   : Interpolation radius (in grid points) for the CROCO grid. Typically between 2 and 8.
-                rfact       : Maximum slope parameter, r-fact = grad(h)/h, used during smoothing. Lower values yield smoother results.
-                smooth_meth : Smoothing method to use. Options: 'smooth', 'lsmooth', 'lsmooth_legacy', 'lsmooth2', 'lsmooth1', 'cond_rx0_topo'
-            a 'Files' object including:
-                topofile   : Path/name of the source bathymetry file
-                shp_file   : Path/name of the source coastline file
-                output_file: Path/name of the CROCO grid file that will be created
-                parent_grid: Path and name of the parent grid netcdf file. FOR CHILD GRID ONLY
-            a 'Single_Connect' object including:
-                sgl_connect : True/FalseActivate/Deactivate functionality
-                sgl_index1  : Index of the starting point (in the main water body) in x-direction
-                sgl_index2  : Index of the starting point (in the main water body) in y-direction
-            FOR CHILD GRIDS ONLY, a 'Open_Boundary_Condition' object containing:
-                north       : True/False flag
-                south       : True/False flag
-                west        : True/False flag
-                east        : True/False flag
-                merging_area: number of points for merging parent and child bathymetry
+        config : object which should contains all parameters for grid creation
         grid : object containing the CROCO grid
     """
 
     # Read parent grid in case of nest
-    if "parent_grid" in config["Files"]:
+    if config["Grid_Options"]["zoom"]:
         prt = CrocoGrid()
-        prt.read(config["Files"]["parent_grid"])
+        prt.read(config["Grid_Zoom_Params"]["parent_grid"])
     else:
         prt = None
 
-    if "Agrif" in config:
+    if config["Grid_Options"]["agrif"]:
         hmin = np.nanmin(prt.h)
         hmax = np.nanmax(prt.h)
-        coef = config["Agrif"]["coef"]
+        coef = config["Grid_Zoom_Agrif"]["coef"]
     else:
-        hmin = config["Smoothing_params"]["hmin"]  # None
-        hmax = config["Smoothing_params"]["hmax"]  # None
+        hmin = config["Grid_Smoothing_Params"]["hmin"]  # None
+        hmax = config["Grid_Smoothing_Params"]["hmax"]  # None
         coef = None
         # je ne comprends pas pourquoi hmin et hmax étaient None ici
 
     inputs_smth_ = Inputs_smth(
-        config["Smoothing_params"]["hmin"],
-        config["Smoothing_params"]["hmax"],
-        config["Smoothing_params"]["interp_rad"],
-        config["Smoothing_params"]["rfact"],
-        config["Smoothing_params"]["smooth_meth"],
+        config["Grid_Smoothing_Params"]["hmin"],
+        config["Grid_Smoothing_Params"]["hmax"],
+        config["Grid_Smoothing_Params"]["interp_rad"],
+        config["Grid_Smoothing_Params"]["rfact"],
+        config["Grid_Smoothing_Params"]["smooth_meth"],
     )
 
     GetTopo.topo(
         None,
         grid,
-        config["Files"]["topofile"],
-        config["Files"]["shp_file"],
+        config["Grid_Files"]["topo_file"],
+        config["Grid_Files"]["topo_file_reader"],
+        config["Grid_Files"]["shp_file"],
         smooth=inputs_smth_,
         hmin=hmin,
         hmax=hmax,
         sgl_connect=[
-            config["Single_Connect"]["sgl_connect"],
-            config["Single_Connect"]["sgl_index1"],
-            config["Single_Connect"]["sgl_index2"],
+            config["Grid_Single_Connect"]["sgl_connect"],
+            config["Grid_Single_Connect"]["sgl_index1"],
+            config["Grid_Single_Connect"]["sgl_index2"],
         ],
         prt_grd=prt,
         coef=coef,
     )
 
     # Match parent/child topo for child grid case
-    if "parent_grid" in config["Files"]:
-        GetTopo.match_topo(None, prt, grid, config["Open_Boundary_Condition"])
+    if config["Grid_Options"]["zoom"]:
+        GetTopo.match_topo(None, prt, grid, config["Grid_Zoom_Params"])
 
     return grid
 
@@ -170,12 +130,12 @@ def smooth_after_mask_edit(config, grid):
     """
 
     # Retrieve the smoothing function dynamically from toolsf module
-    smoothing_function = getattr(toolsf, config["Smoothing_params"]["smooth_meth"])
+    smoothing_function = getattr(toolsf, config["Grid_Smoothing_Params"]["smooth_meth"])
     topo = smoothing_function(
         grid.h,
-        config["Smoothing_params"]["hmin"],
-        config["Smoothing_params"]["hmax"],
-        config["Smoothing_params"]["rfact"],
+        config["Grid_Smoothing_Params"]["hmin"],
+        config["Grid_Smoothing_Params"]["hmax"],
+        config["Grid_Smoothing_Params"]["rfact"],
         grid.maskr,
     )
 
@@ -223,6 +183,7 @@ class GetTopo:
         self,
         outputs,
         topo_file,
+        topo_file_reader,
         shpfile,
         smooth=None,
         hmin=None,
@@ -236,7 +197,7 @@ class GetTopo:
         else:
             rd = 1
 
-        topo_type = topo_reader.lookvar(topo_file)
+        topo_type = readers.lookvar("Topo", topo_file_reader)
         if "srtm" in topo_type.keys():
             srtm_file = "/".join(topo_file.split("/")[:-1])
             topo = toolsf.srtopo(
@@ -247,7 +208,7 @@ class GetTopo:
                 outputs.lon, outputs.lat, rd
             )
             topo_lon, topo_lat, topo = topo_periodicity(
-                topo_file, [lonmin, lonmax, latmin, latmax]
+                topo_file, topo_file_reader, [lonmin, lonmax, latmin, latmax]
             )
             print("Interpolating topography to CROCO grid")
             topo = toolsf.compute_hraw(
@@ -274,16 +235,15 @@ class GetTopo:
                     prt_grd=prt_grd,
                     ref_coef=coef,
                 )
-                topo = eval(
-                    "".join(
-                        (
-                            "toolsf.",
-                            smooth.smooth,
-                            "(topo,hmin,hmax, \
-                                    smooth.rfact,outputs.maskr)",
-                        )
-                    )
+                smoothing_function = getattr(toolsf, smooth.smooth)
+                topo = smoothing_function(
+                    topo,
+                    hmin,
+                    hmax,
+                    smooth.rfact,
+                    outputs.maskr,
                 )
+
             else:
                 if prt_grd is not None:  # compute approximatively the ref coeff
                     coef = int(np.nanmean(outputs.pm) / np.nanmean(prt_grd.pm))
@@ -297,15 +257,9 @@ class GetTopo:
                     sgl_connect=sgl_connect,
                     prt_grd=prt_grd,
                 )
-                topo = eval(
-                    "".join(
-                        (
-                            "toolsf.",
-                            smooth.smooth,
-                            "(topo,smooth.depthmin,smooth.depthmax, \
-                                    smooth.rfact,outputs.maskr)",
-                        )
-                    )
+                smoothing_function = getattr(toolsf, smooth.smooth)
+                topo = smoothing_function(
+                    topo, smooth.depthmin, smooth.depthmax, smooth.rfact, outputs.maskr
                 )
             outputs.h = topo
             return outputs
@@ -316,10 +270,10 @@ class GetTopo:
     def match_topo(self, prt, outputs, obc):
         mask_tmp = np.copy(outputs.maskr)
         topo = toolsf.r2r_match_topo(
-            obc["west"],
-            obc["east"],
-            obc["south"],
-            obc["north"],
+            obc["west_obc"],
+            obc["east_obc"],
+            obc["south_obc"],
+            obc["north_obc"],
             obc["merging_area"],
             outputs.lon.T,
             outputs.lat.T,
@@ -573,7 +527,7 @@ def indx_bound(x, x0):
     return indx_bound
 
 
-def topo_periodicity(topo_file, geolim):
+def topo_periodicity(topo_file, topo_file_reader, geolim):
     """
     topo_periodicity checks whether domain is inside the topo file.
     If so, check if there is a need for create a periodicity between
@@ -582,7 +536,7 @@ def topo_periodicity(topo_file, geolim):
     geolim = [lonmin,lonmax,latmin,latmax]
     """
 
-    topo_type = topo_reader.lookvar(topo_file)
+    topo_type = readers.lookvar("Topo", topo_file_reader)
 
     try:
         print("Reading topography file:", topo_file)
@@ -592,8 +546,8 @@ def topo_periodicity(topo_file, geolim):
             "".join(("ERROR: \n", "Topo file -> ", topo_file, " does not exist... "))
         )
 
-    topo_lon = eval("".join(("nc." + topo_type["lon"] + ".values")))
-    topo_lat = eval("".join(("nc." + topo_type["lat"] + ".values")))
+    topo_lon = nc[topo_type["lon"]].values
+    topo_lat = nc[topo_type["lat"]].values
     if topo_lon.ndim == 2:  # gebco is a bit different
         topo_lon = np.linspace(topo_lon[0, 0], topo_lon[0, -1], num=topo_lon.shape[1])
         topo_lat = np.linspace(topo_lat[0, 0], topo_lat[-1, 0], num=topo_lat.shape[0])
@@ -745,20 +699,12 @@ def topo_periodicity(topo_file, geolim):
         end1 = start1 + nx_lon
         count1 = nx_lon
         if gebco:
-            topo = topo_fact * eval("".join(("nc." + topo_type["topo"] + ".values")))
+            topo = topo_fact * nc[topo_type["topo"]].values
             topo = np.reshape(topo, (topo_lat.size, topo_lon.size))
             topo = topo[start2:end2, start1:end1]
         else:
-            topo = topo_fact * eval(
-                "".join(
-                    (
-                        "nc."
-                        + topo_type["topo"]
-                        + "[start2:end2, start1:end1]"
-                        + ".values"
-                    )
-                )
-            )
+            topo_var = topo_type["topo"]
+            topo = topo_fact * nc[topo_var][start2:end2, start1:end1].values
         nc.close()
 
         ishft = imin
@@ -789,20 +735,11 @@ def topo_periodicity(topo_file, geolim):
         count1 = imax + 1
 
         if gebco:
-            topo = topo_fact * eval("".join(("nc." + topo_type["topo"] + ".values")))
+            topo = topo_fact * nc[topo_type["topo"]].values
             topo = np.reshape(topo, (topo_lat.size, topo_lon.size))
             topo = topo[start2:end2, start1:end1]
         else:
-            topo = topo_fact * eval(
-                "".join(
-                    (
-                        "nc."
-                        + topo_type["topo"]
-                        + "[start2:end2, start1:end1]"
-                        + ".values"
-                    )
-                )
-            )
+            topo = topo_fact * nc[topo_type["topo"]][start2:end2, start1:end1].values
         for j in range(0, count2):
             for i in range(0, count1):
                 htopo[j, nx_lon - imax + i - 1] = topo[j, i]
@@ -824,20 +761,11 @@ def topo_periodicity(topo_file, geolim):
         count1 = period - imin
         end1 = start1 + count1
         if gebco:
-            topo = topo_fact * eval("".join(("nc." + topo_type["topo"] + ".values")))
+            topo = topo_fact * nc[topo_type["topo"]].values
             topo = np.reshape(topo, (topo_lat.size, topo_lon.size))
             topo = topo[start2:end2, start1:end1]
         else:
-            topo = topo_fact * eval(
-                "".join(
-                    (
-                        "nc."
-                        + topo_type["topo"]
-                        + "[start2:end2, start1:end1]"
-                        + ".values"
-                    )
-                )
-            )
+            topo = topo_fact * nc[topo_type["topo"]][start2:end2, start1:end1].values
         nc.close()
 
         for j in range(0, count2):

@@ -150,10 +150,10 @@ be replaced by the wave list specified below.
 
     # CROCO grid informations
     croco_dir = '../../CROCO_FILES/'
-    croco_grd = 'croco_grd.nc'
+    grd_file = 'croco_grd.nc'
 
 Informations about your CROCO grid. Indicate the path (``croco_dir``) and
-the input grid to use (``croco_grd``).
+the input grid to use (``grd_file``).
 
 * **Tide file and settings**:
   ::
