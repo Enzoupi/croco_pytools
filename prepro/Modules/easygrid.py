@@ -237,8 +237,12 @@ class EasyGrid:
         lat1de = np.arctan(np.sinh(ye))
         lat1de /= mul
 
+        # PSI point
+        lone0, late0 = np.meshgrid(lon1de, lat1de)
+        lone = lone0[1:-1, 1:-1]  # to be coherent with ncfile
+        late = late0[1:-1, 1:-1]  # to be coherent with ncfile
+
         lon1, lat1 = np.meshgrid(lon1d, lat1d)
-        lone, late = np.meshgrid(lon1de, lat1de)
         lonu = 0.5 * (lon1[:, :-1] + lon1[:, 1:])
         latu = 0.5 * (lat1[:, :-1] + lat1[:, 1:])
         lonv = 0.5 * (lon1[:-1] + lon1[1:])

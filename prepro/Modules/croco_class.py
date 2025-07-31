@@ -549,7 +549,8 @@ class CROCO:
         """
         config = self.config
         outputs = self.grid
-        if config["Grid_Options"]["agrif"]:
+        agrif_activated = config["Grid_Options"]["agrif"]
+        if agrif_activated:
             prt_grd = [
                 True,
                 config["Grid_Zoom_Params"]["parent_grid"],
@@ -567,10 +568,10 @@ class CROCO:
 
         # create global variables
         nc.created = datetime.now().isoformat()
-        nc.type = "CROCO grid file produced by easygrid_python.py"
+        nc.type = "CROCO grid file produced by croco_pytools"
         nc.createDimension("one", 1)
 
-        if prt_grd is not None and prt_grd[0]:  # AGRIF case
+        if agrif_activated:  # AGRIF case
             nc.nx = outputs.h.shape[1] - 2
             nc.ny = outputs.h.shape[0] - 2
 
@@ -678,18 +679,12 @@ class CROCO:
         nc.createVariable("lon_psi", "f8", ("eta_psi", "xi_psi"))
         nc.variables["lon_psi"].long_name = "longitude of PSI-points"
         nc.variables["lon_psi"].units = "degree_east"
-        if prt_grd is not None and prt_grd[0]:
-            nc.variables["lon_psi"][:] = outputs.lonp
-        else:
-            nc.variables["lon_psi"][:] = outputs.lonp[1:-1, 1:-1]
+        nc.variables["lon_psi"][:] = outputs.lonp
 
         nc.createVariable("lat_psi", "f8", ("eta_psi", "xi_psi"))
         nc.variables["lat_psi"].long_name = "latitude of PSI-points"
         nc.variables["lat_psi"].units = "degree_north"
-        if prt_grd is not None and prt_grd[0]:
-            nc.variables["lat_psi"][:] = outputs.latp
-        else:
-            nc.variables["lat_psi"][:] = outputs.latp[1:-1, 1:-1]
+        nc.variables["lat_psi"][:] = outputs.latp
 
         nc.createVariable("lon_u", "f8", ("eta_rho", "xi_u"))
         nc.variables["lon_u"].long_name = "longitude of U-points"
@@ -711,7 +706,7 @@ class CROCO:
         nc.variables["lat_v"].units = "degree_north"
         nc.variables["lat_v"][:] = outputs.latv
 
-        if prt_grd is not None and prt_grd[0]:
+        if agrif_activated:
             nc.createVariable("refine_coef", "i", ("one"))
             nc.variables["refine_coef"].long_name = "Grid refinement coefficient"
             nc.variables["refine_coef"][:] = prt_grd[2]
@@ -728,7 +723,7 @@ class CROCO:
         nc.close()
         print("Writting " + output_file + " done")
 
-        if prt_grd is not None and prt_grd[0]:
+        if agrif_activated:
             print("Create an AGRIF_FixedGrids.in file")
             fname = os.path.dirname(output_file) + "/AGRIF_FixedGrids.in"
             fid = open(fname, "w")
