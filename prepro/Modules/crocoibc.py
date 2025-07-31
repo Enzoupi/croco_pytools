@@ -3,6 +3,8 @@ import Modules.sigmagrid_tools as sig_tools
 import Modules.netcdf_tools as nc_tools
 from Modules.crocogrid import CrocoGrid
 import netCDF4 as netcdf
+from datetime import datetime
+from collections import OrderedDict
 
 
 class CrocoIBC(object):
@@ -44,7 +46,7 @@ class CrocoIBC(object):
             filename
         )
         self.grid.read(filegrid)
-        nc.close
+        nc.close()
 
     def mask3d(self):
         return np.tile(self.grid.maskr, (np.int_(self.N), 1, 1))
@@ -120,3 +122,164 @@ class CrocoIBC(object):
 
     def s_w(self):
         return (np.arange(self.N + 1, dtype=np.float64) - self.N) / self.N
+
+    def save(self, config):
+        # Format filename
+        ini_filename = config["IBC_Files"]["ini_file"]
+        ini_date = f"Y{config['IBC_Dates']['Yini']}M{config['IBC_Dates']['Mini']:02d}"
+        ini_filename = ini_filename.replace(
+            ".nc", f"_{config['IBC_Options']['input_reader']}_{ini_date}.nc"
+        )
+
+        print("Writing CROCO file: %s" % ini_filename)
+        # Open file with context manager
+        nc = netcdf.Dataset(ini_filename, "w", format="NETCDF4")
+
+        # === Global attributes
+        nc.setncatts(
+            {
+                "created": datetime.now().isoformat(),
+                "type": "CROCO initial file produced by make_ini.py",
+                "Input_data_type": config["IBC_Options"]["input_reader"],
+                "grd_file": self.grid.grid_file,
+                "hc": self.hc,
+                "theta_s": self.theta_s,
+                "theta_b": self.theta_b,
+                "Tcline": self.hc,  # hc and Tcline are the same no??
+                "Cs_r": self.Cs_r(),
+                "Cs_w": self.Cs_w(),
+                "VertCoordType": "NEW",
+            }
+        )
+
+        # === Dimensions
+        ny, nx = self.grid.lon.shape
+        nc.createDimension("xi_rho", nx)
+        nc.createDimension("xi_u", nx - 1)
+        nc.createDimension("eta_rho", ny)
+        nc.createDimension("eta_v", ny - 1)
+        nc.createDimension("s_rho", self.N)
+        nc.createDimension("s_w", self.N + 1)
+        nc.createDimension("time", None)
+        nc.createDimension("one", 1)
+
+        # === Time variables
+        scrum_units = (
+            f"seconds since {config['IBC_Time_origin']['Yorig']}-"
+            f"{config['IBC_Time_origin']['Morig']:02d}-"
+            f"{config['IBC_Time_origin']['Dorig']:02d} "
+            f"{config['IBC_Time_origin']['Horig']:02d}:00:00"
+        )
+        time_vars = {
+            "ocean_time": (self.oceant, "time since initialization", "seconds"),
+            "scrum_time": (self.scrumt, "time since initialization", scrum_units),
+        }
+        for name, (val, desc, units) in time_vars.items():
+            var = nc.createVariable(name, "f8", ("time",), zlib=True)
+            var.long_name = desc
+            var.units = units
+            var[:] = val
+
+        # === Scalar variables
+        scalars = {
+            "theta_s": (
+                self.theta_s,
+                "S-coordinate surface control parameter",
+                "nondimensional",
+            ),
+            "theta_b": (
+                self.theta_b,
+                "S-coordinate bottom control parameter",
+                "nondimensional",
+            ),
+            "Tcline": (
+                self.hc,
+                "S-coordinate surface/bottom layer width",
+                "meters",
+            ),  # hc and Tcline are the same no??
+            "hc": (self.hc, "S-coordinate parameter, critical depth", "meters"),
+            "tstart": (self.tstart, "start processing day", "days"),
+            "tend": (self.tend, "end processing day", "days"),
+        }
+        for name, (val, desc, unit) in scalars.items():
+            var = nc.createVariable(name, "f8", ("one",), zlib=True)
+            var.long_name = desc
+            var.units = unit
+            var[:] = val
+
+        # === 1D vertical structure variables
+        zvars = {
+            "s_rho": (self.s_rho(), "S-coordinate at RHO-points"),
+            "Cs_rho": (self.Cs_r(), "S-coordinate stretching curves at RHO-points"),
+            "Cs_w": (self.Cs_w(), "S-coordinate stretching curves at w-points"),
+        }
+        for name, (val, desc) in zvars.items():
+            dim = ("s_rho",) if "rho" in name else ("s_w",)
+            var = nc.createVariable(name, "f8", dim, zlib=True)
+            var.long_name = desc
+            var.units = "nondimensional"
+            var.valid_min = -1.0
+            var.valid_max = 0.0
+            var[:] = val
+
+        # === Prognostic variables
+        prog_vars = OrderedDict(
+            {
+                "u": ["u3d", "initial u-momentum component", "meters second-1"],
+                "v": ["v3d", "initial v-momentum component", "meters second-1"],
+                "ubar": [
+                    "u2d",
+                    "initial vertically integrated u-momentum component",
+                    "meters second-1",
+                ],
+                "vbar": [
+                    "v2d",
+                    "initial vertically integrated v-momentum component",
+                    "meters second-1",
+                ],
+                "zeta": ["rho2d", "initial sea surface height", "meters"],
+            }
+        )
+        for trc in config["IBC_Options"]["tracers"]:
+            if trc == "temp":
+                prog_vars["temp"] = [
+                    "rho3d",
+                    "initial potential temperature",
+                    "Celsius",
+                ]
+            elif trc == "salt":
+                prog_vars["salt"] = ["rho3d", "initial salinity", "psu"]
+            else:
+                prog_vars[trc] = ["rho3d", "", ""]
+
+        # Map variable dimensions
+        dim_map = {
+            "rho3d": ("time", "s_rho", "eta_rho", "xi_rho"),
+            "u3d": ("time", "s_rho", "eta_rho", "xi_u"),
+            "v3d": ("time", "s_rho", "eta_v", "xi_rho"),
+            "u2d": ("time", "eta_rho", "xi_u"),
+            "v2d": ("time", "eta_v", "xi_rho"),
+            "rho2d": ("time", "eta_rho", "xi_rho"),
+        }
+
+        # Create and fill variables
+        for varname, (typekey, long_name, units) in prog_vars.items():
+            dims = dim_map.get(typekey)
+            if dims is None:
+                raise ValueError(f"Unknown grid type {typekey} for variable {varname}")
+            var = nc.createVariable(varname, "f8", dims, zlib=True)
+            var.long_name = long_name
+            var.units = units
+
+        # === Fill variables with data
+        nc.variables["zeta"][0, :, :] = self.zeta * self.grid.maskr
+
+        for tracer in config["IBC_Options"]["tracers"]:
+            nc.variables[tracer][0, :, :, :] = getattr(self, tracer) * self.mask3d()
+
+        nc.variables["u"][0, :, :, :] = self.u * self.umask3d()
+        nc.variables["v"][0, :, :, :] = self.v * self.vmask3d()
+        nc.variables["ubar"][0, :, :] = self.ubar * self.grid.umask
+        nc.variables["vbar"][0, :, :] = self.vbar * self.grid.vmask
+
+        nc.close()

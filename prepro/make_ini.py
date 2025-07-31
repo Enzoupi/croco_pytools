@@ -64,7 +64,7 @@ def main():
     croco.create_ini()
 
     # Save netcdf
-    croco.save_ini_nc()
+    #croco.save_ini_nc()
 
 
 if __name__ == "__main__":
