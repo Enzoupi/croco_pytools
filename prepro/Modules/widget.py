@@ -124,10 +124,10 @@ def map_editor_widget(grid, field, shp_file=None, proj=ccrs.PlateCarree()):
     selection_bounds = [None]
     rectangle_selector = [None]
     mesh_ref = [None]
-
     fig_ref = [None]  # <-- fig ref
     ax_ref = [None]  # <-- axe ref
     colorbar_ref = [None]
+    MAX_HISTORY = 20  # max number of history saved
 
     # === Widgets ===
     value_type = "int" if np.issubdtype(data.dtype, np.integer) else "float"
@@ -271,7 +271,6 @@ def map_editor_widget(grid, field, shp_file=None, proj=ccrs.PlateCarree()):
 
     def update_values(old_val, new_val):
         status.value = "Updating..."
-        data_history.append(np.copy(data))
 
         if mode_selector.value == "point" and focused_index[0]:
             i, j = focused_index[0]
@@ -284,6 +283,12 @@ def map_editor_widget(grid, field, shp_file=None, proj=ccrs.PlateCarree()):
             mask = (x >= xmin) & (x <= xmax) & (y >= ymin) & (y <= ymax)
             data[mask] = new_val
             status_label.value = f"Updated {np.count_nonzero(mask)} cells."
+
+        # Save current state to history
+        if not np.array_equal(data_history[-1], data):
+            data_history.append(np.copy(data))
+            if len(data_history) > MAX_HISTORY:
+                data_history.pop(0)  # remove the oldest
 
         # Update mesh quickly
         if mesh_ref[0] is not None and fig_ref[0] is not None:
