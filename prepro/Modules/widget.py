@@ -227,7 +227,7 @@ def map_editor_widget(grid, field, shp_file=None, proj=ccrs.PlateCarree()):
                 old_value_widget.value = float(data[i, j])
                 status_label.value = f"Selected: ({i}, {j})"
 
-            def update_colorbar_on_zoom(event_ax, colorbar, fig, lon, lat, data):
+            def update_colorbar_on_zoom(event_ax, colorbar, fig, mesh, lon, lat, data):
                 xlim = event_ax.get_xlim()
                 ylim = event_ax.get_ylim()
 
@@ -243,26 +243,27 @@ def map_editor_widget(grid, field, shp_file=None, proj=ccrs.PlateCarree()):
                     vmin = visible_values.min()
                     vmax = visible_values.max()
 
-                    # Mettre à jour les limites de la colormap
-                    # mappable.set_clim(vmin, vmax)
-                    colorbar.ax.set_xlim(vmin, vmax)
+                    # Update mesh's color limits
+                    mesh.set_clim(vmin, vmax)
+
+                    # Update colorbar to reflect new mesh limits
+                    colorbar.update_normal(mesh)
+
+                    # Redraw figure
                     fig.canvas.draw_idle()
 
             handler = partial(
                 update_colorbar_on_zoom,
-                # mappable=mesh,
                 colorbar=colorbar,
-                fig=fig,  # fig_ref[0], #fig,
+                fig=fig,
+                mesh=mesh,
                 lon=grid.lon,
                 lat=grid.lat,
                 data=getattr(grid, field),
             )
 
             ax.callbacks.connect("xlim_changed", handler)
-            # ax_ref[0].callbacks.connect('xlim_changed', handler)
-            # ax_ref[0].callbacks.connect('ylim_changed', handler)
             ax.callbacks.connect("ylim_changed", handler)
-
             fig.canvas.mpl_connect("button_press_event", on_click)
 
     def update_values(old_val, new_val):
