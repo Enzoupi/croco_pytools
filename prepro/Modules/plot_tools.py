@@ -238,3 +238,17 @@ def centers_to_edges(xc, yc):
     ye[-1, -1] = ye[-2, -1] + (ye[-2, -1] - ye[-3, -1])
 
     return xe, ye
+
+
+# Plot sigma levels    | Plots vertical sigma-level structure
+def plot_sigma(ax, z, h):
+    for zi in z:
+        ax.plot(np.arange(len(h)), zi, color="royalblue", linewidth=1)
+    ax.plot(
+        np.arange(len(h)),
+        -h,
+        color="black",
+        linewidth=2,
+        linestyle="--",
+        label="Smoothed bottom",
+    )
