@@ -73,6 +73,7 @@ class TidesData:
         ]
 
         self.cur = self.config["Tides_Options"]["cur"]
+        self.pot = self.config["Tides_Options"]["pot"]
 
         tmp_tides_param = np.loadtxt(
             "./Modules/tides.txt", skiprows=3, comments="^", usecols=(0, 4), dtype=str
@@ -447,6 +448,21 @@ class TidesData:
                     self.ncglo[key] = self.ncglo[key].transpose(
                         dims[0], dims[2], dims[1]
                     )
+
+    def get_index_for_tide(self, period, tide_name=None):
+        matches = np.argwhere(np.abs(self.ntides - period) < 1e-3)
+        if len(matches) == 0:
+            raise ValueError(
+                f"Wave '{tide_name or ''}' with period={period} not found in input"
+            )
+        if len(matches) > 1:
+            closer = np.argwhere(np.abs(self.ntides - period) < 1e-4)
+            if len(closer) == 0:
+                raise ValueError(
+                    f"Wave '{tide_name or ''}' not found after increasing precision"
+                )
+            return closer[0][0]
+        return matches[0][0]
 
     def ap2ep(self, Au, PHIu, Av, PHIv):
         """
@@ -1029,9 +1045,9 @@ class PotTide:
     }
 
     @classmethod
-    def get(cls, name):
-        """Direct access to constituent (ex: PotTide.get("m2"))"""
-        return cls.constituents.get(name)
+    def get(cls, name, default=None):
+        """Direct access to constituent with optional default."""
+        return cls.constituents.get(name, default)
 
 
 class EgbertCorrection:
