@@ -3,6 +3,7 @@ import Modules.netcdf_tools as nc_tools
 import netCDF4 as netcdf
 import cftime
 from datetime import datetime
+import Modules.readers as readers
 from Modules.crocogrid import CrocoGrid
 from Modules.tides_tools import TidesData, PotTide, EgbertCorrection, PhaseMKB
 
@@ -52,7 +53,13 @@ class CrocoTides(object):
         Yorig = config["Tides_Options"]["Correction_origin_date_Yorig"]
         Morig = config["Tides_Options"]["Correction_origin_date_Morig"]
         Dorig = config["Tides_Options"]["Correction_origin_date_Dorig"]
-
+        use_calendar = config["Tides_Options"]["use_calendar"]
+        if use_calendar:
+            print("USE CALENDAR is set to True, Origin date is forced to 1900/01/01")
+            Yorig = 1900
+            Morig = 1
+            Dorig = 1
+        invert_phase = readers.lookvar("Tides", tides_data.input_data)["invert_phase"]
         date_ini = cftime.datetime(Yini, Mini, Dini)
         date_orig = cftime.datetime(Yorig, Morig, Dorig)
 
@@ -97,6 +104,9 @@ class CrocoTides(object):
             nc.Date_Init = str(date_ini)
             nc.setncattr("cur", int(tides_data.cur))
             nc.setncattr("pot", int(tides_data.pot))
+            nc.setncattr("use_calendar", int(use_calendar))
+            nc.reader = tides_data.input_data
+            nc.setncattr("invert_phase", int(invert_phase))
 
             tides_list = [
                 t.strip() for t in config["Tides_Options"]["tides_waves"].split(",")
@@ -139,6 +149,7 @@ class CrocoTides(object):
                     i,
                     tide,
                     period,
+                    invert_phase,
                     amp_corr,
                     phase_corr,
                     grdobj,
@@ -174,6 +185,7 @@ def process_wave_component(
     i,
     tide,
     period,
+    invert_phase,
     correction_amp,
     correction_phase,
     grdobj,
@@ -181,7 +193,6 @@ def process_wave_component(
     vars_list,
 ):
     tndx = tides_data.get_index_for_tide(period, tide)
-    invert_phase = "tpxo" in tides_data.input_data
 
     for var in vars_list:
         if var == "H":

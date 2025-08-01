@@ -269,9 +269,9 @@ class CROCO:
         nc.variables["s_rho"][:] = grdobj.s_rho()
 
         nc.createVariable("Cs_rho", "f8", ("s_rho"))
-        nc.variables["Cs_rho"].long_name = (
-            "S-coordinate stretching curves at RHO-points"
-        )
+        nc.variables[
+            "Cs_rho"
+        ].long_name = "S-coordinate stretching curves at RHO-points"
         nc.variables["Cs_rho"].units = "nondimensional"
         nc.variables["Cs_rho"].valid_min = -1.0
         nc.variables["Cs_rho"].valid_max = 0.0
@@ -529,9 +529,9 @@ class CROCO:
             nc.variables["refine_coef"][:] = prt_grd[2]
 
             nc.createVariable("grd_pos", "i", ("four"))
-            nc.variables["grd_pos"].long_name = (
-                "Subgrid location in the parent grid: psi corner points (imin imax jmin jmax)"
-            )
+            nc.variables[
+                "grd_pos"
+            ].long_name = "Subgrid location in the parent grid: psi corner points (imin imax jmin jmax)"
             nc.variables["grd_pos"][0] = int(prt_grd[3]) + 1
             nc.variables["grd_pos"][1] = int(prt_grd[4]) + 1
             nc.variables["grd_pos"][2] = int(prt_grd[5]) + 1
