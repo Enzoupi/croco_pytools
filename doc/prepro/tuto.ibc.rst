@@ -3,7 +3,8 @@ Build initial and boundary conditions
 
 Initial and boundary conditions, hereafter "ibc" (surface elevation, 3D currents, barotropic currents, 
 temperature and salinity, eventually other tracers) for realistic simulations are extracted 
-from an ocean (re-)analysis (generally at lower resolution, and encompassing a larger area). 
+from an ocean (re-)analysis (generally at lower resolution, and encompassing a larger area), 
+named in the following OGCM. 
 
 Initial conditions are interpolated over the whole 3D CROCO grid at the initialization date, 
 while boundary conditions are interpolated for the whole simulation timeseries but 
@@ -14,10 +15,10 @@ These 2 processing steps are performed with ``make_ini.py`` and ``make_bry.py`` 
 
 The different steps to build ibc are:
 
-* Extrapolating values on mask
-* Interpolating each field for each Z-level on the CROCO horizontal grid 
-* Interpolating on the vertical sigma-coordinates
-* for velocities (u,v vectors), project them on the grid angle, and shift them to the u,v grid 
+* Extrapolate values on mask
+* At each Z-level of the OGCM grid, interpolate each field on the CROCO horizontal grid 
+* Then, interpolate on the vertical sigma-coordinates
+* For velocities (u,v vectors), project them on the grid angle, and shift them to the u,v grid 
 
 User-defined parameters
 ^^^^^^^^^^^^^^^^^^^^^^^
@@ -37,14 +38,16 @@ The **[IBC_Dates]** section defines dates of the simulation:
    * - ``Yini, Mini, Dini, Hini``
      - year, month, day, hour of the chosen initialization date
 
-The **[IBC_Time_origin]** section defines the date considered as time origin:
+The **[IBC_Time_origin]** section defines the time at which the OGCM input data is referenced (e.g. days since XX:XX:XX):
 
 .. list-table::
 
    * - ``Yorig, Morig, Dorig, Horig``
      - year, month, day, hour of the time origin date
 
-The definition of time origin should be kept the same for all the preprocessing and postprocessing steps.
+
+Check the time attribute in your OGCM input file with ncdump -h input_file.
+This time origin is used by the scripts to prepare the boundary data (see below). 
 
 .. note:: 
 
@@ -89,8 +92,8 @@ with :
 
       \begin{eqnarray}
       Cs(\sigma) & = & \frac{e^{\theta_b csf}-1.}{1.-e^{-\theta_b}} \quad \qquad \textrm{if} \ \theta_s  > 0 , \quad  Cs(\sigma)=csf \quad \textrm{otherwise}\\
-      with csf & = & \frac{1.-cosh(\theta_s  \ sc)}{cosh(\theta_s)-1.}   \quad \textrm{if}    \ \theta_b  > 0 , \quad csf=-sc^2 \quad \textrm{otherwise}\\
-      with sc  & = & \frac{\sigma-N}{N}  \\
+      csf & = & \frac{1.-cosh(\theta_s  \ sc)}{cosh(\theta_s)-1.}   \quad \textrm{if}    \ \theta_b  > 0 , \quad csf=-sc^2 \quad \textrm{otherwise}\\
+      sc  & = & \frac{\sigma-N}{N}  \\
       \end{eqnarray}
 
 
@@ -105,13 +108,14 @@ The **[IBC_Options]** section defines several parameters regarding the initial i
    * - ``tndx`` 
      - time index to read in the input dataset if the input file contains several time steps
    * - ``Nzgoodmin`` 
-     - minimum umber of points in the input data at a given z-level to consider this z-level as valid.
+     - minimum number of valid data in a given z-level layer to consider this z-level as valid.
        If at a certain depth this threshold is not reached, the level will be considered as not intersecting the ocean.
    * - ``tracers`` 
      - list of tracers to consider. Names defined here must also be defined in your reader
    * - ``conserv`` 
-     - 0/1 flag to correct the horizontal velocities according to the barotropic OGCM transport, 
-       i.e. remove the integrated tranport and add the OGCM transport
+     - 0/1 flag to correct the 3D velocities according to the barotropic OGCM transport,
+       i.e. for each water column remove the integrated tranport on the sigma grid and add instead the OGCM transport: 
+       ``u(z) = u(z) - integ(u.ds) + integ(u_ogcm.dz)`` 
    * - ``obc_dict``
      - define boundary status: opened or closed (1=open , [S W E N])
    * - ``cycle_bry``
@@ -120,8 +124,8 @@ The **[IBC_Options]** section defines several parameters regarding the initial i
 
 .. note::
 
-    To start your simulation at midnight when the input data is at noon, simply set ``Hini`` to ``0``. 
-    This will not interpolate the solution to the given time, but simply change the start time to midnight.
+    Initialization time for the simulation is set by Yini, Mini, Dini, Hini. Time in the input file is not considered 
+    for creating the initial file, only the time index, tndx, to select data in the input file is considered. 
 
 
 The **[IBC_Files]** section defines directories and path of inputs and outputs files:

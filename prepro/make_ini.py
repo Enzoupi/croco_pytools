@@ -63,9 +63,6 @@ def main():
     # Create lon/lat grid
     croco.create_ini()
 
-    # Save netcdf
-    #croco.save_ini_nc()
-
 
 if __name__ == "__main__":
     main()

@@ -2,13 +2,12 @@ import numpy as np
 from Modules.config_tools import load_ini, save_ini
 from Modules.widget import create_edit_widget, map_editor_widget
 from Modules.grid_tools import create_mask_and_topo, smooth_after_mask_edit, create_grid
-from Modules.ibc_tools import create_ini
+from Modules.ibc_tools import create_ini, create_bry
 from Modules.plot_tools import plot_grid
 from Modules.crocogrid import CrocoGrid
 from Modules.tides_tools import TidesData, PotTide, EgbertCorrection
 import netCDF4 as netcdf
 from datetime import datetime
-from collections import OrderedDict
 import os
 from IPython.display import display
 import matplotlib.pyplot as plt
@@ -46,7 +45,7 @@ class CROCO:
     def smooth_after_mask_edit(self):
         self.grid = smooth_after_mask_edit(self.config, self.grid)
 
-    def plot_grid_outline(self, proj=ccrs.PlateCarree(), plot_mesh=False):
+    def plot_grid_outline(self, proj=ccrs.PlateCarree(), plot_mesh=False, **kwargs):
         figure, ax = plt.subplots(
             figsize=(6, 5), subplot_kw={"projection": proj}, constrained_layout=True
         )
@@ -54,10 +53,10 @@ class CROCO:
             self.grid,
             figure,
             ax,
-            shp_file=None,
             zview="grid_outline",
             plot_shape=True,
             plot_mesh=plot_mesh,
+            **kwargs,
         )
         plt.show()
         return figure, ax
@@ -207,159 +206,9 @@ class CROCO:
 
     def create_ini(self):
         self.ini = create_ini(self.config)
-        self.ini.save(self.config)
 
-    def create_bry_nc(
-        self,
-        filename,
-        grdobj,
-        obc_dict,
-        cycle,
-        created_by="make_bdy.py",
-        tracers=["temp", "salt"],
-    ):  # fillval
-        # Global attributes
-        nc = netcdf.Dataset(filename, "w", format="NETCDF4")
-        nc.created = datetime.now().isoformat()
-        nc.type = "CROCO boundary file produced by %s" % created_by
-        nc.grd_file = grdobj.grid_file
-        nc.hc = grdobj.hc
-        nc.theta_s = grdobj.theta_s
-        nc.theta_b = grdobj.theta_b
-        nc.Tcline = grdobj.hc
-        nc.Cs_r = grdobj.Cs_r()
-        nc.Cs_w = grdobj.Cs_w()
-        nc.VertCoordType = "NEW"
-
-        # Dimensions
-        nc.createDimension("xi_rho", grdobj.lon.shape[1])
-        nc.createDimension("xi_u", grdobj.lon.shape[1] - 1)
-        nc.createDimension("eta_rho", grdobj.lon.shape[0])
-        nc.createDimension("eta_v", grdobj.lon.shape[0] - 1)
-        nc.createDimension("s_rho", grdobj.N)
-        nc.createDimension("s_w", grdobj.N + 1)
-        nc.createDimension("bry_time", None)
-        nc.createDimension("one", 1)
-
-        # Create the variables and write...
-        nc.createVariable("theta_s", "f", ("one"))
-        nc.variables["theta_s"].long_name = "S-coordinate surface control parameter"
-        nc.variables["theta_s"].units = "nondimensional"
-        nc.variables["theta_s"][:] = grdobj.theta_s
-
-        nc.createVariable("theta_b", "f", ("one"))
-        nc.variables["theta_b"].long_name = "S-coordinate bottom control parameter"
-        nc.variables["theta_b"].units = "nondimensional"
-        nc.variables["theta_b"][:] = grdobj.theta_b
-
-        nc.createVariable("Tcline", "f", ("one"))
-        nc.variables["Tcline"].long_name = "S-coordinate surface/bottom layer width"
-        nc.variables["Tcline"].units = "meters"
-        nc.variables["Tcline"][:] = grdobj.hc
-
-        nc.createVariable("hc", "f", ("one"))
-        nc.variables["hc"].long_name = "S-coordinate parameter, critical depth"
-        nc.variables["hc"].units = "meters"
-        nc.variables["hc"][:] = grdobj.hc
-
-        nc.createVariable("s_rho", "f8", ("s_rho"))
-        nc.variables["s_rho"].long_name = "S-coordinate at RHO-points"
-        nc.variables["s_rho"].units = "nondimensional"
-        nc.variables["s_rho"].valid_min = -1.0
-        nc.variables["s_rho"].valid_max = 0.0
-        nc.variables["s_rho"][:] = grdobj.s_rho()
-
-        nc.createVariable("Cs_rho", "f8", ("s_rho"))
-        nc.variables[
-            "Cs_rho"
-        ].long_name = "S-coordinate stretching curves at RHO-points"
-        nc.variables["Cs_rho"].units = "nondimensional"
-        nc.variables["Cs_rho"].valid_min = -1.0
-        nc.variables["Cs_rho"].valid_max = 0.0
-        nc.variables["Cs_rho"][:] = grdobj.Cs_r()
-
-        nc.createVariable("Cs_w", "f8", ("s_w"))
-        nc.variables["Cs_w"].long_name = "S-coordinate stretching curves at w-points"
-        nc.variables["Cs_w"].units = "nondimensional"
-        nc.variables["Cs_w"].valid_min = -1.0
-        nc.variables["Cs_w"].valid_max = 0.0
-        nc.variables["Cs_w"][:] = grdobj.Cs_w()
-
-        nc.createVariable("bry_time", "f8", ("bry_time"), zlib=True)
-        nc.variables["bry_time"].long_name = "time for boundary data"
-        nc.variables["bry_time"].units = "days"
-
-        # dictionary for the prognostic variables
-        prog_vars = OrderedDict()
-        prog_vars["u_"] = ["u2", " boundary u-momentum component", "meters second-1"]
-        prog_vars["v_"] = ["v2", " boundary v-momentum component", "meters second-1"]
-        prog_vars["ubar_"] = [
-            "u1",
-            " boundary vertically integrated u-momentum component",
-            "meters second-1",
-        ]
-        prog_vars["vbar_"] = [
-            "v1",
-            " boundary vertically integrated v-momentum component",
-            "meters second-1",
-        ]
-        prog_vars["zeta_"] = ["rho1", " boundary sea surface height", "meters"]
-        for trc in tracers:
-            if trc == "temp":
-                prog_vars["temp_"] = [
-                    "rho2",
-                    " boundary potential temperature",
-                    "Celsius",
-                ]
-            elif trc == "salt":
-                prog_vars["salt_"] = ["rho2", " boundary salinity", "psu"]
-            else:
-                prog_vars[f"{trc}_"] = ["rho2", "", ""]
-
-        # Loop over boundary
-        for boundary, flag in zip(obc_dict.keys(), obc_dict.values()):
-            if flag:
-                varlabel = "%sern" % boundary
-                for key, value in zip(prog_vars.keys(), prog_vars.values()):
-                    if "rho2" in value[0]:
-                        if boundary == "east" or boundary == "west":
-                            dims = ("bry_time", "s_rho", "eta_rho")
-                        elif boundary == "south" or boundary == "north":
-                            dims = ("bry_time", "s_rho", "xi_rho")
-                    elif "u2" in value[0]:
-                        if boundary == "south" or boundary == "north":
-                            dims = ("bry_time", "s_rho", "xi_u")
-                        else:
-                            dims = ("bry_time", "s_rho", "eta_rho")
-                    elif "v2" in value[0]:
-                        if boundary == "east" or boundary == "west":
-                            dims = ("bry_time", "s_rho", "eta_v")
-                        else:
-                            dims = ("bry_time", "s_rho", "xi_rho")
-                    elif "u1" in value[0]:
-                        if boundary == "south" or boundary == "north":
-                            dims = ("bry_time", "xi_u")
-                        else:
-                            dims = ("bry_time", "eta_rho")
-                    elif "v1" in value[0]:
-                        if boundary == "east" or boundary == "west":
-                            dims = ("bry_time", "eta_v")
-                        else:
-                            dims = ("bry_time", "xi_rho")
-                    elif "rho1" in value[0]:
-                        if boundary == "east" or boundary == "west":
-                            dims = ("bry_time", "eta_rho")
-                        elif boundary == "south" or boundary == "north":
-                            dims = ("bry_time", "xi_rho")
-                    else:
-                        raise ValueError("Unrecognized dimension key encountered")
-
-                    varname = "".join((key, "%s" % boundary))
-                    nc.createVariable(varname, "f8", dims, zlib=True)
-                    nc.variables[varname].long_name = varlabel + value[1]
-                    nc.variables[varname].units = value[2]
-
-        nc.close()
+    def create_bry(self):
+        self.bry = create_bry(self.config)
 
     def save_grid_nc(self):
         """

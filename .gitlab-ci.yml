@@ -45,6 +45,7 @@ test:
     - ./make_grid.py grid_zoom_offline.ini
     - ./download_glofas_river.py
     - ./make_ini.py
+    - ./make_bry.py
     - ./make_tides.py
   artifacts:
     paths:

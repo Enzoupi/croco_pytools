@@ -17,29 +17,65 @@ class InputData:
         self.ds = []
 
     def open_dataset(self):
-        self.ds = xr.open_dataset(self.input_file)
-        # put depth negative
-        # if self.dico["depth"] in self.ds:
-        #    depthname = self.dico["depth"]
-        #    if self.ds[depthname][0]>0:
-        #        self.ds[depthname] = self.ds[depthname] * (-1)
+        print('length :', len(self.input_file))
+        if len(self.input_file) == 1:
+            self.ds = xr.open_dataset(self.input_file[0])
+        else:
+            tmp = xr.open_mfdataset(
+                self.input_file, combine="nested", concat_dim=self.dico["time_dim"]
+            )
+            depth = tmp[self.dico["depth"]]
+            self.ds = xr.open_mfdataset(
+                self.input_file, chunks={self.dico["depth"]: len(depth)}, decode_times=True
+            )
 
-    def select_area(self, crocogrd):
+    def select_area(self, crocogrd, bry=None):
         def get_lon_convention(lonvals):
             lonmax = np.nanmax(lonvals)
             return "0_360" if lonmax > 180 else "-180_180"
 
-        # Detect croco grid longitude convention
-        croco_convention = get_lon_convention(crocogrd.lon)
-        print(f"→ CROCO longitude convention: {croco_convention}")
-        # Information about the domain
-        if croco_convention == "-180_180":
-            crosses_0 = crocogrd.lonmin() < 0 and crocogrd.lonmax() > 0
-            print(f"→ CROCO grid crosses prime meridian: {crosses_0}")
-        else:
-            crosses_dl = (crocogrd.lonmax() - crocogrd.lonmin()) > 180
-            print(f"→ CROCO grid crosses dateline: {crosses_dl}")
+        def croco_lon_conv(crocogrd):
+            # Detect croco grid longitude convention
+            croco_convention = get_lon_convention(crocogrd.lon)
+            print(f"→ CROCO longitude convention: {croco_convention}")
+            # Information about the domain
+            if croco_convention == "-180_180":
+                crosses_0 = crocogrd.lonmin() < 0 and crocogrd.lonmax() > 0
+                print(f"→ CROCO grid crosses prime meridian: {crosses_0}")
+            else:
+                crosses_dl = (crocogrd.lonmax() - crocogrd.lonmin()) > 180
+                print(f"→ CROCO grid crosses dateline: {crosses_dl}")
 
+            return croco_convention
+
+        def data_lon_conv(self, lonname, croco_convention):
+            londata = getattr(self.ds, lonname)
+            # Detect input data longitude convention
+            ds_convention = get_lon_convention(londata)
+            print(f"→ Dataset longitude convention: {ds_convention}")
+            # Normalize if conventions differ
+            if croco_convention != ds_convention:
+                print("→ Longitude conventions differ, dataset will be re-organized")
+                if croco_convention == "-180_180":
+                    new_lon = ((londata + 180) % 360) - 180
+                else:
+                    new_lon = londata % 360
+                # Sort only if needed
+                if not np.all(np.diff(new_lon) > 0):
+                    print("→ Sorting dataset by new longitude")
+                    self.ds = self.ds.assign_coords({lonname: new_lon}).sortby(new_lon)
+                else:
+                    self.ds = self.ds.assign_coords({lonname: new_lon})
+            else:
+                print("→ Longitude conventions match, no transformation needed")
+                new_lon = londata
+
+            return self.ds, new_lon
+
+        # Get CROCO convetion
+        croco_convention = croco_lon_conv(crocogrd)
+
+        # Open dataset
         self.open_dataset()
 
         for lonname, latname in zip(
@@ -47,45 +83,62 @@ class InputData:
             [self.dico["latr"], self.dico["latu"], self.dico["latv"]],
         ):
             if lonname in self.ds:
-                londata = getattr(self.ds, lonname)
-
-                # Detect input data longitude convention
-                ds_convention = get_lon_convention(londata)
-                print(f"→ Dataset longitude convention: {ds_convention}")
-
-                # Normalize if conventions differ
-                if croco_convention != ds_convention:
-                    print(
-                        "→ Longitude conventions differ, dataset will be re-organized"
-                    )
-                    if croco_convention == "-180_180":
-                        new_lon = ((londata + 180) % 360) - 180
-                    else:
-                        new_lon = londata % 360
-
-                    # Sort only if needed
-                    if not np.all(np.diff(new_lon) > 0):
-                        print("→ Sorting dataset by new longitude")
-                        self.ds = self.ds.assign_coords({lonname: new_lon}).sortby(
-                            new_lon
-                        )
-                    else:
-                        self.ds = self.ds.assign_coords({lonname: new_lon})
-                else:
-                    print("→ Longitude conventions match, no transformation needed")
-                    new_lon = londata
-
-                # Add buffer zone (e.g. slightly larger zone)
-                # to extract data around CROCO grid
-                # to be consolidated, as the factor 5 was set manually and it did not work with a factor 2 on benguela...
-                dl = 10.0 * np.abs(np.diff(new_lon)[0])
-                # dl = np.abs(new_lon[-1] - new_lon[-2]) * 2
+                # Put the dataset in the same convention than CROCO
+                self.ds, new_lon = data_lon_conv(self, lonname, croco_convention)
+                dl = 2.0 * np.abs(np.diff(new_lon)[0])
                 print("→ Buffer zone is ", dl)
+                # Add buffer zone (e.g. slightly larger zone) to extract data around CROCO grid
+                # to be consolidated, as the factor 5 was set manually and it did not work with a factor 2 on benguela...
+
+                if bry is None:
+                    lonmin = crocogrd.lonmin() - dl
+                    lonmax = crocogrd.lonmax() + dl
+                    latmin = crocogrd.latmin() - dl
+                    latmax = crocogrd.latmax() + dl
+
+                elif bry == "east":
+                    lonmin = crocogrd.lonmax() - dl
+                    lonmax = crocogrd.lonmax() + dl
+                    latmin = crocogrd.latmin() - dl
+                    latmax = crocogrd.latmax() + dl
+
+                elif bry == "west":
+                    lonmin = crocogrd.lonmin() - dl
+                    lonmax = crocogrd.lonmin() + dl
+                    latmin = crocogrd.latmin() - dl
+                    latmax = crocogrd.latmax() + dl
+
+                elif bry == "south":
+                    lonmin = crocogrd.lonmin() - dl
+                    lonmax = crocogrd.lonmax() + dl
+                    latmin = crocogrd.latmin() - dl
+                    latmax = crocogrd.latmin() + dl
+
+                elif bry == "north":
+                    lonmin = crocogrd.lonmin() - dl
+                    lonmax = crocogrd.lonmax() + dl
+                    latmin = crocogrd.latmax() - dl
+                    latmax = crocogrd.latmax() + dl
+
+                # Note: in the previous version of the tools bdy was selected on rho,u,v points.
+                #       here I have chosen to search for rho points only, then put the interpolated
+                #       to u,v grid if necessary.
+
+                print(
+                    "→ Input data extracted within ",
+                    lonmin,
+                    "_",
+                    lonmax,
+                    "\n                             ",
+                    latmin,
+                    "_",
+                    latmax,
+                )
 
                 # Select sub-domain around the croco grid area
                 self.ds = self.ds.sel(
                     {
-                        latname: slice(crocogrd.latmin() - dl, crocogrd.latmax() + dl),
-                        lonname: slice(crocogrd.lonmin() - dl, crocogrd.lonmax() + dl),
+                        latname: slice(latmin, latmax),
+                        lonname: slice(lonmin, lonmax),
                     }
                 )
