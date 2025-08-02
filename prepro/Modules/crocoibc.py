@@ -21,8 +21,8 @@ class CrocoIBC(object):
         self.hc = None
         self.N = None
         self.sc_r = None
-        self.scrumt = None
-        self.oceant = None
+        self.scrumt = []
+        self.oceant = []
         self.tstart = None
         self.tend = None
         self.grid = CrocoGrid()
@@ -130,12 +130,13 @@ class CrocoIBC(object):
     def s_w(self):
         return (np.arange(self.N + 1, dtype=np.float64) - self.N) / self.N
 
-    def save(self, config, datename, ibc="ini"):
-        def define_global_attributes(nc, self, config, ibc):
+    def create_file(self, crocogrd, config, filename, ibc="ini"):
+
+        def define_global_attributes(self, nc, config):
             nc.setncatts(
                 {
                     "created": datetime.now().isoformat(),
-                    "type": f"CROCO file produced by make_{ibc}.py",
+                    "type": "CROCO file produced by croco_pytools",
                     "Input_data_type": config["IBC_Options"]["input_reader"],
                     "grd_file": self.grid.grid_file,
                     "hc": self.hc,
@@ -149,8 +150,8 @@ class CrocoIBC(object):
             )
             return nc
 
-        def define_fixed_dimensions(nc, self):
-            ny, nx = self.grid.lon.shape
+        def define_fixed_dimensions(self, nc):
+            ny, nx = crocogrd.lon.shape
             nc.createDimension("xi_rho", nx)
             nc.createDimension("xi_u", nx - 1)
             nc.createDimension("eta_rho", ny)
@@ -161,7 +162,7 @@ class CrocoIBC(object):
 
             return nc
 
-        def write_vertical_coordinates(nc, self):
+        def write_vertical_coordinates(self, nc):
             zvars = {
                 "s_rho": (self.s_rho(), "S-coordinate at RHO-points"),
                 "Cs_rho": (self.Cs_r(), "S-coordinate stretching curves at RHO-points"),
@@ -204,7 +205,27 @@ class CrocoIBC(object):
 
             return nc
 
-        def ini_vars(nc, self, config):
+        def def_ini_vars(self, nc, config):
+
+            # Time
+            timedim = "time"
+            scrum_units = (
+                f"seconds since {config['IBC_Time_origin']['Yorig']}-"
+                f"{config['IBC_Time_origin']['Morig']:02d}-"
+                f"{config['IBC_Time_origin']['Dorig']:02d} "
+                f"{config['IBC_Time_origin']['Horig']:02d}:00:00"
+            )
+            time_vars = {
+                "ocean_time": ("time since initialization", "seconds"),
+                "scrum_time": ("time since initialization", scrum_units),
+            }
+
+            nc.createDimension(timedim, None)
+            for name, (desc, units) in time_vars.items():
+                var = nc.createVariable(name, "f8", (timedim,), zlib=True)
+                var.long_name = desc
+                var.units = units
+
             # Define variables
             prog_vars = OrderedDict(
                 {
@@ -256,22 +277,25 @@ class CrocoIBC(object):
                 var.long_name = long_name
                 var.units = units
 
-            # Fill variables with data
-            nc.variables["zeta"][0, :, :] = self.zeta[0] * self.grid.maskr
-
-            for tracer in config["IBC_Options"]["tracers"]:
-                nc.variables[tracer][0, :, :, :] = (
-                    getattr(self, tracer)[0] * self.mask3d()
-                )
-
-            nc.variables["u"][0, :, :, :] = self.u[0] * self.umask3d()
-            nc.variables["v"][0, :, :, :] = self.v[0] * self.vmask3d()
-            nc.variables["ubar"][0, :, :] = self.ubar[0] * self.grid.umask
-            nc.variables["vbar"][0, :, :] = self.vbar[0] * self.grid.vmask
-
             return nc
 
-        def bry_vars(nc, self, config):
+        def def_bry_vars(self, nc, config):
+
+            # Time
+            timedim = "bry_time"
+            timename = "bry_time"
+            bry_time_units = (
+                f"days since {config['IBC_Time_origin']['Yorig']}-"
+                f"{config['IBC_Time_origin']['Morig']:02d}-"
+                f"{config['IBC_Time_origin']['Dorig']:02d} "
+                f"{config['IBC_Time_origin']['Horig']:02d}:00:00"
+            )
+            nc.createDimension(timedim, None)
+            nc.createVariable(timename, "f8", (timedim), zlib=True)
+            nc.variables[timename].long_name = "time for boundary data"
+            nc.variables[timename].units = bry_time_units
+            nc.variables[timename].cycle = config["IBC_Options"]["cycle_bry"]
+
             # Define variables
             prog_vars = OrderedDict(
                 {
@@ -302,30 +326,6 @@ class CrocoIBC(object):
                 else:
                     prog_vars[trc] = ["rho2", "", ""]
 
-            # Set 2D/3D slicing indices per boundary
-            slicing_map = {
-                "west": {
-                    "4D": (slice(None), slice(None), slice(None), 0),
-                    "3D": (slice(None), slice(None), 0),
-                    "2D": (slice(None), 0),
-                },
-                "east": {
-                    "4D": (slice(None), slice(None), slice(None), -1),
-                    "3D": (slice(None), slice(None), -1),
-                    "2D": (slice(None), -1),
-                },
-                "south": {
-                    "4D": (slice(None), slice(None), 0, slice(None)),
-                    "3D": (slice(None), 0, slice(None)),
-                    "2D": (0, slice(None)),
-                },
-                "north": {
-                    "4D": (slice(None), slice(None), -1, slice(None)),
-                    "3D": (slice(None), -1, slice(None)),
-                    "2D": (-1, slice(None)),
-                },
-            }
-
             # Loop over boundaries
             obc_dict = config["IBC_Options"]["obc_dict"]
             for boundary, flag in zip(obc_dict.keys(), obc_dict.values()):
@@ -352,102 +352,121 @@ class CrocoIBC(object):
 
                 if flag:
                     varlabel = "%sern" % boundary
-                    slices4D = slicing_map[boundary]["4D"]
-                    slices3D = slicing_map[boundary]["3D"]
-                    slices2D = slicing_map[boundary]["2D"]
 
                     # Create variables
                     for varname, (typekey, long_name, units) in prog_vars.items():
                         dims = dim_map.get(typekey)
                         if dims is None:
                             raise ValueError(
-                                f"Unknown grid type {typekey} for variable {varname}"
+                                f"Unknown grid type {typekey} for variable {varname}{boundary}"
                             )
-                        var = nc.createVariable(varname, "f8", dims, zlib=True)
+                        vname = varname + boundary
+                        var = nc.createVariable(vname, "f8", dims, zlib=True)
                         var.long_name = varlabel + long_name
                         var.units = units
 
-                    # Fill variables with data
-                    ntime = self.zeta.shape()[0]
-                    nc.variables[f"zeta_{boundary}"][:] = self.zeta[slices3D] * np.tile(
-                        self.grid.maskr[slices2D], (ntime, 1)
-                    )
-                    for tracer in config["IBC_Options"]["tracers"]:
-                        nc.variables[f"{tracer}_{boundary}"][:] = getattr(self, tracer)[
-                            slices4D
-                        ] * np.tile(self.mask3d()[slices3D], (ntime, 1, 1))
-                    nc.variables[f"u_{boundary}"][:] = self.u[slices4D] * np.tile(
-                        self.umask3d()[slices3D], (ntime, 1, 1)
-                    )
-                    nc.variables[f"v_{boundary}"][:] = self.v[slices4D] * np.tile(
-                        self.vmask3d()[slices3D], (ntime, 1, 1)
-                    )
-                    nc.variables[f"ubar_{boundary}"][:] = self.ubar[slices3D] * np.tile(
-                        self.grid.umask[slices2D], (ntime, 1)
-                    )
-                    nc.variables[f"vbar_{boundary}"][:] = self.vbar[slices3D] * np.tile(
-                        self.grid.vmask[slices2D], (ntime, 1)
-                    )
-
             return nc
-
-        # Format filename
-        if ibc == "ini":
-            filename = config["IBC_Files"]["ini_file"]
-        elif ibc == "bry":
-            filename = config["IBC_Files"]["bry_file"]
-
-        filename = filename.replace(
-            ".nc", f"_{config['IBC_Options']['input_reader']}_{datename}.nc"
-        )
 
         # Start writing netcdf file
         print("Writing CROCO file: %s" % filename)
         nc = netcdf.Dataset(filename, "w", format="NETCDF4")
         # Global attributes
-        nc = define_global_attributes(nc, self, config, ibc)
+        nc = define_global_attributes(self, nc, config)
         # Fixed dimensions
-        nc = define_fixed_dimensions(nc, self)
+        nc = define_fixed_dimensions(self, nc)
         # Vertical coordinates
-        nc = write_vertical_coordinates(nc, self)
-
-        # Writing time dimension and variables
-        if ibc == "ini":
-            timedim = "time"
-            scrum_units = (
-                f"seconds since {config['IBC_Time_origin']['Yorig']}-"
-                f"{config['IBC_Time_origin']['Morig']:02d}-"
-                f"{config['IBC_Time_origin']['Dorig']:02d} "
-                f"{config['IBC_Time_origin']['Horig']:02d}:00:00"
-            )
-            time_vars = {
-                "ocean_time": (self.oceant, "time since initialization", "seconds"),
-                "scrum_time": (self.scrumt, "time since initialization", scrum_units),
-            }
-        elif ibc == "bry":
-            timedim = "bry_time"
-            bry_time_units = (
-                f"days since {config['IBC_Time_origin']['Yorig']}-"
-                f"{config['IBC_Time_origin']['Morig']:02d}-"
-                f"{config['IBC_Time_origin']['Dorig']:02d} "
-                f"{config['IBC_Time_origin']['Horig']:02d}:00:00"
-            )
-            time_vars = {
-                "bry_time": (self.oceant, "time for boundary data", bry_time_units)
-            }
-
-        nc.createDimension(timedim, None)
-        for name, (val, desc, units) in time_vars.items():
-            var = nc.createVariable(name, "f8", (timedim,), zlib=True)
-            var.long_name = desc
-            var.units = units
-            var[:] = val
-            if ibc == "bry":
-                nc.variables["bry_time"].cycle = config["IBC_Option"]["cycle_bry"]
+        nc = write_vertical_coordinates(self, nc)
 
         if ibc == "ini":
-            nc = ini_vars(nc, self, config)
-        elif ibc == "bry":
-            nc = bry_vars(nc, self, config)
+            nc = def_ini_vars(self, nc, config)
+        else:
+            nc = def_bry_vars(self, nc, config)
 
         nc.close()
+        
+    def fill_file(self, filename, config, ibc):
+
+        def fill_ini_vars(self, nc, config):
+
+            # Time
+            nc.variables["ocean_time"][0] = self.oceant
+            nc.variables["scrum_time"][0] = self.scrumt
+
+            # Fill variables with data
+            nc.variables["zeta"][0, :, :] = self.zeta[0] * self.grid.maskr
+
+            for tracer in config["IBC_Options"]["tracers"]:
+                nc.variables[tracer][0, :, :, :] = (
+                    getattr(self, tracer)[0] * self.mask3d()
+                )
+
+            nc.variables["u"][0, :, :, :] = self.u[0] * self.umask3d()
+            nc.variables["v"][0, :, :, :] = self.v[0] * self.vmask3d()
+            nc.variables["ubar"][0, :, :] = self.ubar[0] * self.grid.umask
+            nc.variables["vbar"][0, :, :] = self.vbar[0] * self.grid.vmask
+
+            return nc
+
+        def fill_bry_vars(self, nc, config, boundary):
+
+            # Time
+            nc.variables["bry_time"][:] = self.oceant
+
+            # Set 2D/3D slicing indices per boundary
+            slicing_map = {
+                "west": {
+                    "4D": (slice(None), slice(None), slice(None), 0),
+                    "3D": (slice(None), slice(None), 0),
+                    "2D": (slice(None), 0),
+                },
+                "east": {
+                    "4D": (slice(None), slice(None), slice(None), -1),
+                    "3D": (slice(None), slice(None), -1),
+                    "2D": (slice(None), -1),
+                },
+                "south": {
+                    "4D": (slice(None), slice(None), 0, slice(None)),
+                    "3D": (slice(None), 0, slice(None)),
+                    "2D": (0, slice(None)),
+                },
+                "north": {
+                    "4D": (slice(None), slice(None), -1, slice(None)),
+                    "3D": (slice(None), -1, slice(None)),
+                    "2D": (-1, slice(None)),
+                },
+            }
+            slices4D = slicing_map[boundary]["4D"]
+            slices3D = slicing_map[boundary]["3D"]
+            slices2D = slicing_map[boundary]["2D"]
+
+            # Fill variables with data
+            ntime = np.shape(self.zeta)[0]
+            nc.variables[f"zeta_{boundary}"][:] = self.zeta[slices3D] * np.tile(
+                self.grid.maskr[slices2D], (ntime, 1)
+            )
+            print(config["IBC_Options"]["tracers"])
+            for tracer in config["IBC_Options"]["tracers"]:
+                nc.variables[f"{tracer}_{boundary}"][:] = getattr(self, tracer)[
+                    slices4D
+                ] * np.tile(self.mask3d()[slices3D], (ntime, 1, 1))
+            nc.variables[f"u_{boundary}"][:] = self.u[slices4D] * np.tile(
+                self.umask3d()[slices3D], (ntime, 1, 1)
+            )
+            nc.variables[f"v_{boundary}"][:] = self.v[slices4D] * np.tile(
+                self.vmask3d()[slices3D], (ntime, 1, 1)
+            )
+            nc.variables[f"ubar_{boundary}"][:] = self.ubar[slices3D] * np.tile(
+                self.grid.umask[slices2D], (ntime, 1)
+            )
+            nc.variables[f"vbar_{boundary}"][:] = self.vbar[slices3D] * np.tile(
+                self.grid.vmask[slices2D], (ntime, 1)
+            )
+            return nc
+
+        nc = netcdf.Dataset(filename, "a")
+        if ibc == "ini":
+            nc = fill_ini_vars(self, nc, config)
+        else:
+            nc = fill_bry_vars(self, nc, config, ibc)
+        nc.close()
+

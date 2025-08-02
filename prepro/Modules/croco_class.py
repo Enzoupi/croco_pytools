@@ -75,7 +75,7 @@ class CROCO:
         )
         return ax
 
-    def plot_grid_outline_zoom(self, proj=ccrs.PlateCarree(), plot_mesh=False):
+    def plot_grid_outline_zoom(self, proj=ccrs.PlateCarree(), plot_mesh=False, **kwargs):
         prt = CrocoGrid()
         prt.read(self.config["Grid_Zoom_Params"]["parent_grid"])
 
@@ -87,20 +87,20 @@ class CROCO:
             prt,
             figure,
             ax,
-            shp_file=None,
             zview="grid_outline",
             plot_shape=True,
             plot_mesh=plot_mesh,
+            **kwargs
         )
 
         ax, cb, _ = plot_grid(
             self.grid,
             figure,
             ax,
-            shp_file=None,
             zview="grid_outline",
             plot_shape=True,
             plot_mesh=plot_mesh,
+            **kwargs
         )
 
         ax = self.plot_extent_prt(prt, ax)
@@ -164,9 +164,8 @@ class CROCO:
             self.grid,
             figure,
             ax,
-            shp_file=None,
             zview="grid_outline",
-            plot_shape=True,
+            plot_shape=False,
             plot_mesh=plot_mesh,
         )
         # zoom topo
@@ -174,9 +173,8 @@ class CROCO:
             self.grid,
             figure,
             ax,
-            shp_file=self.config["Grid_Files"]["shp_file"],
             zview="h",
-            plot_shape=True,
+            plot_shape=False,
             plot_mask=True,
             plot_mesh=plot_mesh,
             cb=cb_prt,

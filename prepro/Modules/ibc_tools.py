@@ -1,7 +1,6 @@
 import numpy as np
 import xarray as xr
 from datetime import datetime, timedelta
-from pylab import date2num
 from dateutil.relativedelta import relativedelta
 import glob as glob
 import Modules.readers as readers
@@ -11,6 +10,8 @@ from Modules.input_class import InputData
 from Modules.interp_tools import interp_horiz, interp_horiz_var3D
 import Modules.sigmagrid_tools as sig_tools
 import Modules.Cgrid_transformation_tools as grd_tools
+import time
+import copy
 
 
 def create_ini(config):
@@ -54,20 +55,56 @@ def create_ini(config):
     crocovars.Cs_r()
     crocovars.Cs_w()
 
+    start_time = time.time()
     # Compute all variables: ssh, tracers, u and v
-    print("myds is ", myds)
-    print("myds[0] is ", myds[0])
     crocovars = compute_ibc_core(
         config, myds, crocogrd, crocovars, time=config["IBC_Options"]["tndx"]
     )
 
-    # Handle initial time
-    crocovars.scrumt, crocovars.oceant, crocovars.tstart, crocovars.tend = (
-        handle_time_ini(config)
+    end_time = time.time()
+    elapsed = end_time - start_time
+    print(f"compute_ibc_core took {elapsed:.4f} seconds")
+
+    # Create reference time
+    reftime = np.datetime64(
+        datetime(
+            config["IBC_Time_origin"]["Yorig"],
+            config["IBC_Time_origin"]["Morig"],
+            config["IBC_Time_origin"]["Dorig"],
+            config["IBC_Time_origin"]["Horig"],
+        )
     )
 
+    ini_time = np.datetime64(
+        datetime(
+        int(config["IBC_Dates"]["Yini"]),
+        int(config["IBC_Dates"]["Mini"]),
+        int(config["IBC_Dates"]["Dini"]),
+        int(config["IBC_Dates"]["Hini"]),
+        )
+    )
+
+    # Compute tstart in days
+    crocovars.tstart = (ini_time - reftime).astype("timedelta64[D]").astype(int)
+    # Convert to seconds
+    crocovars.scrumt.append(crocovars.tstart * 86400)
+    crocovars.oceant.append(crocovars.tstart * 86400)
+    crocovars.tend = 0.0
+
+    # # Handle initial time
+    # crocovars.scrumt, crocovars.oceant, crocovars.tstart, crocovars.tend = (
+    #     handle_time_ini(config)
+    # )
+
+    # Save file
     datename = f"Y{config['IBC_Dates']['Yini']}M{config['IBC_Dates']['Mini']:02d}"
-    crocovars.save(config, datename, ibc="ini")
+    filename = config["IBC_Files"]["ini_file"]
+    filename = filename.replace(
+        ".nc", f"_{config['IBC_Options']['input_reader']}_{datename}.nc"
+    )
+
+    crocovars.create_file(crocogrd, config, filename, ibc="ini")
+    crocovars.fill_file(filename, config, ibc="ini")
 
     return crocovars
 
@@ -97,7 +134,8 @@ def create_bry(config):
     print("  Read data type " + config["IBC_Options"]["input_reader"])
     dico = readers.lookvar("IBC", config["IBC_Options"]["input_reader"])
 
-    # Create reference time
+    # Create reference time 
+    # TODO read the time origin directly in the netcdf file no?? + if data are read with xarray, time origin is already correctly read....
     reftime = np.datetime64(
         datetime(
             config["IBC_Time_origin"]["Yorig"],
@@ -112,9 +150,10 @@ def create_bry(config):
 
     # Loop on boundaries
     obc_dict = config["IBC_Options"]["obc_dict"]
-    print(obc_dict)
+    indx_bry = 0
     for boundary, is_open in zip(obc_dict.keys(), obc_dict.values()):
         if is_open:
+            print("  Processing boundary ", boundary)
             # Read datasets over the area of interest
             myds_area = []
             for ds in list_datasets:
@@ -132,35 +171,44 @@ def create_bry(config):
                 # Extract time slice of interest
                 myds = []
                 for ds in myds_area:
-                    myds.append(
-                        extract_dataset_timeslice(
+                    ds_tmp = extract_dataset_timeslice(
                             ds.ds, start, end, times, timename, timedim
                         )
-                    )
+                    myds.append(InputData(dico=ds.dico, input_file=ds.input_file, ds=ds_tmp.load()))
 
                 # Create CROCO class for IBC variables
                 crocovars = create_CrocoIBC(config)
-                crocovars.grid = crocogrd
+                crocogrd_copy = copy.deepcopy(crocogrd)
+                crocovars.grid = crocogrd_copy.select_boundary(boundary)
                 crocovars.Cs_r()
                 crocovars.Cs_w()
 
                 # Loop on each time
-                for tt in range(len(getattr(getattr(myds[0], dico["ssh"]), timename))):
+                for tt in range(len(getattr(getattr(myds[0].ds, dico["ssh"]), timename))):
+                    print('  Computing time: ', tt)
+
+                    start_time = time.time()
+
                     # Compute all variables: ssh, tracers, u and v
                     crocovars = compute_ibc_core(
                         config,
                         myds,
-                        crocogrd,
+                        crocovars.grid,
                         crocovars,
-                        time=config["IBC_Options"]["tndx"],
+                        time=tt,
                     )
 
-                    mytime = (getattr(getattr(myds[0], dico["ssh"]), timename)[tt] - reftime) / np.timedelta64(
+                    end_time = time.time()
+                    elapsed = end_time - start_time
+                    print(f"compute_ibc_core took {elapsed:.4f} seconds")
+
+                    mytime = (getattr(getattr(myds[0].ds, dico["ssh"]), timename)[tt] - reftime) / np.timedelta64(
                         1, "D"
                     )
+                    print('  mytime is: ', mytime)
                     crocovars.oceant.append(mytime)
 
-                varlist = config["IBC_Options"]["tracers"]
+                varlist = config["IBC_Options"]["tracers"].copy()
                 for var in ["zeta", "u", "v", "ubar", "vbar"]:
                     varlist.append(var)
                 for var in varlist:
@@ -179,17 +227,24 @@ def create_bry(config):
                         f"Invalid date_fmt: {date_fmt}. Choose from MONTHLY, YEARLY, FULL."
                     )
 
-                # Handle time
-                crocovars.scrumt, crocovars.oceant, crocovars.tstart, crocovars.tend = (
-                    handle_time_ini(config)
+                # Save file
+                print("  Writing boundary ", boundary)
+                filename = config["IBC_Files"]["bry_file"]
+                filename = filename.replace(
+                    ".nc", f"_{config['IBC_Options']['input_reader']}_{datename}.nc"
                 )
-                crocovars.save(config, datename, ibc="bry")
+                if indx_bry ==0 :
+                    crocovars.create_file(crocogrd, config, filename, ibc=boundary)
+                crocovars.fill_file(filename, config, ibc=boundary)
+        del crocovars        
+        indx_bry += 1
 
 
 def compute_ibc_core(config, myds, crocogrd, crocovars, time=0):
+
     # Deal with SSH
     indx = 0
-    zeta = get_ssh(myds[indx], crocogrd, time=time)
+    zeta, extrapolator_zeta = get_ssh(myds[indx], crocogrd, time=time)
     crocovars.zeta.append(zeta)
 
     # Compute depth (z) of sigma coords for vertical interpolations (needs SSH)
@@ -199,13 +254,15 @@ def compute_ibc_core(config, myds, crocogrd, crocovars, time=0):
     # Deal with tracers
     for tracer in config["IBC_Options"]["tracers"]:
         indx += 1
-        mytracer = get_tracer(
-            config, myds, z_rho, crocogrd, tracer, indx=indx, time=time
+        if indx == 1:
+            extrapolator_z = None
+        mytracer, extrapolator_z = get_tracer(
+            config, myds, z_rho, crocogrd, tracer, extrapolator=extrapolator_z, indx=indx, time=time
         )
         getattr(crocovars, tracer).append(mytracer)
 
     # Deal with u, v (vectors)
-    u, v, ubar, vbar = get_uv(config, myds, z_rho, z_w, crocogrd, indx=indx, time=time)
+    u, v, ubar, vbar = get_uv(config, myds, z_rho, z_w, crocogrd, extrapolator=None, indx=indx, time=time)
     crocovars.u.append(u)
     crocovars.v.append(v)
     crocovars.ubar.append(ubar)
@@ -343,7 +400,7 @@ def get_var(myds, crocogrd=None, var=None, time=0):
     return myvar
 
 
-def get_ssh(myds, grid, time=0):
+def get_ssh(myds, grid, extrapolator=None, time=0):
     """
     Manage ssh interpolation onto croco grid:
          - extract input data around croco grid,
@@ -351,14 +408,15 @@ def get_ssh(myds, grid, time=0):
     """
     # Get ssh
     myvar = get_var(myds, crocogrd=grid, var="ssh", time=time)
+
     # Interpolate ssh
     print("-- Interpolate ssh")
-    ssh, Ngood = interp_horiz(myvar, grid)
+    ssh, nearest = interp_horiz(myvar, grid, prep_extrapolator=extrapolator)
 
-    return ssh
+    return ssh, nearest
 
 
-def get_3dfield(myds, z_rho, crocogrd, field, Nzgoodmin=4, time=0):
+def get_3dfield(myds, z_rho, crocogrd, field, Nzgoodmin=4, extrapolator=None, time=0):
     """
     Manage tracer interpolation onto croco grid:
          - extract input data around croco grid,
@@ -368,12 +426,16 @@ def get_3dfield(myds, z_rho, crocogrd, field, Nzgoodmin=4, time=0):
     """
     # Get tracer
     myvar = get_var(myds, crocogrd=crocogrd, var=field, time=time)
+
     # Interpolate horizontally on each z level
     print("-- Interpolate " + field + " from OGCM to CROCO grid on each z level")
-    vertvar, Z = interp_horiz_var3D(myvar, crocogrd, Nzgoodmin=Nzgoodmin)
+    vertvar, Z, extrapolator_z = interp_horiz_var3D(myvar, crocogrd, Nzgoodmin=Nzgoodmin, prep_extrapolator=extrapolator)
+
     # z to sigma interpolation
     print("--Interpolate " + field + " on sigma levels")
     field_ok = sig_tools.ztosigma(vertvar, Z, z_rho)
+
+    # OLD VERSION # TODO to be discussed... if shift to  u/v should be done before/after interp
     # if field == "u":
     #     field_ok = sig_tools.ztosigma(vertvar, Z, grd_tools.rho2u(crocovars.z_rho))
     # elif field =="v":
@@ -381,10 +443,10 @@ def get_3dfield(myds, z_rho, crocogrd, field, Nzgoodmin=4, time=0):
     # else:
     #     field_ok = sig_tools.ztosigma(vertvar, Z, crocovars.z_rho)
 
-    return myvar, field_ok
+    return myvar, field_ok, extrapolator_z
 
 
-def get_tracer(config, myds, z_rho, crocogrd, tracer, indx=0, time=0):
+def get_tracer(config, myds, z_rho, crocogrd, tracer, extrapolator=None, indx=0, time=0):
     """
     Function to interpolate tracers from OGCM to CROCO grid.
     What it doed:
@@ -397,19 +459,19 @@ def get_tracer(config, myds, z_rho, crocogrd, tracer, indx=0, time=0):
     else:
         myds_trac = myds[0]
     # Get tracer
-    _, mytracer = get_3dfield(
+    _, mytracer, extrapolator_z = get_3dfield(
         myds_trac,
         z_rho,
         crocogrd,
         tracer,
         Nzgoodmin=config["IBC_Options"]["Nzgoodmin"],
+        extrapolator=extrapolator,
         time=time,
     )
 
-    return mytracer
+    return mytracer, extrapolator_z
 
-
-def get_uv(config, myds, z_rho, z_w, crocogrd, indx=3, time=0):
+def get_uv(config, myds, z_rho, z_w, crocogrd, extrapolator=None, indx=3, time=0):
     """
     Function to interpolate u and v from OGCM to CROCO grid.
     What it doed:
@@ -448,12 +510,13 @@ def get_uv(config, myds, z_rho, z_w, crocogrd, indx=3, time=0):
             myds_uv = myds[0]
 
         # Get variable
-        myvel, vel_sigma = get_3dfield(
+        myvel, vel_sigma, extrapolator_z = get_3dfield(
             myds_uv,
             z_rho,
             crocogrd,
             vel,
             Nzgoodmin=config["IBC_Options"]["Nzgoodmin"],
+            extrapolator=extrapolator,
             time=time,
         )
 
@@ -461,7 +524,7 @@ def get_uv(config, myds, z_rho, z_w, crocogrd, indx=3, time=0):
         velbar_ogcm = compute_velbar_ogcm(myvel)
 
         # Interpolate ubar, vbar from OGCM to CROCO grid
-        velbar_ogcm_interp, Ngood = interp_horiz(velbar_ogcm, crocogrd)
+        velbar_ogcm_interp, extrapolator_velbar = interp_horiz(velbar_ogcm, crocogrd, prep_extrapolator=None)
 
         # Correct horizontal velocities according to OGCM transport
         # i.e. remove the intergrated sigma tranport and add the OGCM transport
@@ -591,56 +654,37 @@ def define_time_segments(config, ds, timename):
             f"Invalid date_fmt: {date_fmt}. Choose from MONTHLY, YEARLY, FULL."
         )
 
-    # # Check range availability
-    # print("Time range requested is: ", np.datetime64(date_start), '-', np.datetime64(date_start))
-    # print("Time range available is: ", np.min(times), '-', np.max(times))
-    # if not (
-    #     np.min(times) <= np.datetime64(date_start)
-    #     and np.max(times) >= np.datetime64(date_end)
-    # ):
-    #     raise ValueError("Requested date range not fully available")
-
-    # current = date_start.replace(day=1, hour=config["IBC_Dates"]["Hstart"])
-    # if date_fmt == "MONTHLY":
-    #     while current <= date_end:
-    #         seg_end = current + relativedelta(
-    #             months=1, days=-1, hours=config["IBC_Dates"]["Hstart"]
-    #         )
-    #         segments.append((current, min(seg_end, date_end)))
-    #         current += relativedelta(months=1)
-    # elif date_fmt == "YEARLY":
-    #     current = datetime(
-    #         config["IBC_Dates"]["Ystart"], 1, 1, config["IBC_Dates"]["Hstart"]
-    #     )
-    #     while current <= date_end:
-    #         seg_end = datetime(current.year, 12, 31, config["IBC_Dates"]["Hstart"])
-    #         segments.append((current, min(seg_end, date_end)))
-    #         current += relativedelta(years=1)
-    # elif date_fmt == "FULL":
-    #     segments = [(date_start, date_end)]
-    # else:
-    #     raise ValueError(
-    #         f"Invalid date_fmt: {date_fmt}. Choose from MONTHLY, YEARLY, FULL."
-    #     )
-
     return segments, times
 
-
 def extract_dataset_timeslice(myds, start, end, times, timename, timedim):
+    # Convert start and end to numpy.datetime64 for consistency
+    start_np = np.datetime64(start)
+    end_np = np.datetime64(end)
+
     # Time slice selection
-    sel = myds.sel({timename: slice(start, end)})
+    sel = myds.sel({timename: slice(start_np, end_np)})
     times_sel = getattr(sel, timename).values
     if len(times_sel) == 0:
         raise ValueError(f"No data found for segment {start} → {end}")
 
+    # Determine time step (assuming regular spacing)
+    print('times is ', times)
+    print('start is ', start_np)
+    if len(times) > 1:
+        dt = times[1] - times[0]
+    else:
+        dt = np.timedelta64(1, 'm')  # fallback default if unknown
+    print('dt is ', dt)
+
     # Find index of the start and end in the full times array
-    start_idx = np.searchsorted(times, np.datetime64(start))
-    end_idx = np.searchsorted(times, np.datetime64(end))
+    start_idx = np.searchsorted(times, np.datetime64(start_np))
+    end_idx = np.searchsorted(times, np.datetime64(end_np))
 
     # Add one step before if possible, else duplicate first timestep
     if start_idx == 0:
         print("  No earlier time step: duplicating first timestep")
         before = sel.isel({timedim: 0}).expand_dims(timedim)
+        before[timename] = [start_np - dt]
     else:
         before = myds.isel({timedim: start_idx - 1}).expand_dims(timedim)
 
@@ -648,6 +692,7 @@ def extract_dataset_timeslice(myds, start, end, times, timename, timedim):
     if end_idx >= len(times) - 1:
         print("  No later time step: duplicating last timestep")
         after = sel.isel({timedim: -1}).expand_dims(timedim)
+        after[timename] = [end_np + dt]
     else:
         after = myds.isel({timedim: end_idx + 1}).expand_dims(timedim)
 
@@ -656,26 +701,25 @@ def extract_dataset_timeslice(myds, start, end, times, timename, timedim):
 
     return result
 
-
-def handle_time_ini(config):
-    ini_date_num = datetime(
-        int(config["IBC_Dates"]["Yini"]),
-        int(config["IBC_Dates"]["Mini"]),
-        int(config["IBC_Dates"]["Dini"]),
-        int(config["IBC_Dates"]["Hini"]),
-    )
-    ini_date_num = date2num(ini_date_num) + 0.5
-    day_zero_num = datetime(
-        int(config["IBC_Time_origin"]["Yorig"]),
-        int(config["IBC_Time_origin"]["Morig"]),
-        int(config["IBC_Time_origin"]["Dorig"]),
-        int(config["IBC_Time_origin"]["Horig"]),
-    )
-    day_zero_num = date2num(day_zero_num)
-    tstart = 0
-    if ini_date_num != day_zero_num:
-        tstart = ini_date_num - day_zero_num  # days
-    scrumt = tstart * 3600 * 24  # convert in second
-    oceant = tstart * 3600 * 24
-    tend = 0.0
-    return scrumt, oceant, tstart, tend
+# def handle_time_ini(config):
+#     ini_date_num = datetime(
+#         int(config["IBC_Dates"]["Yini"]),
+#         int(config["IBC_Dates"]["Mini"]),
+#         int(config["IBC_Dates"]["Dini"]),
+#         int(config["IBC_Dates"]["Hini"]),
+#     )
+#     ini_date_num = date2num(ini_date_num) + 0.5
+#     day_zero_num = datetime(
+#         int(config["IBC_Time_origin"]["Yorig"]),
+#         int(config["IBC_Time_origin"]["Morig"]),
+#         int(config["IBC_Time_origin"]["Dorig"]),
+#         int(config["IBC_Time_origin"]["Horig"]),
+#     )
+#     day_zero_num = date2num(day_zero_num)
+#     tstart = 0
+#     if ini_date_num != day_zero_num:
+#         tstart = ini_date_num - day_zero_num  # days
+#     scrumt = tstart * 3600 * 24  # convert in second
+#     oceant = tstart * 3600 * 24
+#     tend = 0.0
+#     return scrumt, oceant, tstart, tend

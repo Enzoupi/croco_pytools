@@ -14,20 +14,28 @@ class InputData:
     def __init__(self, **kwargs):
         self.input_file = kwargs.pop("input_file", [])
         self.dico = kwargs.pop("dico", [])
-        self.ds = []
+        self.ds = kwargs.pop("ds", [])
+        #self.ds = []
 
     def open_dataset(self):
         print('length :', len(self.input_file))
-        if len(self.input_file) == 1:
-            self.ds = xr.open_dataset(self.input_file[0])
-        else:
-            tmp = xr.open_mfdataset(
-                self.input_file, combine="nested", concat_dim=self.dico["time_dim"]
-            )
-            depth = tmp[self.dico["depth"]]
-            self.ds = xr.open_mfdataset(
-                self.input_file, chunks={self.dico["depth"]: len(depth)}, decode_times=True
-            )
+
+        # First pass to inspect shape (e.g., depth dimension size)
+        tmp = xr.open_mfdataset(
+            self.input_file, 
+            combine="nested", 
+            concat_dim=self.dico["time_dim"]
+        )
+        depth = tmp[self.dico["depth"]]
+
+        # Now open with consistent Dask behavior
+        self.ds = xr.open_mfdataset(
+            self.input_file,
+            chunks={self.dico["depth"]: len(depth)},
+            decode_times=True,
+            combine="nested",
+            concat_dim=self.dico["time_dim"],
+        )
 
     def select_area(self, crocogrd, bry=None):
         def get_lon_convention(lonvals):
@@ -85,7 +93,7 @@ class InputData:
             if lonname in self.ds:
                 # Put the dataset in the same convention than CROCO
                 self.ds, new_lon = data_lon_conv(self, lonname, croco_convention)
-                dl = 2.0 * np.abs(np.diff(new_lon)[0])
+                dl = 4.0 * np.abs(np.diff(new_lon)[0])
                 print("→ Buffer zone is ", dl)
                 # Add buffer zone (e.g. slightly larger zone) to extract data around CROCO grid
                 # to be consolidated, as the factor 5 was set manually and it did not work with a factor 2 on benguela...
@@ -97,30 +105,34 @@ class InputData:
                     latmax = crocogrd.latmax() + dl
 
                 elif bry == "east":
+                    dl = dl*10
                     lonmin = crocogrd.lonmax() - dl
                     lonmax = crocogrd.lonmax() + dl
                     latmin = crocogrd.latmin() - dl
                     latmax = crocogrd.latmax() + dl
 
                 elif bry == "west":
+                    dl = dl*10
                     lonmin = crocogrd.lonmin() - dl
                     lonmax = crocogrd.lonmin() + dl
                     latmin = crocogrd.latmin() - dl
                     latmax = crocogrd.latmax() + dl
 
                 elif bry == "south":
+                    dl = dl*10
                     lonmin = crocogrd.lonmin() - dl
                     lonmax = crocogrd.lonmax() + dl
                     latmin = crocogrd.latmin() - dl
                     latmax = crocogrd.latmin() + dl
 
                 elif bry == "north":
+                    dl = dl*10
                     lonmin = crocogrd.lonmin() - dl
                     lonmax = crocogrd.lonmax() + dl
                     latmin = crocogrd.latmax() - dl
                     latmax = crocogrd.latmax() + dl
 
-                # Note: in the previous version of the tools bdy was selected on rho,u,v points.
+                # Note: TODO in the previous version of the tools bdy was selected on rho,u,v points.
                 #       here I have chosen to search for rho points only, then put the interpolated
                 #       to u,v grid if necessary.
 

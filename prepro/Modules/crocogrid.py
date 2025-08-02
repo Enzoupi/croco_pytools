@@ -61,6 +61,32 @@ class CrocoGrid(object):
     def latmax(self):
         return np.max(self.lat)
 
+    def select_boundary(self, boundary, width=3):
+        """
+        Selects and sets attributes for a specified boundary ('north', 'south', 'east', 'west').
+
+        Parameters:
+        - boundary (str): one of 'north', 'south', 'east', 'west'
+        - width (int): number of grid cells to include from the boundary
+        """
+        boundary = boundary.lower()
+        if boundary not in ("north", "south", "east", "west"):
+            raise ValueError("Boundary must be one of: 'north', 'south', 'east', 'west'")
+
+        if boundary == "north":
+            indices = np.s_[-width:, :]
+        elif boundary == "south":
+            indices = np.s_[:width, :]
+        elif boundary == "east":
+            indices = np.s_[:, -width:]
+        elif boundary == "west":
+            indices = np.s_[:, :width]
+
+        for var in ["h", "lon", "lat", "lonu", "latu", "lonv", "latv", "maskr", "umask", "vmask", "angle"]:
+            setattr(self, var, getattr(self, var)[indices])
+
+        return self
+
     def WEST_grid(self, indices=np.s_[:, 0:2]):
         """Defines some vars for Western grid
         Indices use numpy object slice to avoid eval.
