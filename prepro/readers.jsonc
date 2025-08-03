@@ -63,7 +63,8 @@
         "V_i": "vIm",
         "topor": "h",
         "topou": "hu",
-        "topov": "hv"
+        "topov": "hv",
+        "invert_phase": true
       },
       "tpxo9_lowres": {
         "lonr": "lon_z",
@@ -80,7 +81,8 @@
         "V_i": "VIm",
         "topor": "hz",
         "topou": "hu",
-        "topov": "hv"
+        "topov": "hv",
+        "invert_phase": true
       },
       "tpxo7_croco": {
         "lonr": "lon_r",
@@ -97,7 +99,8 @@
         "V_i": "v_i",
         "topor": "h",
         "topou": "h",
-        "topov": "h"
+        "topov": "h",
+        "invert_phase": true
       },
       "fes2014": {
         "lonr": "lon",
@@ -111,7 +114,8 @@
         "U_a": "Ua",
         "U_p": "Ug",
         "V_a": "Va",
-        "V_p": "Vg"
+        "V_p": "Vg",
+        "invert_phase": false
       }
     },
   

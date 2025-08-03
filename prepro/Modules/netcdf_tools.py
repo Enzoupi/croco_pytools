@@ -1,6 +1,5 @@
 import netCDF4 as netcdf
 import numpy as np
-from netCDF4 import num2date
 
 
 def read_nc(filename, varname):
@@ -80,3 +79,9 @@ def read_time_variables(filename):
     except Exception as e:
         print(f"Error reading file '{filename}': {e}")
         return None, None, None, None
+
+
+def create_nc_variable(nc, name, dtype, dims, attrs):
+    var = nc.createVariable(name, dtype, dims)
+    for k, v in attrs.items():
+        setattr(var, k, v)
