@@ -8,8 +8,9 @@ import matplotlib.pyplot as plt
 import ipywidgets as widgets
 from IPython.display import display, clear_output
 from Modules.sigmagrid_tools import scoord2z
-from prepro.Modules.utils import compute_rx0, smooth_profile_line
+from Modules.utils import compute_rx0, smooth_profile_line, realistic_topo_NC
 from Modules.plot_tools import plot_sigma
+from Modules.widget import sigma_editor_widgets
 
 
 # -------------------------------------------------------------------------------
@@ -38,12 +39,25 @@ from Modules.plot_tools import plot_sigma
 
 class SigmaVisualizer:
     def __init__(self, croco_grd_path):
-        self.croco_grd = xr.open_dataset(croco_grd_path)
-        self.h2d = self.croco_grd.hraw.values
-        self.hraw2d = self.h2d.copy()
-        self.hliss = self.croco_grd.h.values if "h" in self.croco_grd else None
-        self.eta_rho, self.xi_rho = self.h2d.shape
-        self.click_coords = (self.eta_rho // 2, self.xi_rho // 2)
+        if croco_grd_path is not None:
+            # Mode CROCO
+            self.croco_grd = xr.open_dataset(croco_grd_path)
+            self.h2d = self.croco_grd.hraw.values
+            self.hraw2d = self.h2d.copy()
+            self.hliss = self.croco_grd.h.values if "h" in self.croco_grd else None
+            self.mask_rho = self.croco_grd.mask_rho
+            self.is_croco = True
+            self.eta_rho, self.xi_rho = self.h2d.shape
+            self.click_coords = (self.eta_rho // 2, self.xi_rho // 2)
+        else:
+            # Mode bathy synthétique
+            self.is_croco = False
+            self.h1d = realistic_topo_NC()  # 1D array
+            self.hraw1d = self.h1d.copy()
+            self.h2d = None
+            self.hraw2d = None
+            self.hliss = None
+
         self.marker = None
         self.profile_line = None
         self.fig_h = None
@@ -54,100 +68,30 @@ class SigmaVisualizer:
         self._register_callbacks()
 
     def _init_widgets(self):
-        desc_style = {"description_width": "180px"}
-        layout_small = widgets.Layout(width="300px")
-        self.theta_s_slider = widgets.FloatSlider(
-            value=5.0,
-            min=0.0,
-            max=10.0,
-            step=0.1,
-            description="theta_s (surface stretch)",
-            style=desc_style,
-            layout=layout_small,
+
+        editor_box, sigma_widgets = sigma_editor_widgets(
+            croco_mode=self.is_croco,
+            grid_shape=(self.eta_rho, self.xi_rho) if self.is_croco else None,
         )
-        self.theta_b_slider = widgets.FloatSlider(
-            value=0.4,
-            min=0.0,
-            max=1.0,
-            step=0.05,
-            description="theta_b (bottom stretch)",
-            style=desc_style,
-            layout=layout_small,
-        )
-        self.hc_slider = widgets.FloatSlider(
-            value=5.0,
-            min=0.1,
-            max=50.0,
-            step=0.5,
-            description="hc (critical depth)",
-            style=desc_style,
-            layout=layout_small,
-        )
-        self.rx0_slider = widgets.FloatSlider(
-            value=0.1,
-            min=0.01,
-            max=0.2,
-            step=0.005,
-            description="Smoothing tol. (rx0)",
-            style=desc_style,
-            layout=layout_small,
-        )
-        self.N_slider = widgets.IntSlider(
-            value=20,
-            min=5,
-            max=60,
-            step=1,
-            description="Vertical levels (N)",
-            style=desc_style,
-            layout=layout_small,
-        )
-        self.length_slider = widgets.IntSlider(
-            value=20,
-            min=2,
-            max=100,
-            step=2,
-            description="Number of grid points",
-            style=desc_style,
-            layout=layout_small,
-        )
-        self.Vtransform_toggle = widgets.ToggleButtons(
-            options=[1, 2],
-            value=2,
-            description="Vtransform",
-            style=desc_style,
-            layout=layout_small,
-        )
-        self.direction_toggle = widgets.ToggleButtons(
-            options=["Row", "Column"],
-            description="Orientation:",
-            value="Row",
-            style=desc_style,
-            layout=layout_small,
-        )
-        self.show_croco_button = widgets.ToggleButton(
-            value=False,
-            description="Show CROCO Grid Profile",
-            layout=widgets.Layout(width="220px"),
-            style={"button_color": "#007acc", "font_weight": "bold"},
-        )
-        self.i_idx_input = widgets.BoundedIntText(
-            value=self.click_coords[0],
-            min=0,
-            max=self.eta_rho - 1,
-            step=1,
-            description="Index i (ligne):",
-            style=desc_style,
-            layout=widgets.Layout(width="250px"),
-        )
-        self.j_idx_input = widgets.BoundedIntText(
-            value=self.click_coords[1],
-            min=0,
-            max=self.xi_rho - 1,
-            step=1,
-            description="Index j (colonne):",
-            style=desc_style,
-            layout=widgets.Layout(width="250px"),
-        )
+
+        self.sigma_widgets = sigma_widgets
+        self.editor_box = editor_box  # Will be used in `show_widgets`
+
+        # Assign individual widgets for internal use
+        self.theta_s_slider = sigma_widgets["theta_s"]
+        self.theta_b_slider = sigma_widgets["theta_b"]
+        self.hc_slider = sigma_widgets["hc"]
+        self.rx0_slider = sigma_widgets["rx0"]
+        self.N_slider = sigma_widgets["N"]
+        self.length_slider = sigma_widgets["length"]
+        self.Vtransform_toggle = sigma_widgets["Vtransform"]
+
+        # Only if CROCO
+        if "direction" in sigma_widgets:
+            self.direction_toggle = sigma_widgets["direction"]
+            self.show_croco_button = sigma_widgets["show_croco"]
+            self.i_idx_input = sigma_widgets["i_idx"]
+            self.j_idx_input = sigma_widgets["j_idx"]
 
     def _register_callbacks(self):
         for w in [
@@ -181,81 +125,130 @@ class SigmaVisualizer:
         self.fig_h.canvas.draw_idle()
 
     def _update_profile_figure(self):
-        i, j = self.click_coords
-        direction = self.direction_toggle.value
-        half_len = self.length_slider.value // 2
-        if direction == "Row":
-            start, end = max(j - half_len, 0), min(j + half_len, self.xi_rho - 1)
-            indices = np.arange(start, end + 1)
-            h_profile = self.h2d[i, start : end + 1]
-            hraw_profile = self.hraw2d[i, start : end + 1]
-            hliss_profile = (
-                self.hliss[i, start : end + 1] if self.hliss is not None else None
-            )
-            idx_center = np.where(indices == j)[0][0]
-        else:
-            start, end = max(i - half_len, 0), min(i + half_len, self.eta_rho - 1)
-            indices = np.arange(start, end + 1)
-            h_profile = self.h2d[start : end + 1, j]
-            hraw_profile = self.hraw2d[start : end + 1, j]
-            hliss_profile = (
-                self.hliss[start : end + 1, j] if self.hliss is not None else None
-            )
-            idx_center = np.where(indices == i)[0][0]
+        if self.is_croco == False:
 
-        if self.show_croco_button.value and self.hliss is not None:
-            smoothed_h = hliss_profile
-            title = f"CROCO Grid Profile | Indices {indices[0]}–{indices[-1]}"
-        else:
             smoothed_h = smooth_profile_line(
-                hraw2d=self.hraw2d,
-                i=self.click_coords[0],
-                j=self.click_coords[1],
-                direction=self.direction_toggle.value,
-                half_len=self.length_slider.value // 2,
+                hraw2d=None,
                 rfact=self.rx0_slider.value,
-                mask_rho=self.croco_grd.mask_rho,
-                lsmooth=toolsf.lsmooth,
+                hraw1d=self.hraw1d1d,  # ici on donne directement le profil
             )
+            # smoothed_h = smooth_topo(raw_h, rx0_max)
             actual_rx0 = compute_rx0(smoothed_h)
-            title = f"{direction} {indices[0]}–{indices[-1]} | rx0 ≈ {actual_rx0:.3f}"
 
-        z_smooth, Cs = scoord2z(
-            point_type="r",
-            zeta=0,
-            topo=smoothed_h,
-            theta_s=self.theta_s_slider.value,
-            theta_b=self.theta_b_slider.value,
-            N=self.N_slider.value,
-            hc=self.hc_slider.value,
-            scoord="new20008" if self.Vtransform_toggle.value == 2 else "old1994",
-        )
+            z_smooth, Cs = scoord2z(
+                point_type="r",
+                zeta=0,
+                topo=smoothed_h,
+                theta_s=self.theta_s_slider.value,
+                theta_b=self.theta_b_slider.value,
+                N=self.N_slider.value,
+                hc=self.hc_slider.value,
+                scoord="new20008" if self.Vtransform_toggle.value == 2 else "old1994",
+            )
 
-        with self.out:
-            clear_output(wait=True)
-            fig, ax = plt.subplots(figsize=(14, 6))
-            ax.plot(
-                np.arange(len(hraw_profile)),
-                -hraw_profile,
-                color="gray",
-                linestyle=":",
-                linewidth=2,
-                label="Raw bottom (hraw)",
+            fig, (ax1, ax2) = plt.subplots(2, 1, figsize=(14, 10), sharex=False)
+            plot_sigma(
+                ax1,
+                z_smooth,
+                smoothed_h,
+                title=f"Full profile | rx0 ≈ {actual_rx0:.3f}",
+                zoom=False,
             )
-            plot_sigma(ax, z_smooth, smoothed_h)
-            ax.axvline(
-                idx_center,
-                color="red",
-                linestyle="--",
-                linewidth=2,
-                label="Selected Point",
+            plot_sigma(
+                ax2, z_smooth, smoothed_h, title="Zoom on lagoon/barrier", zoom=True
             )
-            ax.set_title(title)
-            ax.set_ylabel("Depth (m)")
-            ax.set_xlabel("Horizontal Index")
-            ax.grid(True)
-            ax.legend()
+            plt.tight_layout()
             plt.show()
+
+        else:
+            i, j = self.click_coords
+            direction = self.direction_toggle.value
+            half_len = self.length_slider.value // 2
+            if direction == "Row":
+                start, end = max(j - half_len, 0), min(j + half_len, self.xi_rho - 1)
+                indices = np.arange(start, end + 1)
+                # h_profile = self.h2d[i, start : end + 1]
+                hraw_profile = self.hraw2d[i, start : end + 1]
+                hliss_profile = (
+                    self.hliss[i, start : end + 1] if self.hliss is not None else None
+                )
+                idx_center = np.where(indices == j)[0][0]
+            else:
+                start, end = max(i - half_len, 0), min(i + half_len, self.eta_rho - 1)
+                indices = np.arange(start, end + 1)
+                # h_profile = self.h2d[start : end + 1, j]
+                hraw_profile = self.hraw2d[start : end + 1, j]
+                hliss_profile = (
+                    self.hliss[start : end + 1, j] if self.hliss is not None else None
+                )
+                idx_center = np.where(indices == i)[0][0]
+
+            if self.show_croco_button.value and self.hliss is not None:
+                smoothed_h = hliss_profile
+                title = f"CROCO Grid Profile | Indices {indices[0]}–{indices[-1]}"
+            else:
+                # smoothed_h = smooth_profile_line(
+                #     hraw2d=self.hraw2d,
+                #     i=self.click_coords[0],
+                #     j=self.click_coords[1],
+                #     direction=self.direction_toggle.value,
+                #     half_len=self.length_slider.value // 2,
+                #     rfact=self.rx0_slider.value,
+                #     mask_rho=self.croco_grd.mask_rho,
+                #     #lsmooth=toolsf.lsmooth,
+                # )
+                smoothed = smooth_profile_line(
+                    hraw2d=self.hraw2d,
+                    xi_rho=self.xi_rho,
+                    eta_rho=self.eta_rho,
+                    mask_rho=self.croco_grd.mask_rho,
+                    i=self.click_coords[0],
+                    j=self.click_coords[1],
+                    direction=self.direction_toggle.value,
+                    half_len=self.length_slider.value // 2,
+                    rfact=self.rx0_slider.value,
+                )
+                actual_rx0 = compute_rx0(smoothed_h)
+                title = (
+                    f"{direction} {indices[0]}–{indices[-1]} | rx0 ≈ {actual_rx0:.3f}"
+                )
+
+            z_smooth, Cs = scoord2z(
+                point_type="r",
+                zeta=0,
+                topo=smoothed_h,
+                theta_s=self.theta_s_slider.value,
+                theta_b=self.theta_b_slider.value,
+                N=self.N_slider.value,
+                hc=self.hc_slider.value,
+                scoord="new20008" if self.Vtransform_toggle.value == 2 else "old1994",
+            )
+
+            with self.out:
+                clear_output(wait=True)
+                fig, ax = plt.subplots(figsize=(14, 6))
+                ax.plot(
+                    np.arange(len(hraw_profile)),
+                    -hraw_profile,
+                    color="gray",
+                    linestyle=":",
+                    linewidth=2,
+                    label="Raw bottom (hraw)",
+                )
+                plot_sigma(ax, z_smooth, smoothed_h)
+                ax.axvline(
+                    idx_center,
+                    color="red",
+                    linestyle="--",
+                    linewidth=2,
+                    label="Selected Point",
+                )
+                ax.set_title(title)
+                ax.set_ylabel("Depth (m)")
+                ax.set_xlabel("Horizontal Index")
+                ax.grid(True)
+                ax.legend()
+                plt.show()
 
     def _update_profile_line(self):
         if self.ax_h is None or self.click_coords is None:
@@ -305,20 +298,23 @@ class SigmaVisualizer:
         plt.show()
 
     def show_widgets(self):
-        display(
-            widgets.VBox(
-                [
-                    widgets.HBox(
-                        [self.theta_s_slider, self.theta_b_slider, self.hc_slider]
-                    ),
-                    widgets.HBox(
-                        [self.Vtransform_toggle, self.rx0_slider, self.N_slider]
-                    ),
-                    widgets.HBox([self.direction_toggle, self.length_slider]),
-                    widgets.HBox([self.i_idx_input, self.j_idx_input]),
-                    widgets.HBox([self.show_croco_button]),
-                    self.out,
-                ]
-            )
-        )
+        # display(
+        #     widgets.VBox(
+        #         [
+        #             widgets.HBox(
+        #                 [self.theta_s_slider, self.theta_b_slider, self.hc_slider]
+        #             ),
+        #             widgets.HBox(
+        #                 [self.Vtransform_toggle, self.rx0_slider, self.N_slider]
+        #             ),
+        #             widgets.HBox([self.direction_toggle, self.length_slider]),
+        #             widgets.HBox([self.i_idx_input, self.j_idx_input]),
+        #             widgets.HBox([self.show_croco_button]),
+        #             self.out,
+        #         ]
+        #     )
+        # )
+
+        display(widgets.VBox([self.editor_box, self.out]))
+
         self._update_profile_figure()
