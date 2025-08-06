@@ -15,16 +15,17 @@ class InputData:
         self.input_file = kwargs.pop("input_file", [])
         self.dico = kwargs.pop("dico", [])
         self.ds = kwargs.pop("ds", [])
-        #self.ds = []
+        # self.ds = []
 
     def open_dataset(self):
-        print('length :', len(self.input_file))
+
+        print("  Read file(s):")
+        for f in self.input_file:
+            print(f"    {f}")
 
         # First pass to inspect shape (e.g., depth dimension size)
         tmp = xr.open_mfdataset(
-            self.input_file, 
-            combine="nested", 
-            concat_dim=self.dico["time_dim"]
+            self.input_file, combine="nested", concat_dim=self.dico["time_dim"]
         )
         depth = tmp[self.dico["depth"]]
 
@@ -45,14 +46,14 @@ class InputData:
         def croco_lon_conv(crocogrd):
             # Detect croco grid longitude convention
             croco_convention = get_lon_convention(crocogrd.lon)
-            print(f"→ CROCO longitude convention: {croco_convention}")
+            print(f"  CROCO longitude convention: {croco_convention}")
             # Information about the domain
             if croco_convention == "-180_180":
                 crosses_0 = crocogrd.lonmin() < 0 and crocogrd.lonmax() > 0
-                print(f"→ CROCO grid crosses prime meridian: {crosses_0}")
+                print(f"  CROCO grid crosses prime meridian: {crosses_0}")
             else:
                 crosses_dl = (crocogrd.lonmax() - crocogrd.lonmin()) > 180
-                print(f"→ CROCO grid crosses dateline: {crosses_dl}")
+                print(f"  CROCO grid crosses dateline: {crosses_dl}")
 
             return croco_convention
 
@@ -60,22 +61,22 @@ class InputData:
             londata = getattr(self.ds, lonname)
             # Detect input data longitude convention
             ds_convention = get_lon_convention(londata)
-            print(f"→ Dataset longitude convention: {ds_convention}")
+            print(f"  Dataset longitude convention: {ds_convention}")
             # Normalize if conventions differ
             if croco_convention != ds_convention:
-                print("→ Longitude conventions differ, dataset will be re-organized")
+                print("  Longitude conventions differ, dataset will be re-organized")
                 if croco_convention == "-180_180":
                     new_lon = ((londata + 180) % 360) - 180
                 else:
                     new_lon = londata % 360
                 # Sort only if needed
                 if not np.all(np.diff(new_lon) > 0):
-                    print("→ Sorting dataset by new longitude")
+                    print("  Sorting dataset by new longitude")
                     self.ds = self.ds.assign_coords({lonname: new_lon}).sortby(new_lon)
                 else:
                     self.ds = self.ds.assign_coords({lonname: new_lon})
             else:
-                print("→ Longitude conventions match, no transformation needed")
+                print("  Longitude conventions match, no transformation needed")
                 new_lon = londata
 
             return self.ds, new_lon
@@ -91,12 +92,18 @@ class InputData:
             [self.dico["latr"], self.dico["latu"], self.dico["latv"]],
         ):
             if lonname in self.ds:
+                print("\n  Checking data longitude coordinate: ", lonname)
+                print("  Manage longitude conventions")
                 # Put the dataset in the same convention than CROCO
                 self.ds, new_lon = data_lon_conv(self, lonname, croco_convention)
-                dl = 4.0 * np.abs(np.diff(new_lon)[0])
-                print("→ Buffer zone is ", dl)
-                # Add buffer zone (e.g. slightly larger zone) to extract data around CROCO grid
+
+                # Add buffer zone (e.g. slightly larger zone) to extract data around CROCO grid or boundary
                 # to be consolidated, as the factor 5 was set manually and it did not work with a factor 2 on benguela...
+                dl = 4.0 * np.abs(np.diff(new_lon)[0])
+                print(
+                    "  Add buffer zone (e.g. slightly larger zone) to extract data around CROCO grid or boundary. Buffer zone size is: ",
+                    dl,
+                )
 
                 if bry is None:
                     lonmin = crocogrd.lonmin() - dl
@@ -105,28 +112,28 @@ class InputData:
                     latmax = crocogrd.latmax() + dl
 
                 elif bry == "east":
-                    dl = dl*10
+                    dl = dl * 10
                     lonmin = crocogrd.lonmax() - dl
                     lonmax = crocogrd.lonmax() + dl
                     latmin = crocogrd.latmin() - dl
                     latmax = crocogrd.latmax() + dl
 
                 elif bry == "west":
-                    dl = dl*10
+                    dl = dl * 10
                     lonmin = crocogrd.lonmin() - dl
                     lonmax = crocogrd.lonmin() + dl
                     latmin = crocogrd.latmin() - dl
                     latmax = crocogrd.latmax() + dl
 
                 elif bry == "south":
-                    dl = dl*10
+                    dl = dl * 10
                     lonmin = crocogrd.lonmin() - dl
                     lonmax = crocogrd.lonmax() + dl
                     latmin = crocogrd.latmin() - dl
                     latmax = crocogrd.latmin() + dl
 
                 elif bry == "north":
-                    dl = dl*10
+                    dl = dl * 10
                     lonmin = crocogrd.lonmin() - dl
                     lonmax = crocogrd.lonmax() + dl
                     latmin = crocogrd.latmax() - dl
@@ -137,7 +144,7 @@ class InputData:
                 #       to u,v grid if necessary.
 
                 print(
-                    "→ Input data extracted within ",
+                    "  Input data extracted within ",
                     lonmin,
                     "_",
                     lonmax,

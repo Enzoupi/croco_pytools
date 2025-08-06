@@ -35,7 +35,7 @@ class CrocoIBC(object):
                 raise AttributeError(f"Unknown attribute: {key}")
 
     def read(self, filename, filegrid):
-        print("Reading CROCO file: %s" % filename)
+        print("  Reading CROCO file: %s" % filename)
         nc = netcdf.Dataset(filename, "r")
         self.zeta = nc_tools.read_nc(filename, "zeta")
         self.temp = nc_tools.read_nc(filename, "temp")
@@ -139,10 +139,10 @@ class CrocoIBC(object):
                     "type": "CROCO file produced by croco_pytools",
                     "Input_data_type": config["IBC_Options"]["input_reader"],
                     "grd_file": self.grid.grid_file,
-                    "hc": self.hc,
-                    "theta_s": self.theta_s,
-                    "theta_b": self.theta_b,
-                    "Tcline": self.hc,  # hc and Tcline are the same no??
+                    "hc": float(self.hc),
+                    "theta_s": float(self.theta_s),
+                    "theta_b": float(self.theta_b),
+                    "Tcline": float(self.hc),  # hc and Tcline are the same no??
                     "Cs_r": self.Cs_r(),
                     "Cs_w": self.Cs_w(),
                     "VertCoordType": "NEW",
@@ -368,7 +368,7 @@ class CrocoIBC(object):
             return nc
 
         # Start writing netcdf file
-        print("Writing CROCO file: %s" % filename)
+        print("\n  Writing CROCO file: %s" % filename)
         nc = netcdf.Dataset(filename, "w", format="NETCDF4")
         # Global attributes
         nc = define_global_attributes(self, nc, config)
@@ -444,7 +444,6 @@ class CrocoIBC(object):
             nc.variables[f"zeta_{boundary}"][:] = self.zeta[slices3D] * np.tile(
                 self.grid.maskr[slices2D], (ntime, 1)
             )
-            print(config["IBC_Options"]["tracers"])
             for tracer in config["IBC_Options"]["tracers"]:
                 nc.variables[f"{tracer}_{boundary}"][:] = getattr(self, tracer)[
                     slices4D

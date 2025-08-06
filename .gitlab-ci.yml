@@ -43,14 +43,16 @@ test:
     - ./make_grid.py
     - ./make_grid.py grid_zoom_agrif.ini
     - ./make_grid.py grid_zoom_offline.ini
-    - ./download_glofas_river.py
     - ./make_ini.py
     - ./make_bry.py
     - ./make_tides.py
+    - ./download_glofas_river.py
   artifacts:
     paths:
       - results
+      - data/DATASETS_CROCOTOOLS
       - data/DATA_RIVER
+      - data/GLOBAL_DATASETS
     when: always
     expire_in: 1 day
 

@@ -20,6 +20,7 @@ def prepare_horiz_interp(data2d):
         (NGood, igood, ibad, extrapolator)
     """
     data = data2d.values
+
     valid_mask_arr = np.isfinite(data)
     igood = np.where(valid_mask_arr)
     ibad = np.where(~valid_mask_arr)
@@ -78,11 +79,11 @@ def interp_horiz(data2d, crocogrd, prep_extrapolator=None):
 
     if NGood == 0:
         # No good data: return nan array with target shape
-        print("\nWarning: no good data")
+        print("\n  Warning: no good data in this layer")
         tmpvar = np.full_like(crocogrd.lon, np.nan)
     elif NGood < 10:
         # Fill with mean value
-        print("\nWarning: less than 10 good values")
+        print("\n  Warning: less than 10 good values in this layer")
         data = data2d.values
         tmpvar = np.full_like(crocogrd.lon, np.nanmean(data))
     else:
@@ -152,9 +153,11 @@ def interp_horiz_var3D(data3d, crocogrd, Nzgoodmin=4, prep_extrapolator=None):
         interp_k, prep_extrap = interp_horiz(field_k, crocogrd, prep_extrapolator=prep_extrap_z)
         if prep_extrap[0] > Nzgoodmin:
             vertvar.append(interp_k)
-            prep_extrapolators.append(prep_extrap)
+            if prep_extrapolator is None:
+                prep_extrapolators.append(prep_extrap)
         else:
-            prep_extrapolators.append(None)
+            if prep_extrapolator is None:
+                prep_extrapolators.append(None)
 
     vertvar = np.array(vertvar)
 
