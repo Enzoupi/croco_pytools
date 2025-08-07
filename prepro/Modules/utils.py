@@ -52,23 +52,27 @@ def smooth_profile_line(
 
         with suppress_output():
             topo_smoothed = toolsf.lsmooth(
-                h_profile, hraw2d.min(), hraw2d.max(), rfact, mask_rho
+                h_profile, hraw1d.min(), hraw1d.max(), rfact, mask_rho
             )
-            return topo_smoothed[i, start : end + 1]
+            return topo_smoothed
 
     topo = hraw2d.copy()
     if direction == "Row":
         start = max(j - half_len, 0)
         end = min(j + half_len, xi_rho - 1)
-        h_profile = topo[i, start : end + 1]
+        # h_profile = topo[i, start : end + 1]
+        # mask_rho_profile = mask_rho[start : end + 1, j]
     else:
         start = max(i - half_len, 0)
         end = min(i + half_len, eta_rho - 1)
-        h_profile = topo[start : end + 1, j]
+        # h_profile = topo[start : end + 1, j]
+        # mask_rho_profile = mask_rho[start : end + 1, j]
     with suppress_output():
         topo_smoothed = toolsf.lsmooth(
-            h_profile, hraw2d.min(), hraw2d.max(), rfact, mask_rho
+            hraw2d, hraw2d.min(), hraw2d.max(), rfact, mask_rho
         )
+
+    # return topo_smoothed.flatten()
     if direction == "Row":
         return topo_smoothed[i, start : end + 1]
     else:

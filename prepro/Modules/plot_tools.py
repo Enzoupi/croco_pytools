@@ -241,14 +241,122 @@ def centers_to_edges(xc, yc):
 
 
 # Plot sigma levels    | Plots vertical sigma-level structure
-def plot_sigma(ax, z, h):
+# def plot_sigma(ax, z, h, title=None, zoom=False, rx0_threshold=None, actual_rx0=None):
+#     for zi in z:
+#         ax.plot(np.arange(len(h)), zi, color="royalblue", linewidth=1)
+#     ax.plot(
+#         np.arange(len(h)),
+#         -h,
+#         color="black",
+#         linewidth=2,
+#         linestyle="--",
+#         label="Smoothed bottom",
+#     )
+
+#     # -- Title --
+#     if title:
+#         ax.set_title(title)
+
+#     # -- Zoom mode --
+#     if zoom:
+#         ax.set_xlim(0, 400)
+#         ax.set_ylim(-50, 5)
+
+#     ax.set_ylabel("Depth (m)")
+#     ax.set_xlabel("Index")
+#     ax.invert_yaxis()
+#     ax.grid(True)
+
+#     # -- Optional warning alert --
+#     if rx0_threshold is not None and actual_rx0 is not None:
+#         if actual_rx0 > rx0_threshold:
+#             ax.text(
+#                 0.5,
+#                 0.95,
+#                 f"⚠️ rx0 = {actual_rx0:.3f} exceeds threshold ({rx0_threshold:.2f})",
+#                 transform=ax.transAxes,
+#                 ha="center",
+#                 va="top",
+#                 fontsize=12,
+#                 color="red",
+#                 bbox=dict(facecolor="white", edgecolor="red", boxstyle="round,pad=0.4"),
+#             )
+
+
+def plot_sigma(
+    ax,
+    z,
+    h,
+    title=None,
+    zoom=False,
+    rx0_threshold=None,
+    actual_rx0=None,
+    horizontal_indices=None,
+):
+    """
+    Plot sigma levels and smoothed bathymetry on a given matplotlib axis.
+
+    Parameters
+    ----------
+    ax : matplotlib.axes.Axes
+        The axis on which to draw the profile.
+    z : np.ndarray
+        2D array (N, M) of sigma level depths.
+    h : np.ndarray
+        1D array of smoothed bathymetry values (positive down).
+    title : str, optional
+        Title of the plot.
+    zoom : bool, optional
+        If True, zooms in on the first ~400 indices and shallow depths.
+    rx0_threshold : float, optional
+        rx0 threshold value used to trigger a warning if exceeded.
+    actual_rx0 : float, optional
+        Computed rx0 value to compare against the threshold.
+    horizontal_indices : np.ndarray, optional
+        1D array of horizontal positions to use for plotting.
+        Defaults to `np.arange(len(h))` if not provided.
+
+    Returns
+    -------
+    None
+    """
+    if horizontal_indices is None:
+        horizontal_indices = np.arange(len(h))
+
     for zi in z:
-        ax.plot(np.arange(len(h)), zi, color="royalblue", linewidth=1)
+        ax.plot(horizontal_indices, zi, color="royalblue", linewidth=1)
+
     ax.plot(
-        np.arange(len(h)),
+        horizontal_indices,
         -h,
         color="black",
         linewidth=2,
         linestyle="--",
         label="Smoothed bottom",
     )
+
+    if title:
+        ax.set_title(title)
+
+    if zoom:
+        ax.set_xlim(0, 400)
+        ax.set_ylim(-50, 5)
+
+    ax.set_ylabel("Depth (m)")
+    ax.set_xlabel("Horizontal Index")
+    ax.invert_yaxis()
+    ax.grid(True)
+
+    if rx0_threshold is not None and actual_rx0 is not None:
+        if actual_rx0 > rx0_threshold:
+            ax.text(
+                0.5,
+                0.95,
+                f"⚠️ rx0 = {actual_rx0:.3f} exceeds threshold ({rx0_threshold:.2f})",
+                transform=ax.transAxes,
+                ha="center",
+                va="top",
+                fontsize=12,
+                color="red",
+                bbox=dict(facecolor="white", edgecolor="red", boxstyle="round,pad=0.4"),
+            )

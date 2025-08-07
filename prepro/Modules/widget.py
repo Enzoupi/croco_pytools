@@ -445,7 +445,7 @@ def sigma_editor_widgets(croco_mode=False, grid_shape=None):
     desc_style = {"description_width": "180px"}
     layout_small = widgets.Layout(width="300px")
 
-    sigma_widgets = create_sigma_widgets()
+    sigma_widgets = create_sigma_widget()
     widgets_dict = sigma_widgets.copy()
 
     layout_rows = []

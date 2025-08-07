@@ -16,29 +16,8 @@ from Modules.widget import sigma_editor_widgets
 # -------------------------------------------------------------------------------
 
 
-# =============================================================================
-# CrocoVisualizer - Function Reference Summary
-# =============================================================================
-# suppress_output()          - Suppress output      | Silences stdout/stderr during external calls
-# __init__()                 - Initialize class     | Loads grid data and sets up the interface
-# _init_widgets()            - Build widgets        | Creates interactive control elements
-# _register_callbacks()      - Bind widget events   | Links sliders/buttons to update methods
-# _on_param_change()         - Handle param change  | Updates display when a parameter changes
-# _on_idx_change()           - Handle index change  | Updates selection on manual i/j input
-# _sigma_to_z()              - Sigma to depth       | Converts sigma levels to physical depth
-# _compute_rx0()             - Compute rx0          | Calculates max slope rx0 of bathymetry
-# _smooth_topo()             - Smooth profile       | Applies smoothing to selected topography
-# _plot_sigma()              - Plot sigma levels    | Plots vertical sigma-level structure
-# _update_profile_figure()   - Refresh profile plot | Updates depth cross-section and sigma curves
-# _update_profile_line()     - Draw profile line    | Draws red line over map to show profile slice
-# _on_click()                - Handle mouse click   | Sets i/j index from map click event
-# show_map()                 - Display map          | Shows hraw depth map and handles interaction
-# show_widgets()             - Display controls     | Shows all UI controls and plots profile
-# =============================================================================
-
-
 class SigmaVisualizer:
-    def __init__(self, croco_grd_path):
+    def __init__(self, croco_grd_path=None):
         if croco_grd_path is not None:
             # Mode CROCO
             self.croco_grd = xr.open_dataset(croco_grd_path)
@@ -121,7 +100,9 @@ class SigmaVisualizer:
         self._update_profile_line()
         if self.marker is not None:
             self.marker.remove()
-        self.marker = self.ax_h.plot(j, i, "ro", markersize=8)[0]
+        # self.marker = self.ax_h.plot(j, i, "ro", markersize=8)[0]
+        i_img = self.h2d.shape[0] - 1 - i
+        self.marker = self.ax_h.plot(j, i_img, "ro", markersize=8)[0]
         self.fig_h.canvas.draw_idle()
 
     def _update_profile_figure(self):
@@ -130,20 +111,21 @@ class SigmaVisualizer:
             smoothed_h = smooth_profile_line(
                 hraw2d=None,
                 rfact=self.rx0_slider.value,
-                hraw1d=self.hraw1d1d,  # ici on donne directement le profil
+                hraw1d=self.hraw1d,  # ici on donne directement le profil
+                mask_rho=np.zeros_like(self.hraw1d),
             )
             # smoothed_h = smooth_topo(raw_h, rx0_max)
             actual_rx0 = compute_rx0(smoothed_h)
 
             z_smooth, Cs = scoord2z(
                 point_type="r",
-                zeta=0,
+                zeta=0.0,  # np.zeros_like(smoothed_h),
                 topo=smoothed_h,
                 theta_s=self.theta_s_slider.value,
                 theta_b=self.theta_b_slider.value,
                 N=self.N_slider.value,
                 hc=self.hc_slider.value,
-                scoord="new20008" if self.Vtransform_toggle.value == 2 else "old1994",
+                scoord="new2008" if self.Vtransform_toggle.value == 2 else "old1994",
             )
 
             fig, (ax1, ax2) = plt.subplots(2, 1, figsize=(14, 10), sharex=False)
@@ -153,6 +135,8 @@ class SigmaVisualizer:
                 smoothed_h,
                 title=f"Full profile | rx0 ≈ {actual_rx0:.3f}",
                 zoom=False,
+                rx0_threshold=self.rx0_slider.value,
+                actual_rx0=actual_rx0,
             )
             plot_sigma(
                 ax2, z_smooth, smoothed_h, title="Zoom on lagoon/barrier", zoom=True
@@ -173,19 +157,47 @@ class SigmaVisualizer:
                     self.hliss[i, start : end + 1] if self.hliss is not None else None
                 )
                 idx_center = np.where(indices == j)[0][0]
+                indices_img = indices  # no vertical flip needed for row profile
+                # Pour la ligne verticale dans le plot, i est à corriger pour l'affichage
+                # i_img = self.h2d.shape[0] - 1 - i
+
             else:
+                # Correction i pour imshow vertical flip
+                # i_img = self.h2d.shape[0] - 1 - i
+                # start, end = max(i_img - half_len, 0), min(
+                #     i_img + half_len, self.eta_rho - 1
+                # )
+                # indices = np.arange(start, end + 1)
+                # hraw_profile = self.hraw2d[start : end + 1, j]
+                # hliss_profile = (
+                #     self.hliss[start : end + 1, j] if self.hliss is not None else None
+                # )
+                # idx_center = np.where(indices == i_img)[0][0]
+
                 start, end = max(i - half_len, 0), min(i + half_len, self.eta_rho - 1)
                 indices = np.arange(start, end + 1)
-                # h_profile = self.h2d[start : end + 1, j]
                 hraw_profile = self.hraw2d[start : end + 1, j]
                 hliss_profile = (
                     self.hliss[start : end + 1, j] if self.hliss is not None else None
                 )
                 idx_center = np.where(indices == i)[0][0]
+                indices_img = np.flip(
+                    (self.h2d.shape[0] - 1) - indices
+                )  # self.h2d.shape[0] - 1 - indices
+
+                # start, end = max(i - half_len, 0), min(i + half_len, self.eta_rho - 1)
+                # indices = np.arange(start, end + 1)
+                # # h_profile = self.h2d[start : end + 1, j]
+                # hraw_profile = self.hraw2d[start : end + 1, j]
+                # hliss_profile = (
+                #     self.hliss[start : end + 1, j] if self.hliss is not None else None
+                # )
+                # idx_center = np.where(indices == i)[0][0]
 
             if self.show_croco_button.value and self.hliss is not None:
                 smoothed_h = hliss_profile
                 title = f"CROCO Grid Profile | Indices {indices[0]}–{indices[-1]}"
+                actual_rx0 = 0.2  # ARECUP DANS ATTRIBUT??
             else:
                 # smoothed_h = smooth_profile_line(
                 #     hraw2d=self.hraw2d,
@@ -197,7 +209,7 @@ class SigmaVisualizer:
                 #     mask_rho=self.croco_grd.mask_rho,
                 #     #lsmooth=toolsf.lsmooth,
                 # )
-                smoothed = smooth_profile_line(
+                smoothed_h = smooth_profile_line(
                     hraw2d=self.hraw2d,
                     xi_rho=self.xi_rho,
                     eta_rho=self.eta_rho,
@@ -215,65 +227,112 @@ class SigmaVisualizer:
 
             z_smooth, Cs = scoord2z(
                 point_type="r",
-                zeta=0,
+                zeta=0.0,  # np.zeros_like(smoothed_h),
                 topo=smoothed_h,
                 theta_s=self.theta_s_slider.value,
                 theta_b=self.theta_b_slider.value,
                 N=self.N_slider.value,
                 hc=self.hc_slider.value,
-                scoord="new20008" if self.Vtransform_toggle.value == 2 else "old1994",
+                scoord="new2008" if self.Vtransform_toggle.value == 2 else "old1994",
             )
+
+            print("Indices données i:", indices)
+            print("Indices image i (pour affichage):", indices_img)
+            print("Point sélectionné i:", i)
+            print("Point sélectionné image i:", self.h2d.shape[0] - 1 - i)
+            print("Valeurs hraw_profile:", hraw_profile)
 
             with self.out:
                 clear_output(wait=True)
                 fig, ax = plt.subplots(figsize=(14, 6))
                 ax.plot(
-                    np.arange(len(hraw_profile)),
+                    indices_img,  # np.arange(len(hraw_profile)),
                     -hraw_profile,
                     color="gray",
                     linestyle=":",
                     linewidth=2,
                     label="Raw bottom (hraw)",
                 )
-                plot_sigma(ax, z_smooth, smoothed_h)
+                plot_sigma(
+                    ax,
+                    z_smooth,
+                    smoothed_h,
+                    title=title,
+                    rx0_threshold=self.rx0_slider.value,
+                    actual_rx0=actual_rx0,
+                    horizontal_indices=indices_img,
+                )
+
                 ax.axvline(
-                    idx_center,
+                    indices_img[idx_center],  # idx_center,
                     color="red",
                     linestyle="--",
                     linewidth=2,
                     label="Selected Point",
                 )
-                ax.set_title(title)
+                # ax.set_title(title)
                 ax.set_ylabel("Depth (m)")
                 ax.set_xlabel("Horizontal Index")
                 ax.grid(True)
                 ax.legend()
+                ax.invert_yaxis()  # pour que la surface soit en haut
                 plt.show()
 
     def _update_profile_line(self):
         if self.ax_h is None or self.click_coords is None:
             return
         i, j = self.click_coords
+        i_img = self.h2d.shape[0] - 1 - i
         half_len = self.length_slider.value // 2
         if self.profile_line is not None:
             self.profile_line.remove()
         if self.direction_toggle.value == "Row":
             start, end = max(j - half_len, 0), min(j + half_len, self.xi_rho - 1)
-            self.profile_line = self.ax_h.plot(
-                np.arange(start, end + 1), [i] * (end - start + 1), "r-", linewidth=3
-            )[0]
+            # self.profile_line = self.ax_h.plot( #activé avant
+            #     np.arange(start, end + 1),
+            #     [i_img] * (end - start + 1),
+            #     "r-",
+            #     linewidth=3,
+            # )[0]
+            x = np.arange(start, end + 1)
+            y = np.full_like(x, i_img)
         else:
+            # self.profile_line = self.ax_h.plot(
+            #     [j] * (end - start + 1), np.arange(start, end + 1), "r-", linewidth=3
+            # )[0]
+            # start, end = max(i_img - half_len, 0), min(
+            #     i_img + half_len, self.eta_rho - 1
+            # )
+            # self.profile_line = self.ax_h.plot( #activé avant
+            #     [j] * (end - start + 1),
+            #     np.arange(start, end + 1),
+            #     "r-",
+            #     linewidth=3,
+            # )[0]
+            # self.profile_line = self.ax_h.plot( #activé avant
+            #     [j] * (abs(i_img_start - i_img_end) + 1),
+            #     np.linspace(i_img_start, i_img_end, abs(i_img_start - i_img_end) + 1),
+            #     "r-",
+            #     linewidth=3,
+            # )[0]
             start, end = max(i - half_len, 0), min(i + half_len, self.eta_rho - 1)
-            self.profile_line = self.ax_h.plot(
-                [j] * (end - start + 1), np.arange(start, end + 1), "r-", linewidth=3
-            )[0]
+            x = np.full(end - start + 1, j)
+            y = np.arange(start, end + 1)
+            # Convert y to image coordinates (because imshow flips vertically)
+            y = self.h2d.shape[0] - 1 - y
+
+        self.profile_line = self.ax_h.plot(x, y, "r-", linewidth=3)[0]
         self.fig_h.canvas.draw_idle()
 
     def _on_click(self, event):
         if event.inaxes is None or event.xdata is None or event.ydata is None:
             return
-        i = int(round(event.ydata))
+        i_img = int(round(event.ydata))
         j = int(round(event.xdata))
+
+        # Synchronisation verticale (car imshow inverse)
+        i = self.h2d.shape[0] - 1 - i_img  # i est l'indice réel dans h2d
+
         if not (0 <= i < self.eta_rho and 0 <= j < self.xi_rho):
             return
         self.click_coords = (i, j)
@@ -283,14 +342,17 @@ class SigmaVisualizer:
         self._update_profile_line()
         if self.marker is not None:
             self.marker.remove()
-        self.marker = self.ax_h.plot(j, i, "ro", markersize=8)[0]
+        self.marker = self.ax_h.plot(j, i_img, "ro", markersize=8)[0]
         self.fig_h.canvas.draw_idle()
 
     def show_map(self):
         self.fig_h, self.ax_h = plt.subplots(figsize=(10, 10))
         im = self.ax_h.imshow(self.h2d, cmap="viridis")
-        plt.colorbar(im, ax=self.ax_h, label="Depth (m)")
+        self.ax_h.invert_yaxis()  # ← corrige l’inversion verticale
+        plt.colorbar(im, ax=self.ax_h, label="Depth (m)", shrink=0.6)
         self.ax_h.set_title("Croco hraw Depth Map\n(Click to select point)")
+        self.ax_h.set_xlabel("xi_rho")
+        self.ax_h.set_ylabel("eta_rho")
         self.marker = self.ax_h.plot(
             self.click_coords[1], self.click_coords[0], "ro", markersize=8
         )[0]
