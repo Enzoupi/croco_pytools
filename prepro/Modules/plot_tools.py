@@ -291,7 +291,6 @@ def plot_sigma(
     zoom=False,
     rx0_threshold=None,
     actual_rx0=None,
-    horizontal_indices=None,
 ):
     """
     Plot sigma levels and smoothed bathymetry on a given matplotlib axis.
@@ -312,22 +311,17 @@ def plot_sigma(
         rx0 threshold value used to trigger a warning if exceeded.
     actual_rx0 : float, optional
         Computed rx0 value to compare against the threshold.
-    horizontal_indices : np.ndarray, optional
-        1D array of horizontal positions to use for plotting.
-        Defaults to `np.arange(len(h))` if not provided.
 
     Returns
     -------
     None
     """
-    if horizontal_indices is None:
-        horizontal_indices = np.arange(len(h))
 
     for zi in z:
-        ax.plot(horizontal_indices, zi, color="royalblue", linewidth=1)
+        ax.plot(np.arange(len(h)), zi, color="royalblue", linewidth=1)
 
     ax.plot(
-        horizontal_indices,
+        np.arange(len(h)),
         -h,
         color="black",
         linewidth=2,
@@ -344,7 +338,7 @@ def plot_sigma(
 
     ax.set_ylabel("Depth (m)")
     ax.set_xlabel("Horizontal Index")
-    ax.invert_yaxis()
+    #    ax.invert_yaxis()
     ax.grid(True)
 
     if rx0_threshold is not None and actual_rx0 is not None:

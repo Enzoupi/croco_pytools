@@ -11,6 +11,8 @@ from Modules.sigmagrid_tools import scoord2z
 from Modules.utils import compute_rx0, smooth_profile_line, realistic_topo_NC
 from Modules.plot_tools import plot_sigma
 from Modules.widget import sigma_editor_widgets
+import cartopy.crs as ccrs
+from Modules.plot_tools import plot_grid
 
 
 # -------------------------------------------------------------------------------
@@ -101,8 +103,18 @@ class SigmaVisualizer:
         if self.marker is not None:
             self.marker.remove()
         # self.marker = self.ax_h.plot(j, i, "ro", markersize=8)[0]
-        i_img = self.h2d.shape[0] - 1 - i
-        self.marker = self.ax_h.plot(j, i_img, "ro", markersize=8)[0]
+        # i_img = self.h2d.shape[0] - 1 - i
+        # self.marker = self.ax_h.plot(j, i_img, "ro", markersize=8)[0]
+        xi = self.click_coords[1]
+        eta = self.click_coords[0]
+
+        lon_marker = self.croco_grd.lon_rho.values[eta, xi]
+        lat_marker = self.croco_grd.lat_rho.values[eta, xi]
+
+        self.marker = self.ax_h.plot(
+            lon_marker, lat_marker, "ro", markersize=8, transform=ccrs.PlateCarree()
+        )[0]
+        # self.marker = self.ax_h.plot(j, i, "ro", markersize=8)[0]
         self.fig_h.canvas.draw_idle()
 
     def _update_profile_figure(self):
@@ -117,7 +129,7 @@ class SigmaVisualizer:
             # smoothed_h = smooth_topo(raw_h, rx0_max)
             actual_rx0 = compute_rx0(smoothed_h)
 
-            z_smooth, Cs = scoord2z(
+            z_smooth, _ = scoord2z(
                 point_type="r",
                 zeta=0.0,  # np.zeros_like(smoothed_h),
                 topo=smoothed_h,
@@ -157,7 +169,7 @@ class SigmaVisualizer:
                     self.hliss[i, start : end + 1] if self.hliss is not None else None
                 )
                 idx_center = np.where(indices == j)[0][0]
-                indices_img = indices  # no vertical flip needed for row profile
+                # indices_img = indices  # no vertical flip needed for row profile
                 # Pour la ligne verticale dans le plot, i est à corriger pour l'affichage
                 # i_img = self.h2d.shape[0] - 1 - i
 
@@ -181,9 +193,9 @@ class SigmaVisualizer:
                     self.hliss[start : end + 1, j] if self.hliss is not None else None
                 )
                 idx_center = np.where(indices == i)[0][0]
-                indices_img = np.flip(
-                    (self.h2d.shape[0] - 1) - indices
-                )  # self.h2d.shape[0] - 1 - indices
+                # indices_img = np.flip(
+                #    (self.h2d.shape[0] - 1) - indices
+                # )  # self.h2d.shape[0] - 1 - indices
 
                 # start, end = max(i - half_len, 0), min(i + half_len, self.eta_rho - 1)
                 # indices = np.arange(start, end + 1)
@@ -199,16 +211,6 @@ class SigmaVisualizer:
                 title = f"CROCO Grid Profile | Indices {indices[0]}–{indices[-1]}"
                 actual_rx0 = 0.2  # ARECUP DANS ATTRIBUT??
             else:
-                # smoothed_h = smooth_profile_line(
-                #     hraw2d=self.hraw2d,
-                #     i=self.click_coords[0],
-                #     j=self.click_coords[1],
-                #     direction=self.direction_toggle.value,
-                #     half_len=self.length_slider.value // 2,
-                #     rfact=self.rx0_slider.value,
-                #     mask_rho=self.croco_grd.mask_rho,
-                #     #lsmooth=toolsf.lsmooth,
-                # )
                 smoothed_h = smooth_profile_line(
                     hraw2d=self.hraw2d,
                     xi_rho=self.xi_rho,
@@ -236,17 +238,11 @@ class SigmaVisualizer:
                 scoord="new2008" if self.Vtransform_toggle.value == 2 else "old1994",
             )
 
-            print("Indices données i:", indices)
-            print("Indices image i (pour affichage):", indices_img)
-            print("Point sélectionné i:", i)
-            print("Point sélectionné image i:", self.h2d.shape[0] - 1 - i)
-            print("Valeurs hraw_profile:", hraw_profile)
-
             with self.out:
                 clear_output(wait=True)
                 fig, ax = plt.subplots(figsize=(14, 6))
                 ax.plot(
-                    indices_img,  # np.arange(len(hraw_profile)),
+                    np.arange(len(hraw_profile)),
                     -hraw_profile,
                     color="gray",
                     linestyle=":",
@@ -260,11 +256,10 @@ class SigmaVisualizer:
                     title=title,
                     rx0_threshold=self.rx0_slider.value,
                     actual_rx0=actual_rx0,
-                    horizontal_indices=indices_img,
                 )
 
                 ax.axvline(
-                    indices_img[idx_center],  # idx_center,
+                    idx_center,
                     color="red",
                     linestyle="--",
                     linewidth=2,
@@ -275,87 +270,187 @@ class SigmaVisualizer:
                 ax.set_xlabel("Horizontal Index")
                 ax.grid(True)
                 ax.legend()
-                ax.invert_yaxis()  # pour que la surface soit en haut
+                # ax.invert_yaxis()  # pour que la surface soit en haut
                 plt.show()
 
     def _update_profile_line(self):
         if self.ax_h is None or self.click_coords is None:
             return
-        i, j = self.click_coords
-        i_img = self.h2d.shape[0] - 1 - i
+        # i, j = self.click_coords
+        eta, xi = self.click_coords
+        # i_img = self.h2d.shape[0] - 1 - i
         half_len = self.length_slider.value // 2
         if self.profile_line is not None:
             self.profile_line.remove()
         if self.direction_toggle.value == "Row":
-            start, end = max(j - half_len, 0), min(j + half_len, self.xi_rho - 1)
-            # self.profile_line = self.ax_h.plot( #activé avant
-            #     np.arange(start, end + 1),
-            #     [i_img] * (end - start + 1),
-            #     "r-",
-            #     linewidth=3,
-            # )[0]
+            start, end = max(xi - half_len, 0), min(xi + half_len, self.xi_rho - 1)
             x = np.arange(start, end + 1)
-            y = np.full_like(x, i_img)
-        else:
-            # self.profile_line = self.ax_h.plot(
-            #     [j] * (end - start + 1), np.arange(start, end + 1), "r-", linewidth=3
-            # )[0]
-            # start, end = max(i_img - half_len, 0), min(
-            #     i_img + half_len, self.eta_rho - 1
-            # )
-            # self.profile_line = self.ax_h.plot( #activé avant
-            #     [j] * (end - start + 1),
-            #     np.arange(start, end + 1),
-            #     "r-",
-            #     linewidth=3,
-            # )[0]
-            # self.profile_line = self.ax_h.plot( #activé avant
-            #     [j] * (abs(i_img_start - i_img_end) + 1),
-            #     np.linspace(i_img_start, i_img_end, abs(i_img_start - i_img_end) + 1),
-            #     "r-",
-            #     linewidth=3,
-            # )[0]
-            start, end = max(i - half_len, 0), min(i + half_len, self.eta_rho - 1)
-            x = np.full(end - start + 1, j)
+            y = np.full_like(x, eta)
+        else:  # Colonne
+            start, end = max(eta - half_len, 0), min(eta + half_len, self.eta_rho - 1)
+            x = np.full(end - start + 1, xi)
             y = np.arange(start, end + 1)
-            # Convert y to image coordinates (because imshow flips vertically)
-            y = self.h2d.shape[0] - 1 - y
+        # if self.direction_toggle.value == "Row":
+        #     start, end = max(j - half_len, 0), min(j + half_len, self.xi_rho - 1)
+        #     # self.profile_line = self.ax_h.plot( #activé avant
+        #     #     np.arange(start, end + 1),
+        #     #     [i_img] * (end - start + 1),
+        #     #     "r-",
+        #     #     linewidth=3,
+        #     # )[0]
+        #     x = np.arange(start, end + 1)
+        #     # y = np.full_like(x, i_img)
+        #     y = np.full_like(x, i)
+        # else:
+        #     # self.profile_line = self.ax_h.plot(
+        #     #     [j] * (end - start + 1), np.arange(start, end + 1), "r-", linewidth=3
+        #     # )[0]
+        #     # start, end = max(i_img - half_len, 0), min(
+        #     #     i_img + half_len, self.eta_rho - 1
+        #     # )
+        #     # self.profile_line = self.ax_h.plot( #activé avant
+        #     #     [j] * (end - start + 1),
+        #     #     np.arange(start, end + 1),
+        #     #     "r-",
+        #     #     linewidth=3,
+        #     # )[0]
+        #     # self.profile_line = self.ax_h.plot( #activé avant
+        #     #     [j] * (abs(i_img_start - i_img_end) + 1),
+        #     #     np.linspace(i_img_start, i_img_end, abs(i_img_start - i_img_end) + 1),
+        #     #     "r-",
+        #     #     linewidth=3,
+        #     # )[0]
+        #     start, end = max(i - half_len, 0), min(i + half_len, self.eta_rho - 1)
+        #     x = np.full(end - start + 1, j)
+        #     y = np.arange(start, end + 1)
+        #     # Convert y to image coordinates (because imshow flips vertically)
+        #     # y = self.h2d.shape[0] - 1 - y
 
-        self.profile_line = self.ax_h.plot(x, y, "r-", linewidth=3)[0]
+        lon_profile_line = self.croco_grd.lon_rho.values[y, x]
+        lat_profile_line = self.croco_grd.lat_rho.values[y, x]
+
+        print("Lon line:", lon_profile_line.min(), lon_profile_line.max())
+        print("Lat line:", lat_profile_line.min(), lat_profile_line.max())
+        print("Axes limits:", self.ax_h.get_xlim(), self.ax_h.get_ylim())
+
+        self.profile_line = self.ax_h.plot(
+            lon_profile_line,
+            lat_profile_line,
+            "r-",
+            linewidth=3,
+            transform=ccrs.PlateCarree(),
+        )[0]
         self.fig_h.canvas.draw_idle()
 
     def _on_click(self, event):
         if event.inaxes is None or event.xdata is None or event.ydata is None:
             return
-        i_img = int(round(event.ydata))
-        j = int(round(event.xdata))
-
+        # i_img = int(round(event.ydata))
+        # i = int(round(event.ydata))
+        # j = int(round(event.xdata))
+        lon_click = event.xdata
+        lat_click = event.ydata
         # Synchronisation verticale (car imshow inverse)
-        i = self.h2d.shape[0] - 1 - i_img  # i est l'indice réel dans h2d
+        # i = self.h2d.shape[0] - 1 - i_img  # i est l'indice réel dans h2d
 
-        if not (0 <= i < self.eta_rho and 0 <= j < self.xi_rho):
-            return
-        self.click_coords = (i, j)
-        self.i_idx_input.value = i
-        self.j_idx_input.value = j
+        # Trouver l'indice (eta, xi) le plus proche
+        lon_rho = self.croco_grd.lon_rho.values
+        lat_rho = self.croco_grd.lat_rho.values
+        dist2 = (lon_rho - lon_click) ** 2 + (lat_rho - lat_click) ** 2
+        eta, xi = np.unravel_index(np.argmin(dist2), dist2.shape)
+
+        # if not (0 <= i < self.eta_rho and 0 <= j < self.xi_rho):
+        #     return
+        # self.click_coords = (i, j)
+        # self.i_idx_input.value = i
+        # self.j_idx_input.value = j
+        # Stocker comme indices
+        self.click_coords = (eta, xi)
+        self.i_idx_input.value = eta
+        self.j_idx_input.value = xi
+
         self._update_profile_figure()
         self._update_profile_line()
         if self.marker is not None:
             self.marker.remove()
-        self.marker = self.ax_h.plot(j, i_img, "ro", markersize=8)[0]
+        # self.marker = self.ax_h.plot(j, i_img, "ro", markersize=8)[0]
+        # xi = self.click_coords[1]
+        # eta = self.click_coords[0]
+
+        # lon_marker = self.croco_grd.lon_rho.values[eta, xi]
+        # lat_marker = self.croco_grd.lat_rho.values[eta, xi]
+
+        # self.marker = self.ax_h.plot(
+        #     lon_marker, lat_marker, "ro", markersize=8, transform=ccrs.PlateCarree()
+        # )[0]
+        self.marker = self.ax_h.plot(
+            lon_rho[eta, xi],
+            lat_rho[eta, xi],
+            "ro",
+            markersize=8,
+            transform=ccrs.PlateCarree(),
+        )[0]
+        # self.marker = self.ax_h.plot(j, i, "ro", markersize=8)[0]
         self.fig_h.canvas.draw_idle()
 
     def show_map(self):
-        self.fig_h, self.ax_h = plt.subplots(figsize=(10, 10))
-        im = self.ax_h.imshow(self.h2d, cmap="viridis")
-        self.ax_h.invert_yaxis()  # ← corrige l’inversion verticale
-        plt.colorbar(im, ax=self.ax_h, label="Depth (m)", shrink=0.6)
+        # self.fig_h, self.ax_h = plt.subplots(figsize=(10, 10))
+        self.fig_h, self.ax_h = plt.subplots(
+            subplot_kw={"projection": ccrs.PlateCarree()}, figsize=(12, 6)
+        )
+
+        class CrocoLike:
+            pass
+
+        croco_like = CrocoLike()
+        croco_like.lon = self.croco_grd.lon_rho.values
+        croco_like.lat = self.croco_grd.lat_rho.values
+        croco_like.lonp = self.croco_grd.lon_psi.values
+        croco_like.latp = self.croco_grd.lat_psi.values
+        croco_like.maskr = self.croco_grd.mask_rho.values
+
+        croco_like.pm = self.croco_grd.pm.values
+        croco_like.pn = self.croco_grd.pn.values
+        croco_like.angle = self.croco_grd.angle.values
+        croco_like.hraw = self.croco_grd.hraw.values
+        croco_like.h = self.croco_grd.h.values
+
+        self.ax_h, _, colorbar = plot_grid(
+            outputs=croco_like,  # self.croco_grd,  # ou ton objet contenant lon, lat, hraw, etc.
+            figure=self.fig_h,
+            ax=self.ax_h,
+            zview="hraw",  # ou "h", "maskr", etc.
+            cmap="viridis_r",
+            plot_shape=True,
+            plot_mask=True,
+        )
+        # im = self.ax_h.imshow(self.h2d, cmap="viridis")
+        # self.ax_h.invert_yaxis()  # ← corrige l’inversion verticale
+        # plt.colorbar(im, ax=self.ax_h, label="Depth (m)", shrink=0.6)
+        colorbar.set_label("Depth (m)")
+        self.fig_h.subplots_adjust(bottom=0.3)
+        # colorbar.ax.tick_params(labelsize=10)
+        # colorbar.ax.set_aspect(0.6)
+
         self.ax_h.set_title("Croco hraw Depth Map\n(Click to select point)")
-        self.ax_h.set_xlabel("xi_rho")
-        self.ax_h.set_ylabel("eta_rho")
+        # self.ax_h.set_xlabel("xi_rho")
+        # self.ax_h.set_ylabel("eta_rho")
+        self.ax_h.set_xlabel("Longitude")
+        self.ax_h.set_ylabel("Latitude")
+
+        # Plot of marker
+        xi = self.click_coords[1]
+        eta = self.click_coords[0]
+
+        lon_marker = croco_like.lon[eta, xi]
+        lat_marker = croco_like.lat[eta, xi]
+
         self.marker = self.ax_h.plot(
-            self.click_coords[1], self.click_coords[0], "ro", markersize=8
+            lon_marker, lat_marker, "ro", markersize=8, transform=ccrs.PlateCarree()
         )[0]
+        # self.marker = self.ax_h.plot(
+        #     self.click_coords[1], self.click_coords[0], "ro", markersize=8
+        # )[0]
         self.fig_h.canvas.mpl_connect("button_press_event", self._on_click)
         plt.show()
 
