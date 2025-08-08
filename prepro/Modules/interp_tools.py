@@ -2,18 +2,17 @@ import numpy as np
 import scipy.interpolate as itp
 import pyinterp.backends.xarray as pyxr
 from Modules.progressbar import progressbar
-from scipy.interpolate import griddata
-import time
+
 
 def prepare_horiz_interp(data2d):
     """
     Precompute valid mask and extrapolator for a 2D field (surface only).
-    
+
     Parameters
     ----------
     data2d : xarray.DataArray
         2D field with dimensions (lat, lon) or (y, x), containing NaNs for missing data.
-    
+
     Returns
     -------
     prep_extrapolator : tuple
@@ -92,7 +91,7 @@ def interp_horiz(data2d, crocogrd, prep_extrapolator=None):
         lat = data2d["lat"].values
         lon2d, lat2d = np.meshgrid(lon, lat) if lon.ndim == 1 else (lon, lat)
         data = data2d.values
-        #data = np.array(data2d)
+        # data = np.array(data2d)
         data_filled = data.copy()
         data_filled[ibad] = nearest(lon2d[ibad], lat2d[ibad])
         # create data array for pyxr.Grid2D
@@ -101,18 +100,19 @@ def interp_horiz(data2d, crocogrd, prep_extrapolator=None):
         # Perform pyinterp bicubic interpolation on CROCO grid
         val_interpolator = pyxr.Grid2D(data_array)
         tmpvar = val_interpolator.bicubic(
-        coords=dict(lon=crocogrd.lon.ravel(), lat=crocogrd.lat.ravel()),
-        num_threads=1,
-    ).reshape(crocogrd.lon.shape)
+            coords=dict(lon=crocogrd.lon.ravel(), lat=crocogrd.lat.ravel()),
+            num_threads=1,
+        ).reshape(crocogrd.lon.shape)
 
     return tmpvar, (NGood, igood, ibad, nearest)
+
 
 def interp_horiz_var3D(data3d, crocogrd, Nzgoodmin=4, prep_extrapolator=None):
     """
     Horizontal interpolation of each Z-level of a 3D field on the CROCO grid.
         - horizontal interpolation on each z level
         - concatenate all z levels
-        - add 2 levels (above and under) to avoid vertical extrapolation. 
+        - add 2 levels (above and under) to avoid vertical extrapolation.
 
     Parameters
     ----------
@@ -136,7 +136,7 @@ def interp_horiz_var3D(data3d, crocogrd, Nzgoodmin=4, prep_extrapolator=None):
     """
 
     vertvar = []
-    Nz = data3d.sizes['depth']
+    Nz = data3d.sizes["depth"]
 
     if prep_extrapolator is None:
         prep_extrapolators = []
@@ -144,13 +144,15 @@ def interp_horiz_var3D(data3d, crocogrd, Nzgoodmin=4, prep_extrapolator=None):
         prep_extrapolators = prep_extrapolator
 
     # Horizontal interpolation over zlevels
-    for k in progressbar(range(Nz)): 
+    for k in progressbar(range(Nz)):
         if prep_extrapolator is None:
             prep_extrap_z = None
         else:
             prep_extrap_z = prep_extrapolator[k]
-        field_k = data3d.isel(depth=k) 
-        interp_k, prep_extrap = interp_horiz(field_k, crocogrd, prep_extrapolator=prep_extrap_z)
+        field_k = data3d.isel(depth=k)
+        interp_k, prep_extrap = interp_horiz(
+            field_k, crocogrd, prep_extrapolator=prep_extrap_z
+        )
         if prep_extrap[0] > Nzgoodmin:
             vertvar.append(interp_k)
             if prep_extrapolator is None:

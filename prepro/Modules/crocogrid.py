@@ -3,6 +3,11 @@ import Modules.netcdf_tools as nc_tools
 import netCDF4 as netcdf
 
 
+def get_lon_convention(lonvals):
+    lonmax = np.nanmax(lonvals)
+    return "0_360" if lonmax > 180 else "-180_180"
+
+
 class CrocoGrid(object):
     def __init__(self):
         self.lon = (None,)
@@ -71,7 +76,9 @@ class CrocoGrid(object):
         """
         boundary = boundary.lower()
         if boundary not in ("north", "south", "east", "west"):
-            raise ValueError("Boundary must be one of: 'north', 'south', 'east', 'west'")
+            raise ValueError(
+                "Boundary must be one of: 'north', 'south', 'east', 'west'"
+            )
 
         if boundary == "north":
             indices = np.s_[-width:, :]
@@ -82,76 +89,33 @@ class CrocoGrid(object):
         elif boundary == "west":
             indices = np.s_[:, :width]
 
-        for var in ["h", "lon", "lat", "lonu", "latu", "lonv", "latv", "maskr", "umask", "vmask", "angle"]:
+        for var in [
+            "h",
+            "lon",
+            "lat",
+            "lonu",
+            "latu",
+            "lonv",
+            "latv",
+            "maskr",
+            "umask",
+            "vmask",
+            "angle",
+        ]:
             setattr(self, var, getattr(self, var)[indices])
 
         return self
 
-    def WEST_grid(self, indices=np.s_[:, 0:2]):
-        """Defines some vars for Western grid
-        Indices use numpy object slice to avoid eval.
-        """
-        self.h_west = self.h[indices]
-        self.lon_west = self.lon[indices]
-        self.lat_west = self.lat[indices]
-        self.lonu_west = self.lonu[indices]
-        self.latu_west = self.latu[indices]
-        self.lonv_west = self.lonv[indices]
-        self.latv_west = self.latv[indices]
-        self.maskr_west = self.maskr[indices]
-        self.umask_west = self.umask[indices]
-        self.vmask_west = self.vmask[indices]
-        self.angle_west = self.angle[indices]
+    def lon_conv(self):
+        # Detect croco grid longitude convention
+        croco_convention = get_lon_convention(self.lon)
+        # print(f"  CROCO longitude convention: {croco_convention}")
+        # Information about the domain
+        if croco_convention == "-180_180":
+            crosses_0 = self.lonmin() < 0 and self.lonmax() > 0
+            # print(f"  CROCO grid crosses prime meridian: {crosses_0}")
+        else:
+            crosses_dl = (self.lonmax() - self.lonmin()) > 180
+            # print(f"  CROCO grid crosses dateline: {crosses_dl}")
 
-        return self
-
-    def EAST_grid(self, indices=np.s_[:, -2:]):
-        """Defines vars for Eastern grid
-        Indices use numpy object slice to avoid eval.
-        """
-        self.h_east = self.h[indices]
-        self.lon_east = self.lon[indices]
-        self.lat_east = self.lat[indices]
-        self.lonu_east = self.lonu[indices]
-        self.latu_east = self.latu[indices]
-        self.lonv_east = self.lonv[indices]
-        self.latv_east = self.latv[indices]
-        self.maskr_east = self.maskr[indices]
-        self.umask_east = self.umask[indices]
-        self.vmask_east = self.vmask[indices]
-        self.angle_east = self.angle[indices]
-        return self
-
-    def SOUTH_grid(self, indices=np.s_[0:2, :]):
-        """Defines vars for Southern grid
-        Indices use numpy object slice to avoid eval.
-        """
-        self.h_south = self.h[indices]
-        self.lon_south = self.lon[indices]
-        self.lat_south = self.lat[indices]
-        self.lonu_south = self.lonu[indices]
-        self.latu_south = self.latu[indices]
-        self.lonv_south = self.lonv[indices]
-        self.latv_south = self.latv[indices]
-        self.maskr_south = self.maskr[indices]
-        self.umask_south = self.umask[indices]
-        self.vmask_south = self.vmask[indices]
-        self.angle_south = self.angle[indices]
-        return self
-
-    def NORTH_grid(self, indices=np.s_[-2:, :]):
-        """Defines vars for Northern grid
-        Indices use numpy object slice to avoid eval.
-        """
-        self.h_north = self.h[indices]
-        self.lon_north = self.lon[indices]
-        self.lat_north = self.lat[indices]
-        self.lonu_north = self.lonu[indices]
-        self.latu_north = self.latu[indices]
-        self.lonv_north = self.lonv[indices]
-        self.latv_north = self.latv[indices]
-        self.maskr_north = self.maskr[indices]
-        self.umask_north = self.umask[indices]
-        self.vmask_north = self.vmask[indices]
-        self.angle_north = self.angle[indices]
-        return self
+        return croco_convention
