@@ -687,6 +687,108 @@ def get_uv(config, input_files, dico, z_rho, z_w, crocogrd, extrapolators=None, 
     return u_final, v_final, ubar_final, vbar_final, extrapolators
 
 
+# TODO : old version with variables first put to u,v grid and then integrated. 
+# in the end it gives very close results.
+# I suggest to keep the new version, that avoids several grid transformations
+def get_uv_old(config, input_files, dico, z_rho, z_w, crocogrd, extrapolators=None, time=0):
+    """
+    Function to interpolate u and v from OGCM to CROCO grid.
+    What it doed:
+        - for each z level, first interpolate variables on croco horizontal grid,
+        - concatenate all levels and add 2 levels (above and under) to avoid vertical extrapolation
+        - then interpolate from z to sigma levels the 3D fields
+        - for u and v: compute integrated velocities, and eventually correct the horizontal transport
+        i.e. remove the intergrated tranport and add the OGCM transport
+        - move to u, v grids
+    """
+
+    def compute_velbar_ogcm(myvel):
+        # Compute vertical integral of myvel on OGCM grid
+        print("  Compute integrated value over the water column from OGCM")
+        depth_3d = myvel["depth"].broadcast_like(myvel)
+        # Compute dz and pad to match shape
+        dz = depth_3d.diff(dim="depth", label="lower")
+        dz = dz.pad({"depth": (0, 1)}, mode="edge")
+        # Force coordinate alignment
+        dz = dz.assign_coords(depth=myvel["depth"])
+        # Apply nan mask
+        dz_masked = xr.where(myvel.isnull(), 0, dz)
+        myvel_masked = myvel.fillna(0)
+        # Weighted average
+        velbar_ogcm = (myvel_masked * dz_masked).sum(dim="depth") / dz_masked.sum(
+            dim="depth"
+        )
+
+        return velbar_ogcm
+
+    if extrapolators is None:
+        extrapolator_uv = None
+        extrapolator_velbar = None
+    else:
+        extrapolator_uv = extrapolators[0]
+        extrapolator_velbar = extrapolators[-1]
+
+    indx_u = 0
+    for vel in ["u", "v"]:
+
+        myvar = get_var(input_files[indx_u], dico, vel, crocogrd, time=time)
+
+        # Compute ubar_ogcm
+        velbar_ogcm = compute_velbar_ogcm(myvar)
+        # Interpolate ubar, vbar from OGCM to CROCO grid
+        velbar_ogcm_interp, extrapolator_velbar = interp_horiz(
+            velbar_ogcm, crocogrd, prep_extrapolator=extrapolator_velbar
+        )
+
+        # Interpolate horizontally on each z level
+        print("  Interpolate " + vel + " from OGCM to CROCO grid on each z level")
+        vertvar, Z, extrapolator_z = interp_horiz_var3D(
+            myvar, crocogrd, Nzgoodmin=config["IBC_Options"]["Nzgoodmin"], prep_extrapolator=None
+        )
+
+        if vel == "u":
+            u_z = vertvar
+            ubar_ogcm = velbar_ogcm_interp
+        elif vel == "v":
+            v_z = vertvar
+            vbar_ogcm = velbar_ogcm_interp
+
+        indx_u += 1
+
+    # to u,v grid and angle
+    ubar_ogcm_uv = grd_tools.rho2u(
+        ubar_ogcm * np.cos(crocogrd.angle) + vbar_ogcm * np.sin(crocogrd.angle)
+    )
+    vbar_ogcm_uv = grd_tools.rho2v(
+        vbar_ogcm * np.cos(crocogrd.angle) - ubar_ogcm * np.sin(crocogrd.angle)
+    )
+
+    cosa3d = np.tile(np.cos(crocogrd.angle), (np.shape(u_z)[0], 1, 1))
+    sina3d = np.tile(np.sin(crocogrd.angle), (np.shape(u_z)[0], 1, 1))
+
+    u_ok = grd_tools.rho2u(u_z * cosa3d + v_z * sina3d)
+    v_ok = grd_tools.rho2v(v_z * cosa3d - u_z * sina3d)
+
+    # z to sigma interpolation
+    print("  Interpolate on sigma levels")
+    u_sigma = sig_tools.ztosigma(u_ok, Z, grd_tools.rho2u(z_rho))
+    v_sigma = sig_tools.ztosigma(v_ok, Z, grd_tools.rho2v(z_rho))
+
+    print("verif swen conserv : ", config["IBC_Options"]["conserv"])
+    if config["IBC_Options"]["conserv"] == 1:
+        print("verif swen in loop")
+        ubar, _ = sig_tools.vintegr(u_sigma, grd_tools.rho2u(z_w), grd_tools.rho2u(z_rho), np.nan, np.nan) / grd_tools.rho2u(crocogrd.h)
+        vbar, _ = sig_tools.vintegr(v_sigma, grd_tools.rho2v(z_w), grd_tools.rho2v(z_rho), np.nan, np.nan) / grd_tools.rho2v(crocogrd.h)
+
+        u_sigma = u_sigma - ubar 
+        u_sigma = u_sigma + np.tile(ubar_ogcm_uv, (z_rho.shape[0], 1, 1))
+        v_sigma = v_sigma - vbar 
+        v_sigma = v_sigma + np.tile(vbar_ogcm_uv, (z_rho.shape[0], 1, 1))
+
+    extrapolators = (extrapolator_uv, extrapolator_velbar)
+
+    return u_sigma, v_sigma, ubar_ogcm_uv, vbar_ogcm_uv, extrapolators
+
 def define_time_segments(config, times):
     def search_realtimes(times, start, end):
         # Convert to np.datetime64
@@ -764,10 +866,6 @@ def define_time_segments(config, times):
             segments.append((segment_start, segment_end))
             current = next_month
 
-            # segment_end = next_month - dt #timedelta(hours=1)
-            # segments.append((current, min(segment_end, date_end)))
-            # current = next_month
-
     elif date_fmt == "YEARLY":
         current = datetime(date_start.year, 1, 1, config["IBC_Dates"]["Hstart"])
         while current <= date_end:
@@ -780,10 +878,6 @@ def define_time_segments(config, times):
             segment_start, segment_end = search_realtimes(times, current, next_year)
             segments.append((segment_start, segment_end))
             current = next_year
-
-            # segment_end = datetime(year, 12, 31, config["IBC_Dates"]["Hstart"])
-            # segments.append((current, min(segment_end, date_end)))
-            # current = current.replace(year=year + 1)
 
     elif date_fmt == "FULL":
         # check all months from start to end exist
