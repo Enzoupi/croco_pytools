@@ -4,8 +4,8 @@ import matplotlib.patches as patches
 import matplotlib.pyplot as plt
 import cartopy.crs as ccrs
 
-def create_fig_ax(outputs):
 
+def create_fig_ax(outputs):
     x_rho, y_rho = outputs.lon, outputs.lat
     x_psi, y_psi = outputs.lonp, outputs.latp
 
@@ -19,7 +19,11 @@ def create_fig_ax(outputs):
     x_rho = ((x_rho - mid + 180) % 360) - 180
     x_psi = ((x_psi - mid + 180) % 360) - 180
 
-    figure, ax = plt.subplots(figsize=(6, 5), subplot_kw={"projection": ccrs.PlateCarree(central_longitude=mid)}, constrained_layout=True)
+    figure, ax = plt.subplots(
+        figsize=(6, 5),
+        subplot_kw={"projection": ccrs.PlateCarree(central_longitude=mid)},
+        constrained_layout=True,
+    )
 
     # prepare grid position
     padding_lon = (x_rho.max() - x_rho.min()) * 0.05
@@ -37,11 +41,14 @@ def create_fig_ax(outputs):
 
     return figure, ax, x_rho, y_rho, x_psi, y_psi
 
+
 def plot_grid(
-    figure, 
+    figure,
     ax,
-    x_rho, y_rho,
-    x_psi, y_psi,
+    x_rho,
+    y_rho,
+    x_psi,
+    y_psi,
     outputs,
     shp_file=None,
     zview="grid outline",
@@ -52,7 +59,6 @@ def plot_grid(
     cb=None,
     colorbar=None,
 ):
-
     if zview == "grid_points":
         ax.set_title("Grid points: rho=green, psi=blue")
         ax.scatter(
@@ -84,28 +90,52 @@ def plot_grid(
     elif zview == "1_pm":
         ax.set_title("1/pm")
         cb = ax.pcolormesh(
-            x_rho, y_rho, 1 / outputs.pm, shading="auto", cmap=cmap, zorder=1, transform=ax.projection
+            x_rho,
+            y_rho,
+            1 / outputs.pm,
+            shading="auto",
+            cmap=cmap,
+            zorder=1,
+            transform=ax.projection,
         )
         colorbar = figure.colorbar(cb, location="bottom", fraction=0.06, pad=0.02)
 
     elif zview == "1_pn":
         ax.set_title("1/pn")
         cb = ax.pcolormesh(
-            x_rho, y_rho, 1 / outputs.pn, shading="auto", cmap=cmap, zorder=1, transform=ax.projection
+            x_rho,
+            y_rho,
+            1 / outputs.pn,
+            shading="auto",
+            cmap=cmap,
+            zorder=1,
+            transform=ax.projection,
         )
         colorbar = figure.colorbar(cb, location="bottom", fraction=0.06, pad=0.02)
 
     elif zview == "angle":
         ax.set_title("Grid angle")
         cb = ax.pcolormesh(
-            x_rho, y_rho, outputs.angle, shading="auto", cmap=cmap, zorder=1, transform=ax.projection
+            x_rho,
+            y_rho,
+            outputs.angle,
+            shading="auto",
+            cmap=cmap,
+            zorder=1,
+            transform=ax.projection,
         )
         colorbar = figure.colorbar(cb, location="bottom", fraction=0.06, pad=0.02)
 
     elif zview == "hraw":
         ax.set_title("Raw Topography (m)")
         cb = ax.pcolormesh(
-            x_rho, y_rho, outputs.hraw, shading="auto", zorder=1, cmap=cmap, transform=ax.projection
+            x_rho,
+            y_rho,
+            outputs.hraw,
+            shading="auto",
+            zorder=1,
+            cmap=cmap,
+            transform=ax.projection,
         )
         colorbar = figure.colorbar(cb, location="bottom", fraction=0.06, pad=0.02)
 
@@ -137,7 +167,13 @@ def plot_grid(
     elif zview == "maskr":
         ax.set_title("Mask")
         cb = ax.pcolormesh(
-            x_rho, y_rho, outputs.maskr, shading="auto", cmap=cmap, zorder=1, transform=ax.projection
+            x_rho,
+            y_rho,
+            outputs.maskr,
+            shading="auto",
+            cmap=cmap,
+            zorder=1,
+            transform=ax.projection,
         )
         colorbar = figure.colorbar(cb, location="bottom", fraction=0.06, pad=0.02)
 
@@ -193,7 +229,7 @@ def plot_grid(
                 color="darkgrey",
                 linewidth=1,
                 zorder=2,
-                transform=ax.projection
+                transform=ax.projection,
             )
 
         for j in range(x_psi.shape[1]):
@@ -203,7 +239,7 @@ def plot_grid(
                 color="darkgrey",
                 linewidth=1,
                 zorder=2,
-                transform=ax.projection
+                transform=ax.projection,
             )
 
     # Add gridlines

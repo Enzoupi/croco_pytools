@@ -687,10 +687,12 @@ def get_uv(config, input_files, dico, z_rho, z_w, crocogrd, extrapolators=None, 
     return u_final, v_final, ubar_final, vbar_final, extrapolators
 
 
-# TODO : old version with variables first put to u,v grid and then integrated. 
+# TODO : old version with variables first put to u,v grid and then integrated.
 # in the end it gives very close results.
 # I suggest to keep the new version, that avoids several grid transformations
-def get_uv_old(config, input_files, dico, z_rho, z_w, crocogrd, extrapolators=None, time=0):
+def get_uv_old(
+    config, input_files, dico, z_rho, z_w, crocogrd, extrapolators=None, time=0
+):
     """
     Function to interpolate u and v from OGCM to CROCO grid.
     What it doed:
@@ -730,7 +732,6 @@ def get_uv_old(config, input_files, dico, z_rho, z_w, crocogrd, extrapolators=No
 
     indx_u = 0
     for vel in ["u", "v"]:
-
         myvar = get_var(input_files[indx_u], dico, vel, crocogrd, time=time)
 
         # Compute ubar_ogcm
@@ -743,7 +744,10 @@ def get_uv_old(config, input_files, dico, z_rho, z_w, crocogrd, extrapolators=No
         # Interpolate horizontally on each z level
         print("  Interpolate " + vel + " from OGCM to CROCO grid on each z level")
         vertvar, Z, extrapolator_z = interp_horiz_var3D(
-            myvar, crocogrd, Nzgoodmin=config["IBC_Options"]["Nzgoodmin"], prep_extrapolator=None
+            myvar,
+            crocogrd,
+            Nzgoodmin=config["IBC_Options"]["Nzgoodmin"],
+            prep_extrapolator=None,
         )
 
         if vel == "u":
@@ -777,17 +781,22 @@ def get_uv_old(config, input_files, dico, z_rho, z_w, crocogrd, extrapolators=No
     print("verif swen conserv : ", config["IBC_Options"]["conserv"])
     if config["IBC_Options"]["conserv"] == 1:
         print("verif swen in loop")
-        ubar, _ = sig_tools.vintegr(u_sigma, grd_tools.rho2u(z_w), grd_tools.rho2u(z_rho), np.nan, np.nan) / grd_tools.rho2u(crocogrd.h)
-        vbar, _ = sig_tools.vintegr(v_sigma, grd_tools.rho2v(z_w), grd_tools.rho2v(z_rho), np.nan, np.nan) / grd_tools.rho2v(crocogrd.h)
+        ubar, _ = sig_tools.vintegr(
+            u_sigma, grd_tools.rho2u(z_w), grd_tools.rho2u(z_rho), np.nan, np.nan
+        ) / grd_tools.rho2u(crocogrd.h)
+        vbar, _ = sig_tools.vintegr(
+            v_sigma, grd_tools.rho2v(z_w), grd_tools.rho2v(z_rho), np.nan, np.nan
+        ) / grd_tools.rho2v(crocogrd.h)
 
-        u_sigma = u_sigma - ubar 
+        u_sigma = u_sigma - ubar
         u_sigma = u_sigma + np.tile(ubar_ogcm_uv, (z_rho.shape[0], 1, 1))
-        v_sigma = v_sigma - vbar 
+        v_sigma = v_sigma - vbar
         v_sigma = v_sigma + np.tile(vbar_ogcm_uv, (z_rho.shape[0], 1, 1))
 
     extrapolators = (extrapolator_uv, extrapolator_velbar)
 
     return u_sigma, v_sigma, ubar_ogcm_uv, vbar_ogcm_uv, extrapolators
+
 
 def define_time_segments(config, times):
     def search_realtimes(times, start, end):
@@ -939,4 +948,3 @@ def define_time_segments(config, times):
         segments_times.append(seg_times)
 
     return segments, segments_indices, segments_times
-

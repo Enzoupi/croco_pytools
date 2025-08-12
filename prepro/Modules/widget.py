@@ -176,10 +176,12 @@ def map_editor_widget(grid, field, shp_file=None, proj=ccrs.PlateCarree()):
 
             fig, ax, x_rho, y_rho, x_psi, y_psi = create_fig_ax(grid)
             ax, mesh, colorbar = plot_grid(
-                fig, 
+                fig,
                 ax,
-                x_rho, y_rho,
-                x_psi, y_psi,
+                x_rho,
+                y_rho,
+                x_psi,
+                y_psi,
                 grid,
                 shp_file=shp_file,
                 zview=field,
