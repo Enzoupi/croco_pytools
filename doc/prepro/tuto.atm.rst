@@ -3,7 +3,7 @@ Build CROCO atmospheric forcings
 
 This section presents the use of ``make_aforc.py``
 to create atmospheric forcing for
-realistic regional configurations with CROCO. This script is linked with the namelist ``namelist_aforc.ini`` where all the user's choices are written. The other important script that will permit to access data is the reader ``aforc_reader.py```. 
+realistic regional configurations with CROCO. This script is linked with the namelist ``namelist_aforc.ini`` where all the user's choices are written. The other important script that will permit to access data is the reader ``aforc_reader.py``. 
 
 The different steps to build atmospheric forcings are:
 
@@ -12,11 +12,8 @@ The different steps to build atmospheric forcings are:
 #. Save data by variable on a daily or monthly files
 
 
-ATMOSPHERIC DATA - The reader aforc_reader.py
-~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
-
-DATA : NetCDF or GRIBB
-^^^^^^^^^^^^^^^^^^^^^^
+Atmospheric Data - NetCDF or GRIBB
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
 First of all, you need to have atmospheric data (you can download the `ERA5 Reanalysis (single levels) product <https://cds.climate.copernicus.eu/datasets/reanalysis-era5-single-levels?tab=overview>`_, that will be used for this tutorial).
 The data can be GRIBB Files or NetCDF Files.
@@ -26,8 +23,8 @@ If your atmospheric data are NetCDF files, you can access the metadata by doing:
 
   ncdump -h filename.nc
 
-READER : aforc_reader.py
-^^^^^^^^^^^^^^^^^^^^^^^^
+Atmospheric metadata : aforc_reader.py
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
 To access the atmospheric data, informations like the variables' name or the units have to be written in the reader ``aforc_reader.py`` in the ``Readers`` folder.
 
@@ -50,10 +47,14 @@ Here we use the ``era_ecmwf`` style of formatting:
 
 .. warning::
 
-    To run, CROCO needs : tp (total precipitation), ssr (surface net solar radiation), t2m (2m temperature), u10m(10m u-component of wind), v10m (10m v-component of wind), strd (surface thermal radioation downwards), r (relative humidity). 
+    To run, CROCO needs : tp (total precipitation), ssr (surface net solar radiation), t2m (2m temperature), u10m(10m u-component of wind), v10m (10m v-component of wind), strd (surface thermal radioation downwards), r (relative humidity).
+ 
     Preprocessing allow to give uswrf (upward short wave radiation flux surface) and dswrf (downward short wave radiation flux surface) insead of ssr (will calculate it).
+
     Preprocessing allow to give str (surface net thermal radiation) and sst (sea surface temperature) insead of strd (will calculate it).
+
     Preprocessing allow to give q (specific humidity) insead of r (will calculate it).
+
     The msl (mean sea level pressure) variable is optional.
 
 * The 2nd column is the name of the raw variables present in your atmospheric file.
@@ -81,15 +82,15 @@ Here we use the ``era_ecmwf`` style of formatting:
                    ]
 
  
-NAMELIST : namelist_aforc.ini
-^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+User choices : namelist_aforc.ini
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
 The namelist ``namelist_aforc.ini`` will provide to ``make_aforc.py`` the informations of input/output, grid size, date computation and different options.
 
 The namelist is composed by several parts :
 
-
-* **INPUTS**:
+INPUTS
+^^^^^^
 
 ::
 
@@ -129,7 +130,8 @@ If all variables are in the same file: False
 If each variable is written in its own files: True
 If True, specify the variable names in the 5th column of Readers/aforc_reader.py.
 
-* **OUTPUTS**:
+OUTPUTS
+^^^^^^^
 
 ::
 
@@ -145,7 +147,8 @@ If True, specify the variable names in the 5th column of Readers/aforc_reader.py
 ``output_file_format`` is how output files will be split (MONTHLY,DAILY). Output files will be netcdf files.
 
 
-* **GRID**:
+GRID
+^^^^
 
 ::
 
@@ -170,7 +173,8 @@ If True, specify the variable names in the 5th column of Readers/aforc_reader.py
 
   If the extent of atmospheric data allows, a margin of 4 indices is taken on each side. Otherwise, as much as possible.
 
-* **DATE_COMPUTATION**:
+DATE_COMPUTATION
+^^^^^^^^^^^^^^^^
 
 ::
 
@@ -184,11 +188,12 @@ If True, specify the variable names in the 5th column of Readers/aforc_reader.py
 
 .. warning:: 
 
-    The origin year have to be the same for croco_bry.nc and croco_ini.nc
+    The origin year have to be the same than croco_bry.nc and croco_ini.nc
 
-``Ystart``,``Mstart``,``Yend``,``Mend`` are the start and end years and months.
+``Ystart``, ``Mstart``, ``Yend``, ``Mend`` are the start and end years and months.
 
-* **OPTIONS**
+OPTIONS
+^^^^^^^
 
 ::
 
@@ -218,6 +223,7 @@ If bulk_lw = False <=> undef  BULK_LW CPP KEY : if STR given return STR
 .. warning::
 
     For unit conversion (the 3rd column of the dictionary from aforc_reader.py), the user doesn't need to worry about the number of hours when converting units. Division by the number of hours is handled by the script.
+    
     For example, if the precipitation is cumulative and unit is kg.m-2 (cumul for a given x hours). The user must indicate the coefficient in aforc_reader.py to convert the unit of the data into cm/day. This coefficient helps the code to convert the data correctly and does not depend on the cumul duration: it's only about unitary units. In this case, the coefficient is cff_tp3 (cf aforc_reader.py), which divides by 3600 to go from kg.m-2 for x hours into kg.m-2 for xx seconds, and multiplies by 8640 to transform kg.m-2.s-1 into cm/day but the user doesn't have to take the x hours into account.
 
 ::
@@ -255,16 +261,22 @@ To use ``make_aforc.py``, activate your conda environment and do:
 
 
 CROCO RUNS
-^^^^^^^^^^
+~~~~~~~~~~
 
 To resume, two kind of outputs can be create : 
+
 * FORMATTED data (``interp_crocogrd`` = False)
+
 * croco_blk.nc   (``interp_crocogrd`` = True)
 
-* **FORMATTED DATA**
-  To use these formatted atmospheric files as input for the CROCO model, the CPP keys ONLINE, FORMATTED, and BULK_LW must be enabled.
+FORMATTED DATA
+^^^^^^^^^^^^^^
 
-* **croco_blk.nc**
- To use croco_blk.nc, the CPP key BULK_FLUX has to be enabled.
- If ``bulk_lw`` was activated, CPP key BULK_LW has to be enabled.
+To use these formatted atmospheric files as input for the CROCO model, the CPP keys ONLINE, FORMATTED, and BULK_LW must be enabled.
+
+croco_blk.nc
+^^^^^^^^^^^^
+
+To use croco_blk.nc, the CPP key BULK_FLUX has to be enabled.
+If ``bulk_lw`` was activated, CPP key BULK_LW has to be enabled.
 
