@@ -42,7 +42,7 @@ Here we use the ``era_ecmwf`` style of formatting:
                      ['strd' ,'strd'          ,cff_heat     ,' '      ],\
                    ]
 
-* The 1st column is the name of the dictionary variables. The allowed variables and their names are defined in the croco_variables.json file.
+* The 1st column is the name of the dictionary variables. The allowed variables and their names are defined in the ``Readers/croco_variables.json`` file.
 
 .. warning::
 
@@ -89,6 +89,7 @@ User choices : namelist_aforc.ini
 The namelist ``namelist_aforc.ini`` will provide to ``make_aforc.py`` the informations of input/output, grid size, date computation and different options.
 
 The namelist is composed by several parts :
+
 Inputs
 ^^^^^^
 
@@ -247,7 +248,7 @@ If bulk_lw = False <=> undef  BULK_LW CPP KEY : if STR given return STR
   drowning_plot = True
   drowning_plot_folder = output_dir
 
-``drowning`` enables data extrapolation from the ocean mask to the land mask for all variables.
+``drowning`` enables data extrapolation from the ocean mask (of the atmospheric data) to the land mask (of the atmospheric data) for all variables. This step prevents unsuitable land values from being used to force a higher-resolution ocean model, thereby reducing biases in sensitive variables such as coastal temperature.
  
 ``data_with_mask`` is the name of the variable (from the dictionary in aforc_reader.py) that contains the land mask (usually the SST variable).
 
@@ -276,7 +277,7 @@ To resume, two kind of outputs can be create :
 Formatted data
 ^^^^^^^^^^^^^^
 
-To use these formatted atmospheric files as input for the CROCO model, the CPP keys ``ONLINE``, ``FORMATTED``, and ``BULK_LW`` must be enabled.
+To use these formatted atmospheric files as input for the CROCO model, the CPP keys ``BULK_FLUX``, ``ONLINE``, ``FORMATTED``, and ``BULK_LW`` must be enabled.
 
 croco_blk.nc
 ^^^^^^^^^^^^
