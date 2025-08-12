@@ -2,7 +2,7 @@ import ipywidgets as widgets
 from IPython.display import display, clear_output
 from scipy.spatial import distance
 import numpy as np
-from Modules.plot_tools import plot_grid
+from Modules.plot_tools import plot_grid, create_fig_ax
 import matplotlib.pyplot as plt
 import cartopy.crs as ccrs
 import netCDF4
@@ -173,13 +173,14 @@ def map_editor_widget(grid, field, shp_file=None, proj=ccrs.PlateCarree()):
     def redraw_figure():
         with figure_output:
             clear_output(wait=True)
-            fig, ax = plt.subplots(
-                figsize=(6, 5), subplot_kw={"projection": proj}, constrained_layout=True
-            )
+
+            fig, ax, x_rho, y_rho, x_psi, y_psi = create_fig_ax(grid)
             ax, mesh, colorbar = plot_grid(
-                grid,
-                fig,
+                fig, 
                 ax,
+                x_rho, y_rho,
+                x_psi, y_psi,
+                grid,
                 shp_file=shp_file,
                 zview=field,
                 plot_shape=True,

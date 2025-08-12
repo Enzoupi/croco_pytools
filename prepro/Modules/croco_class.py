@@ -3,7 +3,7 @@ from Modules.config_tools import load_ini, save_ini
 from Modules.widget import create_edit_widget, map_editor_widget
 from Modules.grid_tools import create_mask_and_topo, smooth_after_mask_edit, create_grid
 from Modules.ibc_tools import create_ini, create_bry
-from Modules.plot_tools import plot_grid
+from Modules.plot_tools import plot_grid, create_fig_ax
 from Modules.crocogrid import CrocoGrid
 from Modules.crocotides import CrocoTides
 import netCDF4 as netcdf
@@ -45,13 +45,13 @@ class CROCO:
         self.grid = smooth_after_mask_edit(self.config, self.grid)
 
     def plot_grid_outline(self, proj=ccrs.PlateCarree(), plot_mesh=False, **kwargs):
-        figure, ax = plt.subplots(
-            figsize=(6, 5), subplot_kw={"projection": proj}, constrained_layout=True
-        )
+        figure, ax, x_rho, y_rho, x_psi, y_psi = create_fig_ax(self.grid)
         ax, cb, _ = plot_grid(
-            self.grid,
-            figure,
+            figure, 
             ax,
+            x_rho, y_rho,
+            x_psi, y_psi,
+            self.grid,
             zview="grid_outline",
             plot_shape=True,
             plot_mesh=plot_mesh,
@@ -77,25 +77,35 @@ class CROCO:
     def plot_grid_outline_zoom(self, proj=ccrs.PlateCarree(), plot_mesh=False, **kwargs):
         prt = CrocoGrid()
         prt.read(self.config["Grid_Zoom_Params"]["parent_grid"])
-
-        figure, ax = plt.subplots(
-            figsize=(6, 5), subplot_kw={"projection": proj}, constrained_layout=True
-        )
-
+        figure, ax, x_rho, y_rho, x_psi, y_psi = create_fig_ax(prt)
         ax, cb_prt, _ = plot_grid(
-            prt,
-            figure,
+            figure, 
             ax,
+            x_rho, y_rho,
+            x_psi, y_psi,
+            prt,
             zview="grid_outline",
             plot_shape=True,
             plot_mesh=plot_mesh,
             **kwargs
         )
 
+        # Compute lon/lat for child grid according to lon ref. 
+        x_rho, y_rho = self.grid.lon, self.grid.lat
+        x_psi, y_psi = self.grid.lonp, self.grid.latp
+        if min(x_rho.ravel()) < 180 and max(x_rho.ravel()) > 180:
+            mid = 180
+        else:
+            mid = 0
+        x_rho = ((x_rho - mid + 180) % 360) - 180
+        x_psi = ((x_psi - mid + 180) % 360) - 180
+
         ax, cb, _ = plot_grid(
-            self.grid,
-            figure,
+            figure, 
             ax,
+            x_rho, y_rho,
+            x_psi, y_psi,
+            self.grid,
             zview="grid_outline",
             plot_shape=True,
             plot_mesh=plot_mesh,
@@ -108,13 +118,13 @@ class CROCO:
         return figure, ax
 
     def plot_grid_points(self, proj=ccrs.PlateCarree(), plot_mesh=False):
-        figure, ax = plt.subplots(
-            figsize=(6, 5), subplot_kw={"projection": proj}, constrained_layout=True
-        )
+        figure, ax, x_rho, y_rho, x_psi, y_psi = create_fig_ax(self.grid)
         ax, cb, _ = plot_grid(
-            self.grid,
-            figure,
+            figure, 
             ax,
+            x_rho, y_rho,
+            x_psi, y_psi,
+            self.grid,
             shp_file=None,
             zview="grid_points",
             plot_shape=True,
@@ -122,15 +132,16 @@ class CROCO:
         )
         plt.show()
         return figure, ax
+        #return ax
 
     def plot_h(self, proj=ccrs.PlateCarree(), plot_mesh=False):
-        figure, ax = plt.subplots(
-            figsize=(6, 5), subplot_kw={"projection": proj}, constrained_layout=True
-        )
+        figure, ax, x_rho, y_rho, x_psi, y_psi = create_fig_ax(self.grid)
         ax, cb, cbar = plot_grid(
-            self.grid,
-            figure,
+            figure, 
             ax,
+            x_rho, y_rho,
+            x_psi, y_psi,
+            self.grid,
             shp_file=self.config["Grid_Files"]["shp_file"],
             zview="h",
             plot_shape=True,
@@ -141,37 +152,53 @@ class CROCO:
         return figure, ax
 
     def plot_h_zoom(self, proj=ccrs.PlateCarree(), plot_mesh=False):
+        # parent topo
         prt = CrocoGrid()
         prt.read(self.config["Grid_Zoom_Params"]["parent_grid"])
-
-        figure, ax = plt.subplots(
-            figsize=(6, 5), subplot_kw={"projection": proj}, constrained_layout=True
-        )
-        # parent topo
+        figure, ax, x_rho, y_rho, x_psi, y_psi = create_fig_ax(prt)
         ax, cb_prt, cbar = plot_grid(
-            prt,
-            figure,
+            figure, 
             ax,
+            x_rho, y_rho,
+            x_psi, y_psi,
+            prt,
+        #    figure,
+        #    ax,
             shp_file=self.config["Grid_Files"]["shp_file"],
             zview="h",
             plot_shape=True,
             plot_mask=True,
             plot_mesh=plot_mesh,
         )
+
+        # zoom coord
+        x_rho, y_rho = self.grid.lon, self.grid.lat
+        x_psi, y_psi = self.grid.lonp, self.grid.latp
+        if min(x_rho.ravel()) < 180 and max(x_rho.ravel()) > 180:
+            mid = 180
+        else:
+            mid = 0
+        x_rho = ((x_rho - mid + 180) % 360) - 180
+        x_psi = ((x_psi - mid + 180) % 360) - 180
+
         # zoom grid outline
         ax, cb_out, _ = plot_grid(
-            self.grid,
-            figure,
+            figure, 
             ax,
+            x_rho, y_rho,
+            x_psi, y_psi,
+            self.grid,
             zview="grid_outline",
             plot_shape=False,
             plot_mesh=plot_mesh,
         )
         # zoom topo
         ax, cb, cbar2 = plot_grid(
-            self.grid,
-            figure,
+            figure, 
             ax,
+            x_rho, y_rho,
+            x_psi, y_psi,
+            self.grid,
             zview="h",
             plot_shape=False,
             plot_mask=True,
@@ -184,15 +211,16 @@ class CROCO:
         plt.show()
 
         return figure, ax
+        #return ax
 
     def plot_mask(self, proj=ccrs.PlateCarree(), plot_mesh=False):
-        figure, ax = plt.subplots(
-            figsize=(6, 5), subplot_kw={"projection": proj}, constrained_layout=True
-        )
+        figure, ax, x_rho, y_rho, x_psi, y_psi = create_fig_ax(self.grid)
         ax, cb = plot_grid(
-            self.grid,
-            figure,
+            figure, 
             ax,
+            x_rho, y_rho,
+            x_psi, y_psi,
+            self.grid,
             shp_file=self.config["Grid_Files"]["shp_file"],
             zview="mask",
             plot_shape=True,
