@@ -8,7 +8,7 @@ import matplotlib.pyplot as plt
 import ipywidgets as widgets
 from IPython.display import display, clear_output
 from Modules.sigmagrid_tools import scoord2z
-from prepro.Modules.bathy_tools import suppress_output, flat_bathymetry, compute_rx
+from Modules.bathy_tools import suppress_output, flat_bathymetry, compute_rx
 from Modules.plot_tools import plot_sigma
 from Modules.widget import sigma_editor_widgets
 import cartopy.crs as ccrs
@@ -30,6 +30,7 @@ class SigmaVisualizer:
             self.is_croco = True
             self.eta_rho, self.xi_rho = self.h2d.shape
             self.click_coords = (self.eta_rho // 2, self.xi_rho // 2)
+            self.hraw1d = None
         else:
             # Mode bathy synthétique
             self.is_croco = False

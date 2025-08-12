@@ -15,3 +15,4 @@ Preprocessing tools (prepro)
    tuto.zoom
    tuto.download
    tuto.merge_topo
+   tuto.sigma_levels_visu_notebook
