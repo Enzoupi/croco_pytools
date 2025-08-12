@@ -1,28 +1,36 @@
-Build CROCO initial and boundary conditions
---------------------------------------------
+Build CROCO atmospheric forcings
+================================
 
 This section presents the use of ``make_aforc.py``
 to create atmospheric forcing for
-realistic regional configurations with CROCO. 
+realistic regional configurations with CROCO. This script is linked with the namelist ``namelist_aforc.ini`` where all the user's choices are written. The other important script that will permit to access data is the reader ``aforc_reader.py```. 
 
-The different steps to build atmospheric forcing are:
+The different steps to build atmospheric forcings are:
 
 #. Select area of interest
 #. Format metadata
 #. Save data by variable on a daily or monthly files
 
-Fill the Reader
-^^^^^^^^^^^^^^^
 
-In this tutorial, we will use as amtospheric data the 
-`ERA5 Reanalysis (single levels) product <https://cds.climate.copernicus.eu/datasets/reanalysis-era5-single-levels?tab=overview>`_.
+ATMOSPHERIC DATA - The reader aforc_reader.py
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
-You can check the variables name from these input data by doing:
+DATA : NetCDF or GRIBB
+^^^^^^^^^^^^^^^^^^^^^^
+
+First of all, you need to have atmospheric data (you can download the `ERA5 Reanalysis (single levels) product <https://cds.climate.copernicus.eu/datasets/reanalysis-era5-single-levels?tab=overview>`_, that will be used for this tutorial).
+The data can be GRIBB Files or NetCDF Files.
+
+If your atmospheric data are NetCDF files, you can access the metadata by doing:
 ::
 
   ncdump -h filename.nc
 
-You thus, first need to check/edit the atmospheric reader, ``Readers/aforc_reader.py``, for these data. 
+READER : aforc_reader.py
+^^^^^^^^^^^^^^^^^^^^^^^^
+
+To access the atmospheric data, informations like the variables' name or the units have to be written in the reader ``aforc_reader.py`` in the ``Readers`` folder.
+
 Here we use the ``era_ecmwf`` style of formatting:
 
 ::
@@ -40,13 +48,22 @@ Here we use the ``era_ecmwf`` style of formatting:
 
 * The 1st column is the name of the dictionary variables. The allowed variables and their names are defined in the croco_variables.json file.
 
-* The 2nd column is the name of the raw variables.
+.. warning::
 
-* The 3rd column is the coefficient needed to convert the variable's unit to the desired unit (see croco_variables.json).
+    To run, CROCO needs : tp (total precipitation), ssr (surface net solar radiation), t2m (2m temperature), u10m(10m u-component of wind), v10m (10m v-component of wind), strd (surface thermal radioation downwards), r (relative humidity). 
+    Preprocessing allow to give uswrf (upward short wave radiation flux surface) and dswrf (downward short wave radiation flux surface) insead of ssr (will calculate it).
+    Preprocessing allow to give str (surface net thermal radiation) and sst (sea surface temperature) insead of strd (will calculate it).
+    Preprocessing allow to give q (specific humidity) insead of r (will calculate it).
+    The msl (mean sea level pressure) variable is optional.
 
-* The 4th column is a flag for accumulated variables. Set it to 'cumul' if applicable and ' ' otherwise. 
+* The 2nd column is the name of the raw variables present in your atmospheric file.
 
-* If the different variables are in separate files (multi_files = True in make_aforc.py), you need to add how the variables are named to the file names in a 5th colomn: 
+* The 3rd column is the unit conversion coefficient to convert from the netcdf variable’s unit to the one required by CROCO
+(this unit is specified in croco_variables.json for each variable). If the unit is already correct, set it to 1. Some coefficients have already been calculated to assist the user; these are the variables cff_*. For temperature, the value is not used as a coefficient but rather as data-cff_temp.
+
+* The 4th column is a flag for accumulated variables (instead of instantaneous variables). Set it to 'cumul' if applicable and ' ' otherwise. 
+
+* The 5th column exists only for data where each variable is written in a separate file. Below is an example where the data is in multi-files. It is necessary to specify the part of the filename that is specific to each variable. 
 
 ::
 
@@ -64,26 +81,27 @@ Here we use the ``era_ecmwf`` style of formatting:
                    ]
 
  
-Using make_aforc
-^^^^^^^^^^^^^^^^
+NAMELIST : namelist_aforc.ini
+^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
-Before running ``make_aforc.y``, **USER OPTIONS** section needs to be filled. 
-There are several parts in it:
+The namelist ``namelist_aforc.ini`` will provide to ``make_aforc.py`` the informations of input/output, grid size, date computation and different options.
+
+The namelist is composed by several parts :
 
 
-* **INPUT**:
+* **INPUTS**:
 
 ::
 
-  data_origin = 'era_ecmwf'
-  input_dir = '/path/in/'
-  input_prefix = 'era_5-copernicus__*'
-  long_conv_reana = '360'
+  data_origin = era_ecmwf
+  input_dir = /path/inputs/
+  input_prefix = era_5-copernicus__*
+  long_conv_reana = 360
   multi_files = False 
 
 ``data_origin`` is the input data dictionary as defined in the Readers/aforc_reader.py.
 
-``input_dir`` is the data path. When input_dir = /path/in/, here are the path possibilities:
+``input_dir`` is the atmospheric data path. When input_dir = /path/in/, here are the path possibilities:
 
 * your data can be entered directly, (final_pathin = '/path/in/')
 
@@ -95,56 +113,101 @@ There are several parts in it:
 
 * monthly folders (final_pathin = '/path/in/MM/')
 
-``input_prefix`` for multifiles, if the name of the file begin with the variable name, write '*' before sufix.
-
 .. note::
 
-    Input data can be netcdf files or grib files.
+    ``ìnput_dir`` must end with '/'.
+
+
+``input_prefix`` is the prefix of the file names. As its name indicates, the prefix must be placed before the date. For multi-files, if the name of the file begin with the variable name, write '*' before the prefix.
+
+For example, the prefix can be **era5_*** or ***_era5_*** if multi-files.
 
 ``long_conv_reana`` is the longitude convention of the atmospheric data : '360' if [0, 360]° ; '180' if [-180, 180]°.
 
-``multi_files`` if one file per variable in input, set True.
+``multi_files``
+If all variables are in the same file: False
+If each variable is written in its own files: True
+If True, specify the variable names in the 5th column of Readers/aforc_reader.py.
 
-* **OUTPUT**:
-
-::
-
-  output_dir = '/path/out/'
-  output_file_format = "MONTHLY"
-
-``output_file_format`` How output files will be split (MONTHLY,DAILY). Output files will be netcdf files.
-
-
-* **Grid size**:
+* **OUTPUTS**:
 
 ::
 
-  ownArea = 0 # 0 if area from croco_grd.nc
-              # 1 if own area
-  if ownArea == 0:
-      croco_grd = '/pathin/to/your/croco/grid/croco_grd.nc'
-  else:
-      lon_min,lon_max,lat_min,lat_max = 4,27,-40,-24
+  output_dir = /path/out/
+  output_file_format = MONTHLY
 
-  long_conv_grd = '360'
+``output_dir`` is the output path processed atmospheric data.
 
-If the extent of atmospheric data allows, a margin of 4 indices is taken on each side. Otherwise, as much as possible.
+.. note::
 
-``long_conv_grd`` is the longitude convention of the croco grid : '360' if [0, 360]° ; '180' if [-180, 180]°. The script will align the atmospheric data convention with that of the grid.
+    ``output_dir`` must end with '/'.
 
-* **Dates limits**:
+``output_file_format`` is how output files will be split (MONTHLY,DAILY). Output files will be netcdf files.
+
+
+* **GRID**:
 
 ::
 
-  Yorig = 1950                 # year defining the origin of time as: days since Yorig-01-01
-  Ystart, Mstart = 1980,1   # Starting month
-  Yend, Mend  = 1980,1  # Ending month
+  ownArea = 0
+  croco_grd = /path/to/croco_grd.nc
+  lon_min = 4
+  lon_max = 27
+  lat_min = -40
+  lat_max = -24
 
-.. note:: 
+  long_conv_grd = 360
 
-    Origin time and initial time can be different.
+``ownArea`` will take '0' is the area is defined from a croco_grd.nc and '1' if the area depend of the extend below.
 
-* **Options**
+``croco_grd`` is the path and the name of the croco grid.
+
+``lon_min``, ``lon_max``, ``lat_min``, ``lat_max`` are the extend of the area wanted if ``ownAre`` is equal to 1.
+
+``long_conv_grd`` is the longitude convention of the croco grid or the extend : '360' if [0, 360]° ; '180' if [-180, 180]°. The script will align the atmospheric data convention with this convention.
+
+.. note::
+
+  If the extent of atmospheric data allows, a margin of 4 indices is taken on each side. Otherwise, as much as possible.
+
+* **DATE_COMPUTATION**:
+
+::
+
+  Yorig = 1950             
+  Ystart = 1980
+  Mstart = 1
+  Yend = 1980
+  Mend  = 2 
+
+``Yorig`` is the year that will define the origin of time as : 'days since ``Yorig``-01-01'.
+
+.. warning:: 
+
+    The origin year have to be the same for croco_bry.nc and croco_ini.nc
+
+``Ystart``,``Mstart``,``Yend``,``Mend`` are the start and end years and months.
+
+* **OPTIONS**
+
+::
+
+  interp_crocogrd = True
+  bulk_lw = False
+
+``interp_crocogrd`` is to interpolate atmospheric data on the croco grid, this will create the croco_blk.nc. If False, this will create formatted data to be used with CROCO's online interpolation. 
+
+.. note::
+
+  If True, ``output_file_format`` will be automatically MONTHLY.
+
+``bulk_lw`` is linked with CROCO CPP-KEY BULK_LW. 
+If bulk_lw = True  <=> define BULK_LW CPP KEY : if STR given return STRD
+If bulk_lw = False <=> undef  BULK_LW CPP KEY : if STR given return STR
+
+.. note::
+
+  Whatever bulk_lw, if STRD is given, return STRD (<=> define BULK_LW CPP KEY)).
 
 ::
 
@@ -166,31 +229,19 @@ If the extent of atmospheric data allows, a margin of 4 indices is taken on each
 ::
 
   extrapolation_sst = True
-  if extrapolation_sst:
-      data_with_mask = 'sst'
-      sst_interp = 'nearest'
 
 ``extrapolation_sst`` is used when there is no STRD variable in raw data. STRD will be calculated with STR and SST. SST may or may not be extrapolated to the coast. If it is not, this may result in temperature spike at the coast at certain points. However, note that extrapolation increases pre-processing time. If STRD is in raw data, extrapolation_sst will no be considered. If your variable is not the sea surface temperature but the surface temperature, no need to set True.
-
-``data_with_mask`` is the name of the variable that contains the land mask (usually the 'sst' variable).
-
-``sst_interp`` is the interpolation method: it can be either nearest neighbors or the Clough-Tocher cubic method. It is strongly recommended to use the nearest neighbors method because data extrapolation should depend on the nearest area.
 
 ::
 
   drowning = False
-  if drowning:
-      data_with_mask = 'sst'
-      drowning_interp = 'nearest'
-      drowning_plot = True
-      if drowning_plot:
-          drowning_plot_folder = output_dir
+  data_with_mask = sst
+  drowning_plot = True
+  drowning_plot_folder = output_dir
 
 ``drowning`` enables data extrapolation from the ocean mask to the land mask for all variables.
  
 ``data_with_mask`` is the name of the variable (from the dictionary in aforc_reader.py) that contains the land mask (usually the 'sst' variable).
-
-``drowning_interp`` is the interpolation method: it can be either nearest neighbors or the Clough-Tocher cubic method. It is strongly recommended to use the nearest neighbors method because data extrapolation should depend on the nearest area.
 
 ``drowning_plot`` enables the creation of a figure to represent the data before and after extrapolation to visualize the differences. 
 
@@ -200,12 +251,20 @@ If the extent of atmospheric data allows, a margin of 4 indices is taken on each
 To use ``make_aforc.py``, activate your conda environment and do:
 ::
 
-  python make_aforc.py
+  python make_aforc.py namelist_aforc.ini
 
 
-Using the files with CROCO
-^^^^^^^^^^^^^^^^^^^^^^^^^^
+CROCO RUNS
+^^^^^^^^^^
 
-To use these formatted atmospheric files as input for the CROCO model, the CPP keys ONLINE, FORMATTED, and BULK_LW must be enabled.
+To resume, two kind of outputs can be create : 
+* FORMATTED data (``interp_crocogrd`` = False)
+* croco_blk.nc   (``interp_crocogrd`` = True)
 
+* **FORMATTED DATA**
+  To use these formatted atmospheric files as input for the CROCO model, the CPP keys ONLINE, FORMATTED, and BULK_LW must be enabled.
+
+* **croco_blk.nc**
+ To use croco_blk.nc, the CPP key BULK_FLUX has to be enabled.
+ If ``bulk_lw`` was activated, CPP key BULK_LW has to be enabled.
 

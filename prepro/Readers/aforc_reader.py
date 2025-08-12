@@ -35,7 +35,7 @@ cff_temp = 273.15 # If cff_temp == 273.15 then it will be calculate data-cff_tem
 
 ########
 # Names, conversion coefficients and new units
-# List of possible variables : see reader_list.txt
+# List of possible variables : see croco_variables.json
 #
 # T2M : Better to use temperature at 1000 hPa because humidity if given at 1000 hPa
 # Except : CFSR : Humidity given at 2m -> better to use T2M
