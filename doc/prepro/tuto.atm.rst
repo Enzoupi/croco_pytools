@@ -11,7 +11,6 @@ The different steps to build atmospheric forcings are:
 #. Format metadata
 #. Save data by variable on a daily or monthly files
 
-
 Atmospheric Data - NetCDF or GRIBB
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
@@ -59,8 +58,11 @@ Here we use the ``era_ecmwf`` style of formatting:
 
 * The 2nd column is the name of the raw variables present in your atmospheric file.
 
-* The 3rd column is the unit conversion coefficient to convert from the netcdf variable’s unit to the one required by CROCO
-(this unit is specified in croco_variables.json for each variable). If the unit is already correct, set it to 1. Some coefficients have already been calculated to assist the user; these are the variables cff_*. For temperature, the value is not used as a coefficient but rather as data-cff_temp.
+* The 3rd column is the unit conversion coefficient to convert the netcdf variable’s unit into the one required by CROCO.
+
+.. note::
+
+  The wanted units are specified in ``Readers/croco_variables.json``. If the unit is already correct, set it to 1. Some coefficients have already been calculated to assist the user, these are the variables cff_*. For temperature, the value is not used as a coefficient but rather as data-cff_temp.
 
 * The 4th column is a flag for accumulated variables (instead of instantaneous variables). Set it to 'cumul' if applicable and ' ' otherwise. 
 
@@ -81,15 +83,13 @@ Here we use the ``era_ecmwf`` style of formatting:
                      ['q'    ,'SPF_H_L103'    ,1.           ,' '      ,'q2m'     ],\
                    ]
 
- 
 User choices : namelist_aforc.ini
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
 The namelist ``namelist_aforc.ini`` will provide to ``make_aforc.py`` the informations of input/output, grid size, date computation and different options.
 
 The namelist is composed by several parts :
-
-INPUTS
+Inputs
 ^^^^^^
 
 ::
@@ -130,7 +130,7 @@ If all variables are in the same file: False
 If each variable is written in its own files: True
 If True, specify the variable names in the 5th column of Readers/aforc_reader.py.
 
-OUTPUTS
+Outputs
 ^^^^^^^
 
 ::
@@ -147,7 +147,7 @@ OUTPUTS
 ``output_file_format`` is how output files will be split (MONTHLY,DAILY). Output files will be netcdf files.
 
 
-GRID
+Grid
 ^^^^
 
 ::
@@ -165,7 +165,7 @@ GRID
 
 ``croco_grd`` is the path and the name of the croco grid.
 
-``lon_min``, ``lon_max``, ``lat_min``, ``lat_max`` are the extend of the area wanted if ``ownAre`` is equal to 1.
+``lon_min``, ``lon_max``, ``lat_min``, ``lat_max`` are the extend of the area wanted if ``ownArea`` is equal to 1.
 
 ``long_conv_grd`` is the longitude convention of the croco grid or the extend : '360' if [0, 360]° ; '180' if [-180, 180]°. The script will align the atmospheric data convention with this convention.
 
@@ -173,7 +173,7 @@ GRID
 
   If the extent of atmospheric data allows, a margin of 4 indices is taken on each side. Otherwise, as much as possible.
 
-DATE_COMPUTATION
+Date computation
 ^^^^^^^^^^^^^^^^
 
 ::
@@ -192,7 +192,7 @@ DATE_COMPUTATION
 
 ``Ystart``, ``Mstart``, ``Yend``, ``Mend`` are the start and end years and months.
 
-OPTIONS
+Options
 ^^^^^^^
 
 ::
@@ -207,7 +207,9 @@ OPTIONS
   If True, ``output_file_format`` will be automatically MONTHLY.
 
 ``bulk_lw`` is linked with CROCO CPP-KEY BULK_LW. 
+
 If bulk_lw = True  <=> define BULK_LW CPP KEY : if STR given return STRD
+
 If bulk_lw = False <=> undef  BULK_LW CPP KEY : if STR given return STR
 
 .. note::
@@ -247,36 +249,39 @@ If bulk_lw = False <=> undef  BULK_LW CPP KEY : if STR given return STR
 
 ``drowning`` enables data extrapolation from the ocean mask to the land mask for all variables.
  
-``data_with_mask`` is the name of the variable (from the dictionary in aforc_reader.py) that contains the land mask (usually the 'sst' variable).
+``data_with_mask`` is the name of the variable (from the dictionary in aforc_reader.py) that contains the land mask (usually the SST variable).
 
 ``drowning_plot`` enables the creation of a figure to represent the data before and after extrapolation to visualize the differences. 
 
 ``drowning_plot_folder`` is the output path for the figures.
  
+Run preprocessing script
+~~~~~~~~~~~~~~~~~~~~~~~~
 
-To use ``make_aforc.py``, activate your conda environment and do:
+To run ``make_aforc.py``, activate your conda environment ``croco_pyenv`` and launch:
+
 ::
 
   python make_aforc.py namelist_aforc.ini
 
-
-CROCO RUNS
+CROCO Runs
 ~~~~~~~~~~
 
 To resume, two kind of outputs can be create : 
 
-* FORMATTED data (``interp_crocogrd`` = False)
+* Formatted data (``interp_crocogrd`` = False)
 
 * croco_blk.nc   (``interp_crocogrd`` = True)
 
-FORMATTED DATA
+Formatted data
 ^^^^^^^^^^^^^^
 
-To use these formatted atmospheric files as input for the CROCO model, the CPP keys ONLINE, FORMATTED, and BULK_LW must be enabled.
+To use these formatted atmospheric files as input for the CROCO model, the CPP keys ``ONLINE``, ``FORMATTED``, and ``BULK_LW`` must be enabled.
 
 croco_blk.nc
 ^^^^^^^^^^^^
 
-To use croco_blk.nc, the CPP key BULK_FLUX has to be enabled.
-If ``bulk_lw`` was activated, CPP key BULK_LW has to be enabled.
+To use croco_blk.nc, the CPP key ``BULK_FLUX`` has to be enabled.
+
+If ``bulk_lw`` was activated, CPP key ``BULK_LW`` has to be enabled.
 
