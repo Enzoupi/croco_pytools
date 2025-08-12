@@ -120,6 +120,8 @@ Sigma Levels Visualization from a CROCO Grid
 - Click on the map to choose the center of the bathymetric profile you want to smooth/check.
 - You can also enter the coordinates manually in the buttons/sliders section.
 
+.. figure:: figures/sigma_levels_visu/map_2D.png
+
 The bathymetry is plotted with a colorbar to help you choose zones of interest.  
 The coastline is represented by a continuous black line, and the CROCO grid mask is shown as hatched areas.
 
@@ -136,6 +138,8 @@ The coastline is represented by a continuous black line, and the CROCO grid mask
   It is applied to the global grid, then the profile is extracted.  
   For each profile cell, the maximum ``rfact`` between vertical and horizontal is retained.  
   If the ``rmax`` criterion of 0.2 is not met, a red warning appears on the figure.
+
+  figure:: figures/sigma_levels_visu/widgets_box.png
 
 **Step 4:** Compare with smoothing from the input CROCO grid file:  
 The **"Show CROCO Grid Profile"** button allows plotting the raw bathymetry versus the smoothed one from CROCO grid pre-processing.
