@@ -2,7 +2,7 @@ import ipywidgets as widgets
 from IPython.display import display, clear_output
 from scipy.spatial import distance
 import numpy as np
-from Modules.plot_tools import plot_grid
+from Modules.plot_tools import plot_grid, create_fig_ax
 import matplotlib.pyplot as plt
 import cartopy.crs as ccrs
 import netCDF4
@@ -124,10 +124,10 @@ def map_editor_widget(grid, field, shp_file=None, proj=ccrs.PlateCarree()):
     selection_bounds = [None]
     rectangle_selector = [None]
     mesh_ref = [None]
-
     fig_ref = [None]  # <-- fig ref
     ax_ref = [None]  # <-- axe ref
     colorbar_ref = [None]
+    MAX_HISTORY = 20  # max number of history saved
 
     # === Widgets ===
     value_type = "int" if np.issubdtype(data.dtype, np.integer) else "float"
@@ -154,6 +154,7 @@ def map_editor_widget(grid, field, shp_file=None, proj=ccrs.PlateCarree()):
     mode_selector = widgets.Dropdown(
         options=["point", "rectangle"], value="point", description="Mode:"
     )
+    title = widgets.HTML("<h2>Map Edition</h2>")
     status = widgets.Label("")
 
     init_status = widgets.Label(
@@ -172,11 +173,16 @@ def map_editor_widget(grid, field, shp_file=None, proj=ccrs.PlateCarree()):
     def redraw_figure():
         with figure_output:
             clear_output(wait=True)
-            fig, ax = plt.subplots(figsize=(6, 5), subplot_kw={"projection": proj})
+
+            fig, ax, x_rho, y_rho, x_psi, y_psi = create_fig_ax(grid)
             ax, mesh, colorbar = plot_grid(
-                grid,
                 fig,
                 ax,
+                x_rho,
+                y_rho,
+                x_psi,
+                y_psi,
+                grid,
                 shp_file=shp_file,
                 zview=field,
                 plot_shape=True,
@@ -227,7 +233,7 @@ def map_editor_widget(grid, field, shp_file=None, proj=ccrs.PlateCarree()):
                 old_value_widget.value = float(data[i, j])
                 status_label.value = f"Selected: ({i}, {j})"
 
-            def update_colorbar_on_zoom(event_ax, colorbar, fig, lon, lat, data):
+            def update_colorbar_on_zoom(event_ax, colorbar, fig, mesh, lon, lat, data):
                 xlim = event_ax.get_xlim()
                 ylim = event_ax.get_ylim()
 
@@ -243,31 +249,31 @@ def map_editor_widget(grid, field, shp_file=None, proj=ccrs.PlateCarree()):
                     vmin = visible_values.min()
                     vmax = visible_values.max()
 
-                    # Mettre à jour les limites de la colormap
-                    # mappable.set_clim(vmin, vmax)
-                    colorbar.ax.set_xlim(vmin, vmax)
+                    # Update mesh's color limits
+                    mesh.set_clim(vmin, vmax)
+
+                    # Update colorbar to reflect new mesh limits
+                    colorbar.update_normal(mesh)
+
+                    # Redraw figure
                     fig.canvas.draw_idle()
 
             handler = partial(
                 update_colorbar_on_zoom,
-                # mappable=mesh,
                 colorbar=colorbar,
-                fig=fig,  # fig_ref[0], #fig,
+                fig=fig,
+                mesh=mesh,
                 lon=grid.lon,
                 lat=grid.lat,
                 data=getattr(grid, field),
             )
 
             ax.callbacks.connect("xlim_changed", handler)
-            # ax_ref[0].callbacks.connect('xlim_changed', handler)
-            # ax_ref[0].callbacks.connect('ylim_changed', handler)
             ax.callbacks.connect("ylim_changed", handler)
-
             fig.canvas.mpl_connect("button_press_event", on_click)
 
     def update_values(old_val, new_val):
         status.value = "Updating..."
-        data_history.append(np.copy(data))
 
         if mode_selector.value == "point" and focused_index[0]:
             i, j = focused_index[0]
@@ -280,6 +286,12 @@ def map_editor_widget(grid, field, shp_file=None, proj=ccrs.PlateCarree()):
             mask = (x >= xmin) & (x <= xmax) & (y >= ymin) & (y <= ymax)
             data[mask] = new_val
             status_label.value = f"Updated {np.count_nonzero(mask)} cells."
+
+        # Save current state to history
+        if not np.array_equal(data_history[-1], data):
+            data_history.append(np.copy(data))
+            if len(data_history) > MAX_HISTORY:
+                data_history.pop(0)  # remove the oldest
 
         # Update mesh quickly
         if mesh_ref[0] is not None and fig_ref[0] is not None:
@@ -329,6 +341,7 @@ def map_editor_widget(grid, field, shp_file=None, proj=ccrs.PlateCarree()):
     # === User interface ===
     control_box = widgets.VBox(
         [
+            title,
             mode_selector,
             editor_widgets["box"],
             widgets.HBox([undo_button, save_button]),
@@ -338,6 +351,12 @@ def map_editor_widget(grid, field, shp_file=None, proj=ccrs.PlateCarree()):
         ]
     )
 
-    display(control_box, figure_output)
+    layout = widgets.HBox(
+        [control_box, figure_output],
+        layout=widgets.Layout(align_items="flex-start"),  # optional: align to top
+    )
+
+    # Display them
+    display(layout)
     # Clear "be patient..." message after loading
     init_status.value = ""

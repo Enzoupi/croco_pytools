@@ -3,6 +3,11 @@ import Modules.netcdf_tools as nc_tools
 import netCDF4 as netcdf
 
 
+def get_lon_convention(lonvals):
+    lonmax = np.nanmax(lonvals)
+    return "0_360" if lonmax > 180 else "-180_180"
+
+
 class CrocoGrid(object):
     def __init__(self):
         self.lon = (None,)
@@ -23,8 +28,9 @@ class CrocoGrid(object):
         self.umask = (None,)
         self.vmask = (None,)
         self.pmask = (None,)
+        self.grid_file = None
 
-    def read(self, filename, sigma_params=None):
+    def read(self, filename):
         print("Reading CROCO grid: %s" % filename)
         self.grid_file = filename
         nc = netcdf.Dataset(filename, "r")
@@ -60,74 +66,56 @@ class CrocoGrid(object):
     def latmax(self):
         return np.max(self.lat)
 
-    def WEST_grid(self, indices="[:,0:2]"):
+    def select_boundary(self, boundary, width=3):
         """
-        Defines some vars for Western grid
+        Selects and sets attributes for a specified boundary ('north', 'south', 'east', 'west').
+
+        Parameters:
+        - boundary (str): one of 'north', 'south', 'east', 'west'
+        - width (int): number of grid cells to include from the boundary
         """
-        self.h_west = eval("".join(("self.h", indices)))
-        self.lon_west = eval("".join(("self.lon", indices)))
-        self.lat_west = eval("".join(("self.lat", indices)))
-        self.lonu_west = eval("".join(("self.lonu", indices)))
-        self.latu_west = eval("".join(("self.latu", indices)))
-        self.lonv_west = eval("".join(("self.lonv", indices)))
-        self.latv_west = eval("".join(("self.latv", indices)))
-        self.maskr_west = eval("".join(("self.maskr", indices)))
-        self.umask_west = eval("".join(("self.umask", indices)))
-        self.vmask_west = eval("".join(("self.vmask", indices)))
-        self.angle_west = eval("".join(("self.angle", indices)))
+        boundary = boundary.lower()
+        if boundary not in ("north", "south", "east", "west"):
+            raise ValueError(
+                "Boundary must be one of: 'north', 'south', 'east', 'west'"
+            )
+
+        if boundary == "north":
+            indices = np.s_[-width:, :]
+        elif boundary == "south":
+            indices = np.s_[:width, :]
+        elif boundary == "east":
+            indices = np.s_[:, -width:]
+        elif boundary == "west":
+            indices = np.s_[:, :width]
+
+        for var in [
+            "h",
+            "lon",
+            "lat",
+            "lonu",
+            "latu",
+            "lonv",
+            "latv",
+            "maskr",
+            "umask",
+            "vmask",
+            "angle",
+        ]:
+            setattr(self, var, getattr(self, var)[indices])
 
         return self
 
-    def EAST_grid(self, indices="[:,-2:]"):
-        """
-        Defines some vars for Western grid
-        """
-        self.h_east = eval("".join(("self.h", indices)))
-        self.lon_east = eval("".join(("self.lon", indices)))
-        self.lat_east = eval("".join(("self.lat", indices)))
-        self.lonu_east = eval("".join(("self.lonu", indices)))
-        self.latu_east = eval("".join(("self.latu", indices)))
-        self.lonv_east = eval("".join(("self.lonv", indices)))
-        self.latv_east = eval("".join(("self.latv", indices)))
-        self.maskr_east = eval("".join(("self.maskr", indices)))
-        self.umask_east = eval("".join(("self.umask", indices)))
-        self.vmask_east = eval("".join(("self.vmask", indices)))
-        self.angle_east = eval("".join(("self.angle", indices)))
+    def lon_conv(self):
+        # Detect croco grid longitude convention
+        croco_convention = get_lon_convention(self.lon)
+        # print(f"  CROCO longitude convention: {croco_convention}")
+        # Information about the domain
+        if croco_convention == "-180_180":
+            crosses_0 = self.lonmin() < 0 and self.lonmax() > 0
+            # print(f"  CROCO grid crosses prime meridian: {crosses_0}")
+        else:
+            crosses_dl = (self.lonmax() - self.lonmin()) > 180
+            # print(f"  CROCO grid crosses dateline: {crosses_dl}")
 
-        return self
-
-    def SOUTH_grid(self, indices="[0:2,:]"):
-        """
-        Defines some vars for Western grid
-        """
-        self.h_south = eval("".join(("self.h", indices)))
-        self.lon_south = eval("".join(("self.lon", indices)))
-        self.lat_south = eval("".join(("self.lat", indices)))
-        self.lonu_south = eval("".join(("self.lonu", indices)))
-        self.latu_south = eval("".join(("self.latu", indices)))
-        self.lonv_south = eval("".join(("self.lonv", indices)))
-        self.latv_south = eval("".join(("self.latv", indices)))
-        self.maskr_south = eval("".join(("self.maskr", indices)))
-        self.umask_south = eval("".join(("self.umask", indices)))
-        self.vmask_south = eval("".join(("self.vmask", indices)))
-        self.angle_south = eval("".join(("self.angle", indices)))
-
-        return self
-
-    def NORTH_grid(self, indices="[-2:,:]"):
-        """
-        Defines some vars for Western grid
-        """
-        self.h_north = eval("".join(("self.h", indices)))
-        self.lon_north = eval("".join(("self.lon", indices)))
-        self.lat_north = eval("".join(("self.lat", indices)))
-        self.lonu_north = eval("".join(("self.lonu", indices)))
-        self.latu_north = eval("".join(("self.latu", indices)))
-        self.lonv_north = eval("".join(("self.lonv", indices)))
-        self.latv_north = eval("".join(("self.latv", indices)))
-        self.maskr_north = eval("".join(("self.maskr", indices)))
-        self.umask_north = eval("".join(("self.umask", indices)))
-        self.vmask_north = eval("".join(("self.vmask", indices)))
-        self.angle_north = eval("".join(("self.angle", indices)))
-
-        return self
+        return croco_convention

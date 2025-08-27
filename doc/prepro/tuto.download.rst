@@ -65,7 +65,7 @@ but here a list of common used datasets:
   ::
 
     croco_dir = '../'
-    croco_grd = 'croco_grd.nc'
+    grd_file = 'croco_grd.nc'
 
 * **Output informations**:
   ::
@@ -123,7 +123,7 @@ the desired ``product_id``
   ::
 
     croco_dir = '../'
-    croco_grd = 'croco_grd.nc'
+    grd_file = 'croco_grd.nc'
 
 * **Output informations**:
   ::

@@ -31,7 +31,7 @@ test:
     - ln -s mercator_Y2013M1.cdf mercator_Y2013M01.cdf
   script:
     - cd $CI_PROJECT_DIR/prepro
-    - python install.py --install-conda --compile-fortran
+    - ./install.py --install-conda --compile-fortran
     - |
       if [ -z "$(ls -1 Modules/*.so 2>/dev/null)" ]; then
         echo "No .so files found in Modules/. Compilation probably failed."
@@ -40,11 +40,13 @@ test:
     - mkdir -p $CI_PROJECT_DIR/results/CROCO_FILES
     - source $(conda info --base)/etc/profile.d/conda.sh
     - conda activate croco_pyenv
-    - python make_grid.py
-    - python make_grid.py zoom_agrif.ini
-    - python make_grid.py zoom_offline.ini
-    - python download_glofas_river.py
-    - python make_ini.py
+    - ./make_grid.py
+    - ./make_grid.py grid_zoom_agrif.ini
+    - ./make_grid.py grid_zoom_offline.ini
+    - ./make_ini.py
+    - ./make_bry.py
+    - ./make_tides.py
+    - ./download_glofas_river.py
   artifacts:
     paths:
       - results

@@ -13,7 +13,7 @@ This script handles:
     - srtm30
     - gebco
 
-To add a new dataset, edit Readers/topo_readers.py and create a dictionary
+To add a new dataset, edit readers.jsonc and create a dictionary
 with the appropriate names for lon, lat, topo in the dataset.
 Currently supports only 1D lon/lat coordinates.
 

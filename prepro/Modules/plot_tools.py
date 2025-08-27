@@ -1,30 +1,29 @@
 import numpy as np
 import cartopy.io.shapereader as shpreader
 import matplotlib.patches as patches
+import matplotlib.pyplot as plt
+import cartopy.crs as ccrs
 
 
-def plot_grid(
-    outputs,
-    figure,
-    ax,
-    shp_file=None,
-    zview="grid outline",
-    cmap="viridis_r",
-    plot_shape=True,
-    plot_mask=False,
-    plot_mesh=False,
-):
+def create_fig_ax(outputs):
     x_rho, y_rho = outputs.lon, outputs.lat
     x_psi, y_psi = outputs.lonp, outputs.latp
-    cb = None  # Initialisation
-    colorbar = None
 
     # check if grid cross lon=180 and change central lon for cartopy
     if min(x_rho.ravel()) < 180 and max(x_rho.ravel()) > 180:
         mid = 180
-        x_rho = x_rho - 180.0
     else:
         mid = 0
+
+    # Shift data to match new projection center
+    x_rho = ((x_rho - mid + 180) % 360) - 180
+    x_psi = ((x_psi - mid + 180) % 360) - 180
+
+    figure, ax = plt.subplots(
+        figsize=(6, 5),
+        subplot_kw={"projection": ccrs.PlateCarree(central_longitude=mid)},
+        constrained_layout=True,
+    )
 
     # prepare grid position
     padding_lon = (x_rho.max() - x_rho.min()) * 0.05
@@ -40,6 +39,26 @@ def plot_grid(
         crs=ax.projection,
     )
 
+    return figure, ax, x_rho, y_rho, x_psi, y_psi
+
+
+def plot_grid(
+    figure,
+    ax,
+    x_rho,
+    y_rho,
+    x_psi,
+    y_psi,
+    outputs,
+    shp_file=None,
+    zview="grid outline",
+    cmap="viridis_r",
+    plot_shape=True,
+    plot_mask=False,
+    plot_mesh=False,
+    cb=None,
+    colorbar=None,
+):
     if zview == "grid_points":
         ax.set_title("Grid points: rho=green, psi=blue")
         ax.scatter(
@@ -66,47 +85,95 @@ def plot_grid(
         ox_psi, oy_psi = grid_outline(
             x_psi, y_psi
         )  # [1:-1, 1:-1], y_psi[1:-1, 1:-1]) # TODO check if we want to plot rho or psi?
-        if mid == 180:
-            ox_psi = ox_psi - 180.0
         ax.plot(ox_psi, oy_psi, "r", zorder=5, transform=ax.projection)
 
     elif zview == "1_pm":
         ax.set_title("1/pm")
         cb = ax.pcolormesh(
-            x_rho, y_rho, 1 / outputs.pm, shading="auto", cmap=cmap, zorder=1
+            x_rho,
+            y_rho,
+            1 / outputs.pm,
+            shading="auto",
+            cmap=cmap,
+            zorder=1,
+            transform=ax.projection,
         )
         colorbar = figure.colorbar(cb, location="bottom", fraction=0.06, pad=0.02)
 
     elif zview == "1_pn":
         ax.set_title("1/pn")
         cb = ax.pcolormesh(
-            x_rho, y_rho, 1 / outputs.pn, shading="auto", cmap=cmap, zorder=1
+            x_rho,
+            y_rho,
+            1 / outputs.pn,
+            shading="auto",
+            cmap=cmap,
+            zorder=1,
+            transform=ax.projection,
         )
         colorbar = figure.colorbar(cb, location="bottom", fraction=0.06, pad=0.02)
 
     elif zview == "angle":
         ax.set_title("Grid angle")
         cb = ax.pcolormesh(
-            x_rho, y_rho, outputs.angle, shading="auto", cmap=cmap, zorder=1
+            x_rho,
+            y_rho,
+            outputs.angle,
+            shading="auto",
+            cmap=cmap,
+            zorder=1,
+            transform=ax.projection,
         )
         colorbar = figure.colorbar(cb, location="bottom", fraction=0.06, pad=0.02)
 
     elif zview == "hraw":
         ax.set_title("Raw Topography (m)")
         cb = ax.pcolormesh(
-            x_rho, y_rho, outputs.hraw, shading="auto", zorder=1, cmap=cmap
+            x_rho,
+            y_rho,
+            outputs.hraw,
+            shading="auto",
+            zorder=1,
+            cmap=cmap,
+            transform=ax.projection,
         )
         colorbar = figure.colorbar(cb, location="bottom", fraction=0.06, pad=0.02)
 
     elif zview == "h":
+        # deal with colorbar
+        if cb is not None:
+            cmin = cb.get_clim()[0]
+            cmax = cb.get_clim()[1]
+            colorbar.remove()
+
+        else:
+            cmin = outputs.h.min()
+            cmax = outputs.h.max()
+
         ax.set_title("Smoothed Topography (m)")
-        cb = ax.pcolormesh(x_rho, y_rho, outputs.h, shading="auto", cmap=cmap, zorder=1)
+        cb = ax.pcolormesh(
+            x_rho,
+            y_rho,
+            outputs.h,
+            shading="auto",
+            cmap=cmap,
+            zorder=1,
+            transform=ax.projection,
+            vmin=cmin,
+            vmax=cmax,
+        )
         colorbar = figure.colorbar(cb, location="bottom", fraction=0.06, pad=0.02)
 
     elif zview == "maskr":
         ax.set_title("Mask")
         cb = ax.pcolormesh(
-            x_rho, y_rho, outputs.maskr, shading="auto", cmap=cmap, zorder=1
+            x_rho,
+            y_rho,
+            outputs.maskr,
+            shading="auto",
+            cmap=cmap,
+            zorder=1,
+            transform=ax.projection,
         )
         colorbar = figure.colorbar(cb, location="bottom", fraction=0.06, pad=0.02)
 
@@ -143,7 +210,7 @@ def plot_grid(
             # Add hatched geometries
             ax.add_geometries(
                 geometries,
-                crs=ax.projection,
+                crs=ccrs.PlateCarree(),
                 facecolor="none",
                 edgecolor="k",
                 # hatch="////",
@@ -162,6 +229,7 @@ def plot_grid(
                 color="darkgrey",
                 linewidth=1,
                 zorder=2,
+                transform=ax.projection,
             )
 
         for j in range(x_psi.shape[1]):
@@ -171,11 +239,12 @@ def plot_grid(
                 color="darkgrey",
                 linewidth=1,
                 zorder=2,
+                transform=ax.projection,
             )
 
     # Add gridlines
     ax.gridlines(
-        crs=ax.projection,
+        transform=ax.projection,
         draw_labels=True,
         linewidth=0.5,
         color="gray",

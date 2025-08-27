@@ -64,3 +64,24 @@ def read_nc_mf(filename, varname, time_dim="time"):
         return var.astype(np.float64)
     else:
         return var
+
+
+def read_time_variables(filename):
+    try:
+        with netcdf.Dataset(filename) as nc:
+            tstart = nc.variables["tstart"][:].item()
+            tend = nc.variables["tend"][:].item()
+            scrumt = nc.variables["scrum_time"][:].item()
+            oceant = nc.variables["ocean_time"][:].item()
+
+        return scrumt, oceant, tstart, tend
+
+    except Exception as e:
+        print(f"Error reading file '{filename}': {e}")
+        return None, None, None, None
+
+
+def create_nc_variable(nc, name, dtype, dims, attrs):
+    var = nc.createVariable(name, dtype, dims)
+    for k, v in attrs.items():
+        setattr(var, k, v)
