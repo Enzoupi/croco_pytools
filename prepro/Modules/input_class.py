@@ -94,9 +94,9 @@ class InputData:
                 )
 
                 # Select sub-domain around the croco grid area
-                self.ds = self.ds.sel(
-                    {
-                        latname: slice(latmin, latmax),
-                        lonname: slice(lonmin, lonmax),
-                    }
+                self.ds = self.ds.where(
+                    (self.ds[latname] >= latmin) & (self.ds[latname] <= latmax) &
+                    (self.ds[lonname] >= lonmin) & (self.ds[lonname] <= lonmax),
+                    drop=True
                 )
+
