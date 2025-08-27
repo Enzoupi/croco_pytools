@@ -77,10 +77,19 @@ class InputData:
                 #    dl,
                 # )
 
+                # Select sub-domain around the croco grid area
                 lonmin = crocogrd.lonmin() - dl
                 lonmax = crocogrd.lonmax() + dl
                 latmin = crocogrd.latmin() - dl
                 latmax = crocogrd.latmax() + dl
+
+                lon_vals = self.ds[lonname].values
+                lat_vals = self.ds[latname].values
+
+                lonmin = lon_vals[(np.abs(lon_vals - lonmin)).argmin()]
+                lonmax = lon_vals[(np.abs(lon_vals - lonmax)).argmin()]
+                latmin = lat_vals[(np.abs(lat_vals - latmin)).argmin()]
+                latmax = lat_vals[(np.abs(lat_vals - latmax)).argmin()]
 
                 print(
                     "  Input data extracted within ",
@@ -93,10 +102,9 @@ class InputData:
                     latmax,
                 )
 
-                # Select sub-domain around the croco grid area
-                self.ds = self.ds.where(
-                    (self.ds[latname] >= latmin) & (self.ds[latname] <= latmax) &
-                    (self.ds[lonname] >= lonmin) & (self.ds[lonname] <= lonmax),
-                    drop=True
+                self.ds = self.ds.sel(
+                    {
+                        latname: slice(latmin, latmax),
+                        lonname: slice(lonmin, lonmax),
+                    },
                 )
-
