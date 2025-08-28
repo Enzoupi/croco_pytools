@@ -14,6 +14,7 @@ import configparser
 from datetime import datetime, timedelta
 import xarray as xr
 import copernicusmarine
+from pathlib import Path
 
 
 def load_ini(filePath):
