@@ -24,6 +24,26 @@ def load_ini(filePath):
 
 
 def main():
+    # ---------------------------------------------
+    # Check if Copernicus Marine credentials exist
+    # ---------------------------------------------
+    creds_file = Path.home() / ".copernicusmarine" / ".copernicusmarine-credentials"
+
+    if creds_file.exists():
+        print("🔑 Credentials detected → no login required.")
+    else:
+        choice = (
+            input("⚠️ No credentials found. Do you want to log in now? [y/N]: ")
+            .strip()
+            .lower()
+        )
+        if choice == "y":
+            copernicusmarine.login()
+            print("✅ Logged in successfully.")
+        else:
+            print("❌ No credentials available, download will likely fail.")
+            raise SystemExit("Exiting due to missing credentials.")
+
     # -----------------------------
     # Parse command-line arguments
     # -----------------------------
