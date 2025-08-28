@@ -621,7 +621,7 @@ def get_uv(config, input_files, dico, z_rho, z_w, crocogrd, extrapolators=None, 
             crocogrd,
             vel,
             Nzgoodmin=config["IBC_Options"]["Nzgoodmin"],
-            extrapolator=None,  # extrapolator_uv,
+            extrapolator=None,  # extrapolator_uv, # TODO here extrapolator forced to None, otherwise issues... probably due to extrap on 0
             time=time,
         )
 
