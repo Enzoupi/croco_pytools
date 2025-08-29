@@ -2,6 +2,8 @@ import numpy as np
 import scipy.interpolate as itp
 import pyinterp.backends.xarray as pyxr
 from Modules.progressbar import progressbar
+import matplotlib.tri as tri
+import pyinterp
 
 
 def prepare_horiz_interp(data2d):
@@ -183,3 +185,148 @@ def interp_horiz_var3D(data3d, crocogrd, Nzgoodmin=4, prep_extrapolator=None):
     vertvar = np.flip(vertvar, axis=0)
 
     return vertvar, Z, prep_extrapolators
+
+
+## NEW ## FOR MERGING BATHYS
+
+
+def interp_triangulation(src_lon, src_lat, src_values, tgt_lon, tgt_lat):
+    """
+    Cubic triangulation interpolation using matplotlib.tri.
+
+    This method builds a Delaunay triangulation from scattered input points
+    (src_lon, src_lat) and interpolates values onto the target grid.
+
+    Parameters
+    ----------
+    src_lon : ndarray
+        1D array of source longitudes.
+    src_lat : ndarray
+        1D array of source latitudes.
+    src_values : ndarray
+        Values defined at the source points.
+    tgt_lon : ndarray
+        2D array of target longitudes (grid).
+    tgt_lat : ndarray
+        2D array of target latitudes (grid).
+
+    Returns
+    -------
+    ndarray
+        Interpolated values on the target grid.
+    """
+    triangulation = tri.Triangulation(src_lon, src_lat)
+    interpolator = tri.CubicTriInterpolator(triangulation, src_values)
+    return interpolator(tgt_lon, tgt_lat)
+
+
+def interp_regular_grid(
+    xr_data_array,
+    target_coords,
+    method="linear",
+):
+    """
+    Regular grid interpolation using pyinterp RegularGridInterpolator.
+
+    This method assumes the source data is defined on a structured grid
+    (xarray DataArray) and interpolates onto target coordinates.
+
+    Parameters
+    ----------
+    xr_data_array : xarray.DataArray
+        Input data with regular lon/lat grid.
+    target_coords : dict
+        Dictionary with keys "lon" and "lat", each containing 1D target arrays.
+    method : str, optional
+        Interpolation method ("linear", "nearest", etc.), by default "linear".
+
+    Returns
+    -------
+    ndarray
+        Interpolated values reshaped to (row_end - row_start, col_end - col_start).
+    """
+    interpolator = pyxr.RegularGridInterpolator(xr_data_array, geodetic=False)
+    values = interpolator(target_coords, method=method)
+    return values
+
+
+def interp_loess(grid_lon, grid_lat, grid_values, nx=3, ny=3):
+    """
+    LOESS smoothing interpolation on a 2D grid using pyinterp.fill.loess.
+
+    Locally weighted regression (LOESS) is applied to smooth noisy or sparse
+    data on a structured grid, preserving local variability.
+
+    Parameters
+    ----------
+    grid_lon : ndarray
+        2D or 1D array of grid longitudes.
+    grid_lat : ndarray
+        2D or 1D array of grid latitudes.
+    grid_values : ndarray
+        2D array of values on the grid (NaN allowed).
+    nx : int, optional
+        Number of neighbors in longitude direction, default is 3.
+    ny : int, optional
+        Number of neighbors in latitude direction, default is 3.
+
+    Returns
+    -------
+    ndarray
+        Smoothed 2D array with LOESS applied.
+    """
+    lon_axis = pyinterp.Axis(np.ravel(grid_lon).astype(np.float64))
+    lat_axis = pyinterp.Axis(np.ravel(grid_lat).astype(np.float64))
+    grid = pyinterp.Grid2D(lat_axis, lon_axis, grid_values)
+    return pyinterp.fill.loess(grid, nx=nx, ny=ny)
+
+
+def interp_kriging(
+    src_lon,
+    src_lat,
+    src_values,
+    tgt_lon,
+    tgt_lat,
+    n_neighbors=12,
+    covariance="exponential",
+):
+    """
+    Universal kriging interpolation using pyinterp.RTree.
+
+    Kriging is a geostatistical interpolation method that accounts for the
+    spatial correlation of the data. This implementation uses an R-tree to
+    efficiently search neighbors and solve the kriging system.
+
+    Parameters
+    ----------
+    src_lon : ndarray
+        1D array of source longitudes.
+    src_lat : ndarray
+        1D array of source latitudes.
+    src_values : ndarray
+        Values defined at the source points.
+    tgt_lon : ndarray
+        2D array of target longitudes.
+    tgt_lat : ndarray
+        2D array of target latitudes.
+    n_neighbors : int, optional
+        Number of neighbors considered in the kriging estimate, default is 12.
+    covariance : str, optional
+        Covariance model ("exponential", "matern_12", etc.), default is "exponential".
+
+    Returns
+    -------
+    ndarray
+        Interpolated 2D array matching the shape of (tgt_lon, tgt_lat).
+    """
+    mesh = pyinterp.RTree()
+    mesh.packing(np.vstack((src_lon, src_lat)).T, src_values)
+
+    kriging, _ = mesh.universal_kriging(
+        np.vstack((tgt_lon.ravel(), tgt_lat.ravel())).T,
+        within=True,
+        k=n_neighbors,
+        covariance=covariance,
+        num_threads=0,
+    )
+    return kriging.reshape(tgt_lon.shape)
