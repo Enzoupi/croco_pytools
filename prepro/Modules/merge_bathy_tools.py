@@ -20,7 +20,12 @@ import gc
 # Configure import paths
 from pyproj import Transformer, CRS
 from Modules.readers import lookvar
-from Modules.interp_tools import interp_triangulation, interp_regular_grid, interp_loess
+from Modules.interp_tools import (
+    interp_triangulation,
+    interp_regular_grid,
+    interp_loess,
+    interp_kriging,
+)
 
 # Dependencies for interpolatig .txt file
 import pandas as pd
@@ -1605,18 +1610,29 @@ def kring_merging(
         lat_total = df_total["y"].values
         depth_total = df_total["depth"].values
 
-        mesh = pyinterp.RTree()
-        mesh.packing(np.vstack((lon_total, lat_total)).T, depth_total)
-
-        kriging, neighbors = mesh.universal_kriging(
-            np.vstack((X_flat, Y_flat)).T,
-            within=True,  # Extrapolation is forbidden
-            k=n_neighbors,
-            covariance="exponential",  # 'matern_12', #alpha=100_000,
-            num_threads=0,
+        # --- Apply universal kriging using the new function ---
+        grid_depth = interp_kriging(
+            src_lon=lon_total,
+            src_lat=lat_total,
+            src_values=depth_total,
+            tgt_lon=X,
+            tgt_lat=Y,
+            n_neighbors=n_neighbors,
+            covariance="exponential",
         )
-        kriging = kriging.reshape(X.shape)
-        grid_depth = kriging
+
+        # mesh = pyinterp.RTree()
+        # mesh.packing(np.vstack((lon_total, lat_total)).T, depth_total)
+
+        # kriging, neighbors = mesh.universal_kriging(
+        #     np.vstack((X_flat, Y_flat)).T,
+        #     within=True,  # Extrapolation is forbidden
+        #     k=n_neighbors,
+        #     covariance="exponential",  # 'matern_12', #alpha=100_000,
+        #     num_threads=0,
+        # )
+        # kriging = kriging.reshape(X.shape)
+        # grid_depth = kriging
 
     except Exception as e:
         print(f"Error processing file {netcdf_file}: {e}")
