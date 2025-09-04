@@ -21,6 +21,7 @@ dependencies:
   - netcdf4
   - netcdf-fortran
   - numpy
+  - numba
   - gdal
   - pandas
   - pyinterp
