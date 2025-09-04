@@ -3,6 +3,7 @@ from Modules.config_tools import load_ini, save_ini
 from Modules.widget import create_edit_widget, map_editor_widget
 from Modules.grid_tools import create_mask_and_topo, smooth_after_mask_edit, create_grid
 from Modules.ibc_tools import create_ini, create_bry
+from Modules.aforc_tools import create_aforc
 from Modules.plot_tools import plot_grid, create_fig_ax
 from Modules.crocogrid import CrocoGrid
 from Modules.crocotides import CrocoTides
@@ -254,6 +255,9 @@ class CROCO:
 
     def create_bry(self):
         self.bry = create_bry(self.config)
+        
+    def create_aforc(self):
+        self.aforc = create_aforc(self.config)  
 
     def save_grid_nc(self):
         """
