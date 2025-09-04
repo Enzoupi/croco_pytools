@@ -8,6 +8,7 @@ dependencies:
   - ipympl 
   - cartopy
   - cftime
+  - cf_xarray
   - configparser
   - gcc
   - gfortran
@@ -26,6 +27,7 @@ dependencies:
   - pyproj
   - scipy
   - shapely
+  - sympy
   - xarray
   - dask             # if used with xarray
   - cdsapi
