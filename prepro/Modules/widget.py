@@ -117,7 +117,7 @@ def create_map_edit_widget(value_type="float", on_update=None):
 def map_editor_widget(grid, field, shp_file=None, proj=ccrs.PlateCarree()):
     # field data
     x, y = grid.lon, grid.lat
-    coords = np.column_stack((x.ravel(), y.ravel()))
+    x_rho, y_rho = None, None
     data = getattr(grid, field)
     data_history = [np.copy(data)]
     focused_index = [None]
@@ -171,10 +171,13 @@ def map_editor_widget(grid, field, shp_file=None, proj=ccrs.PlateCarree()):
         return idx, np.unravel_index(idx, x.shape)
 
     def redraw_figure():
+        nonlocal x_rho, y_rho
+
         with figure_output:
             clear_output(wait=True)
 
             fig, ax, x_rho, y_rho, x_psi, y_psi = create_fig_ax(grid)
+            coords = np.column_stack((x_rho.ravel(), y_rho.ravel()))
             ax, mesh, colorbar = plot_grid(
                 fig,
                 ax,
@@ -202,7 +205,12 @@ def map_editor_widget(grid, field, shp_file=None, proj=ccrs.PlateCarree()):
                 ymin, ymax = sorted([y1, y2])
                 selection_bounds[0] = (xmin, xmax, ymin, ymax)
 
-                mask = (x >= xmin) & (x <= xmax) & (y >= ymin) & (y <= ymax)
+                mask = (
+                    (x_rho >= xmin)
+                    & (x_rho <= xmax)
+                    & (y_rho >= ymin)
+                    & (y_rho <= ymax)
+                )
                 values = grid.maskr[mask]
                 if values.size > 0:
                     old_value_widget.value = float(values[0])
@@ -227,8 +235,11 @@ def map_editor_widget(grid, field, shp_file=None, proj=ccrs.PlateCarree()):
             def on_click(event):
                 if event.inaxes != ax or event.xdata is None:
                     return
-                pt = (event.xdata, event.ydata)
-                idx, (i, j) = closest_node(pt, coords)
+                lon, lat = ax.projection.transform_point(
+                    event.xdata, event.ydata, src_crs=ax.projection
+                )
+                pt = (lon, lat)
+                _, (i, j) = closest_node(pt, coords)
                 focused_index[0] = (i, j)
                 old_value_widget.value = float(data[i, j])
                 status_label.value = f"Selected: ({i}, {j})"
@@ -283,7 +294,7 @@ def map_editor_widget(grid, field, shp_file=None, proj=ccrs.PlateCarree()):
         elif mode_selector.value == "rectangle" and selection_bounds[0]:
             print("selection_bounds:", selection_bounds[0])
             xmin, xmax, ymin, ymax = selection_bounds[0]
-            mask = (x >= xmin) & (x <= xmax) & (y >= ymin) & (y <= ymax)
+            mask = (x_rho >= xmin) & (x_rho <= xmax) & (y_rho >= ymin) & (y_rho <= ymax)
             data[mask] = new_val
             status_label.value = f"Updated {np.count_nonzero(mask)} cells."
 
