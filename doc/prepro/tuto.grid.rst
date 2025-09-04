@@ -27,7 +27,7 @@ Environment
 ^^^^^^^^^^^
 
 .. warning::  First be sure that you have installed the required Python environment using the ``install.py`` script, 
-              and activate it.
+              and activate it (e.g. ``micromamba activate croco_pyenv``).
 
 
 User-defined parameters

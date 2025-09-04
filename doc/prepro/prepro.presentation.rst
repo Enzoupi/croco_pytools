@@ -14,25 +14,42 @@ And eventually:
 * Build river forcing
 
 
-The repository contains several directories: 
+The repository contains:
 
-.. list-table::
-
-  * - **env**
-    - Contains ``yml`` file to create python environment decidated to **croco_pytools/prepro**
-  * - **Modules**
-    - Contains all python routines to run the **croco_pytools/prepro**. Fortran routines are in the sub-drectory **tools_fort_routines**
-  * - **Readers**
-    - Contains "readers" to decode the input datasets (topo, initial and boundary conditions, atmospheric forcing, rivers, tides)
-
-The main directory contains the main scripts that will be used:
+* The ``yml`` file to create the python environment.
 
 .. list-table::
    
-   * - ``install.py``
-     - Script to facilitate the installation of python environnement with conda and the compilation of fortran routines
+   * - ``environment_tools.yml``
+     - File containing the python and Fortran dependencies to create python environment decidated to **croco_pytools/prepro**
+
+
+* The files containing user parameters to be edited, as well as readers for input datasets. These files will be read and used by the main scripts.
+
+.. list-table::
+
+   * - ``grid.ini``
+     - File with useful parameters to build the grid   
+   * - ``grid_zoom_agrif.ini``
+     - File with useful parameters to build an AGRIF child grid 
+   * - ``grid_zoom_offline.ini``
+     - File with useful parameters to build an offline child grid 
+   * - ``ibc.ini``
+     - File with useful parameters to build initial and boundary conditions (IBC)
+   * - ``readers.jsonc``
+     - Dictionnary to associate and decode the variable names from input datasets (topo, initial and boundary conditions, atmospheric forcing, rivers, tides) with those used in the scripts
+
+
+* The main python scripts or notebooks to perform the different steps of the preprocessing. 
+
+.. list-table::
+   
    * - ``make_grid.py``
      - Script to build CROCO grid and associated nests
+   * - ``nb_make_grid.ipynb``
+     - Notebook version of the script to build CROCO grid, it allows visualizing the grid, and edit its mask and bathymetry
+   * - ``nb_make_grid_zoom.ipynb``
+     - Notebook version of the script to build CROCO child grids (zooms), it allows visualizing the nested grid, and edit its mask and bathymetry
    * - ``make_bry.py``
      - Script to build the lateral boundary conditions (surface elevation, 3D currents, barotropic currents, temperature and salinity, other tracers)
    * - ``make_ini.py``
@@ -46,9 +63,11 @@ The main directory contains the main scripts that will be used:
    * - ``make_Aforc.py``
      - Script to create netcdf file containing atmospheric forcing variables in a format that CROCO can read
 
-.. note:: **Dependencies**
-       
-             **croco_pytools/prepro** is using several python packages (see ``env/croco_pyenv.yml``), as well as some Fortran scripts  which have been
-             interfaced with python through `f2py <https://numpy.org/doc/stable/f2py/>`_ and must therefore be compiled. 
-             This is performed within the ``install.py`` script.
+* The sub-directories with all sub-routines.
+
+.. list-table::
+   
+  * - **Modules**
+    - Directory containing all python sub-routines to run the **croco_pytools/prepro**. Fortran routines are in the sub-directory **tools_fort_routines**
+ 
 

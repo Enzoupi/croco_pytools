@@ -1,93 +1,44 @@
 Install the environnement
 --------------------------
 
-Installation with conda and using the "install" script
-^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+**croco_pytools/prepro** is a python toolbox for pre-processing CROCO input files. 
 
-.. note:: 
+It uses several python packages (see ``env/environment_tools.yml``), as well as some Fortran scripts 
+which have been interfaced with python through `f2py <https://numpy.org/doc/stable/f2py/>`_ and must therefore be compiled. 
+The Fortran compilers are included in the python environment. 
 
-  Be sure to have conda install on your computer. If not, refer to
-  `Conda website <https://conda.io/projects/conda/en/latest/user-guide/install/index.html>`_ to install it.
+You just have to follow the two following step to install the whole toolbox:
 
-.. note:: 
-  
-  the conda environment contains all the elements needed to compile fortran 
-  tools:
-  ::
+* Install the python environment
+* Compile the Fortran dependencies
 
-      - gcc>=8.3.0
-      - gfortran>=8.3.0
-      - netcdf-fortran=4.6.0
-    
+Install the ``croco_pyenv`` environment 
+^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
-* Execute the installation script
-  ::
-
-    python install.py
-
-* Answer the question on the screen:
-  ::
-
-    Do you want to install conda environment? [y,[n]]: y
-    Do you want to compile fortran tools? y,[n]: y
-
-.. note::
-
-  ``install.py`` automatically uses `mamba <https://mamba.readthedocs.io/en/latest/>`_ package if it exists within conda. You can install it
-  with the command:
-
-  ::
- 
-    conda install -n base --override-channels -c conda-forge mamba
-
-If no error is raised environment installation and compilation were successful.
-Now you can load your conda environment:
+Use your favorite python environment manager (e.g. conda, mamba, micromamba) to install the ``croco_pyenv`` 
+with the provided ``environment_tools.yml`` file (here the example is given with micromamba, but you can use any other python environment manager):
 ::
 
-  conda activate croco_pyenv
- 
-That's it, you are ready to use the preprocessing tools!
-Remind to activate this envrironment each time you want to use the 
-preprocessing tools.
-
-Installation with another python package manager (e.g. micromamba) 
-^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-
-Use the ``environment_tools.yml`` file provided in ``env``
-::
-
-    micromamba create -f env/environment_tools.yml  -c conda-forge
+    micromamba create -f env/environment_tools.yml
 
 Activate the environment: 
 ::
 
     micromamba activate croco_pyenv
 
-Fortran tools compilation (if not using the install.py)
-^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+.. note:: 
+  
+  You will have to activate the ``croco_pyenv`` environment each time you need to use the ``croco_pytools/prepro`` scripts!
 
-Only if you have not used the ``install.py`` script (first section), or if you have answer ``no`` to the question:
-``Do you want to compile fortran tools? y,[n]`` when using ``install.py``, you can compile the fortran tools following this procedure.
+
+Compile Fortran dependencies
+^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
 Activate your python environment:
 ::
 
-    conda activate croco_pyenv
-
-Or:
-::
-
     micromamba activate croco_pyenv
 
-.. note:: 
-  
-  the croco_pyenv environment contains all the elements needed to compile fortran 
-  tools:
-  ::
-
-      - gcc>=8.3.0
-      - gfortran>=8.3.0
-      - netcdf-fortran=4.6.0
 
 Launch the Fortran routines compilation:
 ::
@@ -102,8 +53,8 @@ If successfull you should now have this file in ``Modules``:
     toolsf.cpython-39-x86_64-linux-gnu.so
 
 
-Common errors
-^^^^^^^^^^^^^
+Notes on common errors
+^^^^^^^^^^^^^^^^^^^^^^^
 
 You might face some errors while trying to compile fortran tools. 
 Here is a list of what have been already encountered by some users and 

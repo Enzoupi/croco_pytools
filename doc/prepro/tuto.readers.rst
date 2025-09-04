@@ -6,8 +6,9 @@ Several types of data are used to prepare files for CROCO realistic simulations:
 * topographic/bathymetric data to build the model bathymetry
 * 3D ocean data (generally from another (re-)analysis) to build the initial and boundary conditions
 * tidal harmonics to build the tidal forcing
+* atmospheric forcing data (generally from an atmospheric (re-)analysis)
 
-To read these data, depending on their own formatting, the toolbox uses a configuration file
+To read these data, depending on their own formatting, the toolbox uses the configuration file
 ``readers.jsonc``.
 
 Several readers are already implemented, but you can add any other reader for managing your
