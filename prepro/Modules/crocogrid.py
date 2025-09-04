@@ -109,13 +109,5 @@ class CrocoGrid(object):
     def lon_conv(self):
         # Detect croco grid longitude convention
         croco_convention = get_lon_convention(self.lon)
-        # print(f"  CROCO longitude convention: {croco_convention}")
-        # Information about the domain
-        if croco_convention == "-180_180":
-            crosses_0 = self.lonmin() < 0 and self.lonmax() > 0
-            # print(f"  CROCO grid crosses prime meridian: {crosses_0}")
-        else:
-            crosses_dl = (self.lonmax() - self.lonmin()) > 180
-            # print(f"  CROCO grid crosses dateline: {crosses_dl}")
 
         return croco_convention

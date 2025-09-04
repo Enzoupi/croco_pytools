@@ -192,6 +192,7 @@ def create_bry(config):
 
             # Loop through each segment
             indx_seg = 0
+            extrapolators = None
             for start, end in segments:
                 print(f"\n  Processing: {start} → {end}")
 

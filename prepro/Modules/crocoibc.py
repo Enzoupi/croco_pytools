@@ -131,7 +131,6 @@ class CrocoIBC(object):
         return (np.arange(self.N + 1, dtype=np.float64) - self.N) / self.N
 
     def create_file(self, crocogrd, config, filename, ibc="ini"):
-
         def define_global_attributes(self, nc, config):
             nc.setncatts(
                 {
@@ -206,7 +205,6 @@ class CrocoIBC(object):
             return nc
 
         def def_ini_vars(self, nc, config):
-
             # Time
             timedim = "time"
             scrum_units = (
@@ -280,7 +278,6 @@ class CrocoIBC(object):
             return nc
 
         def def_bry_vars(self, nc, config):
-
             # Time
             timedim = "bry_time"
             timename = "bry_time"
@@ -383,11 +380,9 @@ class CrocoIBC(object):
             nc = def_bry_vars(self, nc, config)
 
         nc.close()
-        
+
     def fill_file(self, filename, config, ibc):
-
         def fill_ini_vars(self, nc, config):
-
             # Time
             nc.variables["ocean_time"][0] = self.oceant
             nc.variables["scrum_time"][0] = self.scrumt
@@ -408,7 +403,6 @@ class CrocoIBC(object):
             return nc
 
         def fill_bry_vars(self, nc, config, boundary):
-
             # Time
             nc.variables["bry_time"][:] = self.oceant
 
@@ -468,4 +462,3 @@ class CrocoIBC(object):
         else:
             nc = fill_bry_vars(self, nc, config, ibc)
         nc.close()
-
