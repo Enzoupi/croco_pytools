@@ -32,7 +32,7 @@ test:
   script:
     - cd $CI_PROJECT_DIR/prepro
     - source $(conda info --base)/etc/profile.d/conda.sh
-    - conda create -f environment_tools.yml
+    - conda env create -q -f environment_tools.yml
     - conda activate croco_pyenv
     - cd Modules/tools_fort_routines
     - make clean
