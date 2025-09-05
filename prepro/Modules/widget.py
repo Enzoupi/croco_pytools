@@ -2,7 +2,7 @@ import ipywidgets as widgets
 from IPython.display import display, clear_output
 from scipy.spatial import distance
 import numpy as np
-from Modules.plot_tools import plot_grid, create_fig_ax
+from Modules.plot_tools import plot_grid, create_fig_ax, get_central_longitude
 import matplotlib.pyplot as plt
 import cartopy.crs as ccrs
 import netCDF4
@@ -109,15 +109,16 @@ def create_map_edit_widget(value_type="float", on_update=None):
         "old_value_widget": old_value_widget,
         "new_value_widget": new_value_widget,
         "update_button": update_button,
-        # "status_label": status_label,
         "output": output,
     }
 
 
 def map_editor_widget(grid, field, shp_file=None, proj=ccrs.PlateCarree()):
     # field data
-    x, y = grid.lon, grid.lat
-    coords = np.column_stack((x.ravel(), y.ravel()))
+    state = {
+        "x_rho": None,
+        "y_rho": None,
+    }
     data = getattr(grid, field)
     data_history = [np.copy(data)]
     focused_index = [None]
@@ -150,7 +151,7 @@ def map_editor_widget(grid, field, shp_file=None, proj=ccrs.PlateCarree()):
         value=f"../results/{field}.nc", description="Save path:"
     )
     save_button = widgets.Button(description="Save")
-    status_label = widgets.Label("Click or select an area.")
+    status_label = widgets.HTML("Click or select an area.")
     mode_selector = widgets.Dropdown(
         options=["point", "rectangle"], value="point", description="Mode:"
     )
@@ -168,13 +169,16 @@ def map_editor_widget(grid, field, shp_file=None, proj=ccrs.PlateCarree()):
 
     def closest_node(pt, nodes):
         idx = distance.cdist([pt], nodes).argmin()
-        return idx, np.unravel_index(idx, x.shape)
+        return idx, np.unravel_index(idx, grid.lon.shape)
 
     def redraw_figure():
         with figure_output:
             clear_output(wait=True)
 
             fig, ax, x_rho, y_rho, x_psi, y_psi = create_fig_ax(grid)
+            state["x_rho"] = x_rho
+            state["y_rho"] = y_rho
+            coords = np.column_stack((x_rho.ravel(), y_rho.ravel()))
             ax, mesh, colorbar = plot_grid(
                 fig,
                 ax,
@@ -202,13 +206,25 @@ def map_editor_widget(grid, field, shp_file=None, proj=ccrs.PlateCarree()):
                 ymin, ymax = sorted([y1, y2])
                 selection_bounds[0] = (xmin, xmax, ymin, ymax)
 
-                mask = (x >= xmin) & (x <= xmax) & (y >= ymin) & (y <= ymax)
+                mask = (
+                    (x_rho >= xmin)
+                    & (x_rho <= xmax)
+                    & (y_rho >= ymin)
+                    & (y_rho <= ymax)
+                )
                 values = grid.maskr[mask]
                 if values.size > 0:
                     old_value_widget.value = float(values[0])
                 focused_index[0] = (None, None)
+
+                # Undo the shift from plot_tools create_fig_axes for display
+                mid = get_central_longitude(ax)
+                lonmin = (xmin + mid + 360) % 360
+                lonmax = (xmax + mid + 360) % 360
+
                 status_label.value = (
-                    f"Rectangle: ({xmin:.1f},{ymin:.1f}) → ({xmax:.1f},{ymax:.1f})"
+                    f"Rectangle (lon,lat) :<br>"
+                    f"({lonmin:.3f},{ymin:.3f}) → ({lonmax:.3f},{ymax:.3f})"
                 )
                 print(f"Rectangle selection bounds: {selection_bounds[0]}")
 
@@ -227,11 +243,18 @@ def map_editor_widget(grid, field, shp_file=None, proj=ccrs.PlateCarree()):
             def on_click(event):
                 if event.inaxes != ax or event.xdata is None:
                     return
+                # Undo the shift from plot_tools create_fig_axes for display
+                mid = get_central_longitude(ax)
+                lon = (event.xdata + mid + 360) % 360
+                lat = event.ydata
                 pt = (event.xdata, event.ydata)
-                idx, (i, j) = closest_node(pt, coords)
+                _, (i, j) = closest_node(pt, coords)
                 focused_index[0] = (i, j)
                 old_value_widget.value = float(data[i, j])
-                status_label.value = f"Selected: ({i}, {j})"
+                status_label.value = (
+                    f"Selected indexes : ({j}, {i})<br>"
+                    f"Selected coordinates : ({lon:.3f}, {lat:.3f})"
+                )
 
             def update_colorbar_on_zoom(event_ax, colorbar, fig, mesh, lon, lat, data):
                 xlim = event_ax.get_xlim()
@@ -274,6 +297,8 @@ def map_editor_widget(grid, field, shp_file=None, proj=ccrs.PlateCarree()):
 
     def update_values(old_val, new_val):
         status.value = "Updating..."
+        x_rho = state["x_rho"]
+        y_rho = state["y_rho"]
 
         if mode_selector.value == "point" and focused_index[0]:
             i, j = focused_index[0]
@@ -283,7 +308,7 @@ def map_editor_widget(grid, field, shp_file=None, proj=ccrs.PlateCarree()):
         elif mode_selector.value == "rectangle" and selection_bounds[0]:
             print("selection_bounds:", selection_bounds[0])
             xmin, xmax, ymin, ymax = selection_bounds[0]
-            mask = (x >= xmin) & (x <= xmax) & (y >= ymin) & (y <= ymax)
+            mask = (x_rho >= xmin) & (x_rho <= xmax) & (y_rho >= ymin) & (y_rho <= ymax)
             data[mask] = new_val
             status_label.value = f"Updated {np.count_nonzero(mask)} cells."
 
