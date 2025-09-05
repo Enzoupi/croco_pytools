@@ -1,4 +1,4 @@
-name: croco_pyenv2
+name: croco_global_env
 channels:
  - conda-forge
 dependencies:
