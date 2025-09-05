@@ -457,8 +457,8 @@ def get_N2(xgrid, rho, z, rho0=None):
     rho0 = 1027 if rho0 is None else rho0
     g = 9.81
     
-    N2 = -g/rho0 * xgrid.diff(rho, 'z', boundary='fill', fill_value=np.NaN) \
-            / xgrid.diff(z, 'z', boundary='fill', fill_value=np.NaN)
+    N2 = -g/rho0 * xgrid.diff(rho, 'z', boundary='fill', fill_value=np.nan) \
+            / xgrid.diff(z, 'z', boundary='fill', fill_value=np.nan)
     # cannot find a solution with xgcm, weird
     N2 = N2.fillna(N2.shift(s_w=-1))
     N2 = N2.fillna(N2.shift(s_w=1))
