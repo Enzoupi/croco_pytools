@@ -43,7 +43,7 @@ Download the repository:
 Install an appropriate conda-environment:
 ::
 
-    conda env create -n xcroco -f doc/environment.yml
+    conda env create -n xcroco -f environment.yml
 
 or:
 ::
