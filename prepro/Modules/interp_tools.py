@@ -220,42 +220,53 @@ def interp_triangulation(src_lon, src_lat, src_values, tgt_lon, tgt_lat):
     return interpolator(tgt_lon, tgt_lat)
 
 
-def interp_regular_grid(
-    xr_data_array,
-    target_coords,
-    method="linear",
-):
+def interp_regular_grid(xr_data_array, target_coords, method="linear"):
     """
-    Regular grid interpolation using pyinterp RegularGridInterpolator.
+    Interpolates an xarray DataArray onto target coordinates using pyinterp.
 
-    This method assumes the source data is defined on a structured grid
-    (xarray DataArray) and interpolates onto target coordinates.
+    Assumes target_coords keys are always "longitude" and "latitude".
+    Coordinates can be 1D or 2D arrays (will be flattened internally).
 
     Parameters
     ----------
     xr_data_array : xarray.DataArray
-        Input data with regular lon/lat grid.
+        Input data on a regular grid (axes: x = longitude, y = latitude).
     target_coords : dict
-        Dictionary with keys "lon" and "lat", each containing 1D target arrays.
+        {"longitude": array_like, "latitude": array_like}
     method : str, optional
-        Interpolation method ("linear", "nearest", etc.), by default "linear".
+        Interpolation method ("linear", "nearest"), default "linear".
 
     Returns
     -------
-    ndarray
-        Interpolated values reshaped to (row_end - row_start, col_end - col_start).
+    np.ndarray
+        Interpolated values (flattened).
     """
+
     interpolator = pyxr.RegularGridInterpolator(xr_data_array, geodetic=False)
-    values = interpolator(target_coords, method=method)
-    return values
+
+    # Flatten coordinates for PyInterp
+    coords_flat = {
+        "x": target_coords["longitude"].ravel(),
+        "y": target_coords["latitude"].ravel(),
+    }
+
+    values_flat = interpolator(coords_flat, method=method)
+    return values_flat
 
 
-def interp_loess(grid_lon, grid_lat, grid_values, nx=3, ny=3):
+def interp_loess(
+    grid_lon,
+    grid_lat,
+    grid_values,
+    nx=3,
+    ny=3,
+    chunk_size=1000,
+    overlap=25,
+    size_threshold=3_000_000,
+):
     """
-    LOESS smoothing interpolation on a 2D grid using pyinterp.fill.loess.
-
-    Locally weighted regression (LOESS) is applied to smooth noisy or sparse
-    data on a structured grid, preserving local variability.
+    LOESS smoothing interpolation on a 2D grid using pyinterp.fill.loess, with optional chunking
+    for very large grids to avoid memory overload.
 
     Parameters
     ----------
@@ -269,16 +280,71 @@ def interp_loess(grid_lon, grid_lat, grid_values, nx=3, ny=3):
         Number of neighbors in longitude direction, default is 3.
     ny : int, optional
         Number of neighbors in latitude direction, default is 3.
+    chunk_size : int, optional
+        Size of chunks to process at a time for large grids, default 1000.
+    overlap : int, optional
+        Number of overlapping points between chunks, default 25.
+    size_threshold : int, optional
+        Grid size threshold beyond which chunking is used, default 3,000,000 points.
 
     Returns
     -------
     ndarray
         Smoothed 2D array with LOESS applied.
     """
+    import gc
+
     lon_axis = pyinterp.Axis(np.ravel(grid_lon).astype(np.float64))
     lat_axis = pyinterp.Axis(np.ravel(grid_lat).astype(np.float64))
-    grid = pyinterp.Grid2D(lat_axis, lon_axis, grid_values)
-    return pyinterp.fill.loess(grid, nx=nx, ny=ny)
+
+    z_smoothed = grid_values.copy()
+
+    if grid_lon.size > size_threshold:
+        print("⚙️ Grid is large; applying chunked LOESS with overlap...")
+        for i in range(0, z_smoothed.shape[0], chunk_size - overlap):
+            for j in range(0, z_smoothed.shape[1], chunk_size - overlap):
+                i_end = min(i + chunk_size, z_smoothed.shape[0])
+                j_end = min(j + chunk_size, z_smoothed.shape[1])
+
+                lat_chunk_axis = pyinterp.Axis(lat_axis[i:i_end].astype(np.float64))
+                lon_chunk_axis = pyinterp.Axis(lon_axis[j:j_end].astype(np.float64))
+                data_chunk = pyinterp.Grid2D(
+                    lat_chunk_axis, lon_chunk_axis, z_smoothed[i:i_end, j:j_end]
+                )
+
+                z_chunk = pyinterp.fill.loess(data_chunk, nx=nx, ny=ny)
+
+                # Determine non-overlapping indices
+                i_start_overlap = overlap if i > 0 else 0
+                j_start_overlap = overlap if j > 0 else 0
+
+                # Merge chunk into the global array
+                z_smoothed[i + i_start_overlap : i_end, j + j_start_overlap : j_end] = (
+                    z_chunk[i_start_overlap:, j_start_overlap:]
+                )
+
+                # Average overlapping regions
+                if i > 0:
+                    z_smoothed[i : i + overlap, j + j_end - j_start_overlap : j_end] = (
+                        z_smoothed[i : i + overlap, j + j_end - j_start_overlap : j_end]
+                        + z_chunk[:overlap, j_start_overlap:]
+                    ) / 2
+                if j > 0:
+                    z_smoothed[i:i_end, j : j + overlap] = (
+                        z_smoothed[i:i_end, j : j + overlap]
+                        + z_chunk[i_start_overlap:, :overlap]
+                    ) / 2
+
+                del data_chunk, z_chunk
+                gc.collect()
+
+    else:
+        print("⚙️ Grid is small; applying LOESS directly...")
+        data = pyinterp.Grid2D(lat_axis, lon_axis, z_smoothed)
+        z_smoothed = pyinterp.fill.loess(data, nx=nx, ny=ny)
+        del data
+
+    return z_smoothed
 
 
 def interp_kriging(
