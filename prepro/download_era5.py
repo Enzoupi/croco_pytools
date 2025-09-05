@@ -144,6 +144,10 @@ def main():
     forcing. Furthermore, this script use ERA5 parameter names and not 
     parameter IDs as these did not result in stable downloads.
 
+    This script perform also some reformating of the native file to be able 
+    to use directly those files with CROCO.
+    Note that native ERA5 file are keeped with _native.nc suffix.
+
     Copyright (c) DDONOSO February 2021
     e-mail:ddonoso@dgeo.udec.cl
     You may see all available ERA5 variables at the following website

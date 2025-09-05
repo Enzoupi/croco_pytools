@@ -130,14 +130,14 @@ Here is a brief description of the various available smoothing method:
      - mask-dependent r-factor based on log_smooth condition
    * - ``lsmooth2``
      - same as lsmooth, but instead of explicitly computing diagonal fluxes apply cross-averaging to 90-degree fluxes
-   * - ``lsmooth1```
+   * - ``lsmooth1``
      - same as lsmooth, but without diagonal fluxes
    * - ``lsmooth_legacy``
      - same as lsmooth but mask independant
-   * - ``cond_rx0_topo```
+   * - ``cond_rx0_topo``
      - it compares pair-wise adjacent points in either X or Y direction and if r-factor exceeds the prescribed maximum,
-     the shallower depth between the two points is increased so that r-factor remains within the limit. 
-     Because of inter-dependency among the points the process is repeated iteratively.
+       the shallower depth between the two points is increased so that r-factor remains within the limit. 
+       Because of inter-dependency among the points the process is repeated iteratively.
 
 .. note:: To avoid errors close to the coastline, it is better to choose data with continuity on land.
 

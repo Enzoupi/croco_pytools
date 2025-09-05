@@ -40,13 +40,13 @@ https://ewds.climate.copernicus.eu/how-to-api
 
         [Download_glofas]
         Ystart = 2013 
-            # Requested start year
+            # Requested start year (integer of 4 digits)
         Mstart = 1 
-            # Requested start month
+            # Requested start month (integer)
         Yend = 2013 
-            # Requested end year
+            # Requested end year (integer of 4 digits)
         Mend = 1 
-            # Requested end month
+            # Requested end month  (integer)
         dataset = cems-glofas-historical 
             # Name of the dataset requested
         grd_file = ../results/CROCO_FILES/croco_grd.nc 
@@ -54,7 +54,7 @@ https://ewds.climate.copernicus.eu/how-to-api
         output_dir = ../data/DATA_RIVER/ 
             # Path to the output directory
         output_name = cems_glofas 
-            # Output suffix
+            # Output prefix
         """,
     )
     args = parser.parse_args()
