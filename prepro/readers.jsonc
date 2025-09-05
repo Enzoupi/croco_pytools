@@ -171,6 +171,22 @@
         "time": "time",
         "time_dim": "time"
       },
+      "hycom": {
+        "depth": "depth",
+        "lonr": "lon",
+        "lonu": "lon",
+        "lonv": "lon",
+        "latr": "lat",
+        "latu": "lat",
+        "latv": "lat",
+        "ssh": "surf_el",
+        "temp": "water_temp",
+        "salt": "salinity",
+        "u": "water_u",
+        "v": "water_v",
+        "time": "time",
+        "time_dim": "time"
+      },
       "mercator_croco": {
         "depth": "depth",
         "lonr": "lonT",
