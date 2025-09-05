@@ -108,8 +108,8 @@ test_global_env:
     - ./make_bry.py
     - ./make_tides.py
     - ./download_glofas_river.py
-    - mv results results_global_env
-    - mv data data_global_env
+    - mv $CI_PROJECT_DIR/results $CI_PROJECT_DIR/results_global_env
+    - mv $CI_PROJECT_DIR/data $CI_PROJECT_DIR/data_global_env
   artifacts:
     paths:
       - results_global_env
