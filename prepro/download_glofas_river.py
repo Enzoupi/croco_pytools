@@ -109,6 +109,8 @@ https://ewds.climate.copernicus.eu/how-to-api
             print(f"Requesting GLOFAS data for {Y}-{M:02d}, please wait...")
             client.retrieve(dataset, request, outfile_nc)
 
+    print("GLOFAS download done.")
+
 
 if __name__ == "__main__":
     main()
