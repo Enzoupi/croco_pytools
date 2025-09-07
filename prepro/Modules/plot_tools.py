@@ -256,6 +256,15 @@ def plot_grid(
     return ax, cb, colorbar
 
 
+def get_central_longitude(ax):
+    proj = ax.projection
+    if hasattr(proj, "central_longitude"):
+        return proj.central_longitude
+    if hasattr(proj, "proj4_params") and "lon_0" in proj.proj4_params:
+        return proj.proj4_params["lon_0"]
+    return 0
+
+
 def grid_outline(lon, lat):
     """
     Return lon, lat of perimeter around the grid
