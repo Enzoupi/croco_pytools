@@ -12,6 +12,7 @@ from Modules.config_tools import load_ini
 import xarray as xr
 from datetime import datetime, timedelta
 import cftime
+import numpy as np
 
 
 def main():
@@ -48,10 +49,11 @@ def main():
 
     grd = CrocoGrid()
     grd.read(croco_grd)
-    lonmin = grd.lonmin() - 1.0
-    lonmax = grd.lonmax() + 1.0
-    latmin = grd.latmin() - 1.0
-    latmax = grd.latmax() + 1.0
+    dl = 1.0
+    latmax = np.min([90.0, np.ceil(grd.latmax() + dl)])
+    lonmin = np.max([-180.0, np.floor(grd.lonmin() - dl)])
+    latmin = np.max([-90.0, np.floor(grd.latmin() - dl)])
+    lonmax = np.min([360.0, np.ceil(grd.lonmax() + dl)])
 
     ds = xr.open_dataset(dataset, decode_times=False)
     ds = ds.drop_vars("tau")
