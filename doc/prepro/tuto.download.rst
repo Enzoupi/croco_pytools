@@ -128,11 +128,82 @@ Help on usage and details on configuration file can be found by doing
 
 This command also provide all short name of available variables.
 
-An example of configuration file is given (download_glofas_river.ini) and
-details on each field can be found below :
+An example of configuration file is given (download_era5.ini):
 
 .. literalinclude:: ../../prepro/download_era5.ini
    :language: ini
+
+Details on each field are given below :
+
+
++-----------------+-------------------------------------------------------------------------------------+
+| **Variable**    | **Description**                                                                     |
++=================+=====================================================================================+
+| ``output_dir``  | Path to the output directory                                                        |
++-----------------+-------------------------------------------------------------------------------------+
+| ``output_name`` | Output prefix                                                                       |
++-----------------+-------------------------------------------------------------------------------------+
+| ``Ystart``      | Requested start year (integer of 4 digits)                                          |
++-----------------+-------------------------------------------------------------------------------------+
+| ``Mstart``      | Requested start month (integer)                                                     |
++-----------------+-------------------------------------------------------------------------------------+
+| ``Yend``        | Requested end year (integer of 4 digits)                                            |
++-----------------+-------------------------------------------------------------------------------------+
+| ``Mend``        | Requested end month  (integer)                                                      |
++-----------------+-------------------------------------------------------------------------------------+
+| ``Yorig``       | Origin year used in processed file                                                  |
++-----------------+-------------------------------------------------------------------------------------+
+| ``n_overlap``   | Overlapping days (at the beginning/end of each month)                               |
++-----------------+-------------------------------------------------------------------------------------+
+| ``time``        | Requested time (daily hours '00/01/.../23')                                         | 
+|                 |                                                                                     |
+|                 | * usual : '00/06/12/18'                                                             |
+|                 | * available                                                                         |
+|                 |   '00/01/02/03/04/05/06/07/08/09/10/11/12/13/14/15/16/17/18/19/20/21/22/23'         |
++-----------------+-------------------------------------------------------------------------------------+
+| ``grd_file``    | Croco grid file use for request extend                                              |
+|                 | (with 1 degree buffer)                                                              |
++-----------------+-------------------------------------------------------------------------------------+
+| ``variables``   | Array of variable short name  requested                                             |
+|                 |                                                                                     |
+|                 | Example : ['lsm','sst','tp','strd','ssr','t2m','q','u10','v10'].                    |
+|                 |                                                                                     |
+|                 | See available variables short name in help of the script                            |
++-----------------+-------------------------------------------------------------------------------------+
+| ``conv_cff``    | Array of conversion factor between available and wanted units                       |
+|                 |                                                                                     |
+|                 | Example : [1.,1.,1000./3600.,1./3600.,1./3600.,1.,1. ,1.,1.] .                      |
+|                 |                                                                                     |
+|                 | See available variables units in help of the script                                 |
+|                 |                                                                                     |
+|                 | * Example for tp : m in 1 hour -> kg m-2 s-1 equal to 1000./3600.                   |
+|                 | * Example for heat : J m-2 in 1 hour -> W m-2 : equal to 1./3600.                   |
++-----------------+-------------------------------------------------------------------------------------+
+| ``units``       | Array of wanted units in results file                                               |
+|                 |                                                                                     |
+|                 | Example : ['(0-1)','K','kg m-2 s-1','W m-2','W m-2','K','kg kg-1','m s-1','m s-1']  |
+|                 |                                                                                     |
+|                 | Be careful of coherency with conversion factor conv_cff values                      |
++-----------------+-------------------------------------------------------------------------------------+
+|``wave_extract`` | To append wave variables or not (True or False)                                     |
++-----------------+-------------------------------------------------------------------------------------+
+| ``wave_var``    | Array of variable short name  requested                                             |
+|                 |                                                                                     |
+|                 | Example : ['swh', 'mwd', 'pp1d' ,'cdww'].                                           |
++-----------------+-------------------------------------------------------------------------------------+
+|``wave_conv_cff``| Array of conversion factor between available and wanted units                       |
+|                 |                                                                                     |
+|                 | Example : [1.,  1., 1. , 1.]                                                        |
++-----------------+-------------------------------------------------------------------------------------+
+| ``wave_units``  | Array of wanted units in results file                                               |
+|                 |                                                                                     |
+|                 | Example : ['m','Degrees true','s', 'dimensionless']                                 |
+|                 |                                                                                     |
+|                 | Be careful of coherency with conversion factor wave_conv_cff values                 |
++-----------------+-------------------------------------------------------------------------------------+
+
+
+
 
 
 Download river discharge from GloFAS
@@ -163,9 +234,30 @@ Help on usage and details on configuration file can be found by doing
 
     python download_glofas_river.py -h
 
-An example of configuration file is given (download_glofas_river.ini) and
-details on each field can be found below :
+An example of configuration file is given (download_glofas_river.ini):
 
 .. literalinclude:: ../../prepro/download_glofas_river.ini
    :language: ini
 
+Details on each field are given below :
+
++----------------+-------------------------------------------------------------+
+| **Variable**   | **Description**                                             |
++================+=============================================================+
+| ``Ystart``     | Requested start year (integer of 4 digits)                  |
++----------------+-------------------------------------------------------------+
+| ``Mstart``     | Requested start month (integer)                             |
++----------------+-------------------------------------------------------------+
+| ``Yend``       | Requested end year (integer of 4 digits)                    |
++----------------+-------------------------------------------------------------+
+| ``Mend``       | Requested end month  (integer)                              |
++----------------+-------------------------------------------------------------+
+| ``dataset``    | Name of the dataset requested                               |
++----------------+-------------------------------------------------------------+
+| ``grd_file``   | Croco grid file use for request extend                      |
+|                | (with 1 degree buffer)                                      |
++----------------+-------------------------------------------------------------+
+| ``output_dir`` | Path to the output directory                                |
++----------------+-------------------------------------------------------------+
+| ``output_name``| Output prefix                                               |
++----------------+-------------------------------------------------------------+

@@ -232,6 +232,16 @@ CDS Variable Name, CDS Unit, LevType
     conv_cff = config["Download_era5"]["conv_cff"]
     units = config["Download_era5"]["units"]
     Yorig = config["Download_era5"]["Yorig"]
+    wave_extract = config["Download_era5"]["wave_extract"]
+
+    if wave_extract:
+        ## append waves variables
+        wave_var = config["Download_era5"]["wave_var"]
+        variables.extend(wave_var)
+        wave_conv_cff = config["Download_era5"]["wave_conv_cff"]
+        conv_cff.extend(wave_conv_cff)
+        wave_units = config["Download_era5"]["wave_units"]
+        units.extend(wave_units)
 
     os.makedirs(output_dir, exist_ok=True)
 
