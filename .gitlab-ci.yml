@@ -51,12 +51,12 @@ test:
     - ./make_bry.py
     - ./make_tides.py
     - ./download_glofas_river.py
+    - chmod +x download_hycom.py
     - ./download_hycom.py
   artifacts:
     paths:
       - results
       - data/DATA_RIVER
-      - data/DATA_IBC
     when: always
     expire_in: 1 day
 
