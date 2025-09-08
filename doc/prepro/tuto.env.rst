@@ -19,7 +19,7 @@ Use your favorite python environment manager (e.g. conda, mamba, micromamba) to 
 with the provided ``environment_tools.yml`` file (here the example is given with micromamba, but you can use any other python environment manager):
 ::
 
-    micromamba create -f env/environment_tools.yml
+    micromamba create -f env.yml
 
 Activate the environment: 
 ::

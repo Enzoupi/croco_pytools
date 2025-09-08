@@ -21,3 +21,5 @@ The repository consists of several parts :
 * **xcroco**: a toolbox for CROCO output analysis based on xarray and xgcm
 * **doc**: the associated documentation
 
+
+A global conda environment is available for the three parts in env.yml file.

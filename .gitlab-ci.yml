@@ -30,11 +30,11 @@ test:
     - cd MERCATOR_GLOB_2013
     - ln -s mercator_Y2013M1.cdf mercator_Y2013M01.cdf
   script:
-    - cd $CI_PROJECT_DIR/prepro
+    - cd $CI_PROJECT_DIR
     - source $(conda info --base)/etc/profile.d/conda.sh
-    - conda env create -q -f environment_tools.yml
+    - conda env create -q -f env.yml
     - conda activate croco_pyenv
-    - cd Modules/tools_fort_routines
+    - cd $CI_PROJECT_DIR/prepro/Modules/tools_fort_routines
     - make clean
     - make
     - cd ../..
@@ -59,63 +59,6 @@ test:
     expire_in: 1 day
 
 
-# test conda env creation and fortran compilation
-test_global_env:
-  stage: test
-  tags:
-    - ci.inria.fr
-  image: registry.gitlab.inria.fr/croco-ocean/croco_docker/croco_pytools:2.0.0
-  before_script:
-    - |
-      cat > ~/.cdsapirc <<EOF
-      url: https://ewds.climate.copernicus.eu/api
-      key: ${CDSAPI_KEY}
-      EOF
-    - chmod 600 ~/.cdsapirc
-    - mkdir -p data/DATASETS_CROCOTOOLS/Topo
-    - mkdir -p data/DATASETS_CROCOTOOLS/TPXO7
-    - mkdir -p data/DATASETS_CROCOTOOLS/gshhs
-    - mkdir -p data/GLOBAL_DATASETS/MERCATOR_GLOB_2013
-    - curl --location "https://data-croco.ifremer.fr/DATASETS/DATASETS_CROCOTOOLS/Topo/etopo2.nc" --output data/DATASETS_CROCOTOOLS/Topo/etopo2.nc --fail --show-error
-    - curl --location "https://data-croco.ifremer.fr/DATASETS/DATASETS_CROCOTOOLS/TPXO7/TPXO7.nc" --output data/DATASETS_CROCOTOOLS/TPXO7/TPXO7.nc --fail --show-error
-    - curl --location "http://www.soest.hawaii.edu/pwessel/gshhg/gshhg-shp-2.3.7.zip" --output data/DATASETS_CROCOTOOLS/gshhs/gshhg-shp-2.3.7.zip --fail --show-error
-    - curl --location "https://data-croco.ifremer.fr/CONFIGS_EXAMPLES/DATASETS_GLOB_INTER/CROCO/MERCATOR_GLOB_201301.tar.gz" --output data/GLOBAL_DATASETS/MERCATOR_GLOB_201301.tar.gz --fail --show-error
-    - cd data/DATASETS_CROCOTOOLS/gshhs
-    - unzip gshhg-shp-2.3.7.zip
-    - cd $CI_PROJECT_DIR/data/GLOBAL_DATASETS
-    - tar -zxvf MERCATOR_GLOB_201301.tar.gz
-    - cd MERCATOR_GLOB_2013
-    - ln -s mercator_Y2013M1.cdf mercator_Y2013M01.cdf
-  script:
-    - cd $CI_PROJECT_DIR/prepro
-    - source $(conda info --base)/etc/profile.d/conda.sh
-    - conda env create -q -f $CI_PROJECT_DIR/global_env.yaml
-    - conda activate croco_global_env
-    - cd Modules/tools_fort_routines
-    - make clean
-    - make
-    - cd ../..
-    - |
-      if [ -z "$(ls -1 Modules/*.so 2>/dev/null)" ]; then
-        echo "No .so files found in Modules/. Compilation probably failed."
-        exit 1
-      fi
-    - mkdir -p $CI_PROJECT_DIR/results/CROCO_FILES
-    - ./make_grid.py
-    - ./make_grid.py grid_zoom_agrif.ini
-    - ./make_grid.py grid_zoom_offline.ini
-    - ./make_ini.py
-    - ./make_bry.py
-    - ./make_tides.py
-    - ./download_glofas_river.py
-    - mv $CI_PROJECT_DIR/results $CI_PROJECT_DIR/results_global_env
-    - mv $CI_PROJECT_DIR/data $CI_PROJECT_DIR/data_global_env
-  artifacts:
-    paths:
-      - results_global_env
-      - data_global_env/DATA_RIVER
-    when: always
-    expire_in: 1 day
 
 pages:
   stage: documentation
