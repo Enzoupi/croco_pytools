@@ -30,11 +30,11 @@ test:
     - cd MERCATOR_GLOB_2013
     - ln -s mercator_Y2013M1.cdf mercator_Y2013M01.cdf
   script:
-    - cd $CI_PROJECT_DIR/prepro
+    - cd $CI_PROJECT_DIR
     - source $(conda info --base)/etc/profile.d/conda.sh
-    - conda env create -q -f environment_tools.yml
+    - conda env create -q -f env.yml
     - conda activate croco_pyenv
-    - cd Modules/tools_fort_routines
+    - cd $CI_PROJECT_DIR/prepro/Modules/tools_fort_routines
     - make clean
     - make
     - cd ../..
@@ -57,6 +57,8 @@ test:
       - data/DATA_RIVER
     when: always
     expire_in: 1 day
+
+
 
 pages:
   stage: documentation

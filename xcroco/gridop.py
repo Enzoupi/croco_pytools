@@ -212,7 +212,8 @@ def xgcm_grid(model, grid_metrics=1, xperiodic=False, yperiodic=False):
     grid = Grid(model.ds, 
               coords=coords,
               periodic=False,
-              boundary='extend')
+              boundary='extend',
+              autoparse_metadata=False)
     
     if grid_metrics==0:           
         model.xgrid = grid
@@ -280,7 +281,8 @@ def xgcm_grid(model, grid_metrics=1, xperiodic=False, yperiodic=False):
                     coords=coords,
                     periodic=False,
                     metrics=metrics,
-                    boundary='extend')
+                    boundary='extend',
+                    autoparse_metadata=False)
         model.xgrid = grid
         model.ds = ds
         return ds, grid
@@ -325,7 +327,8 @@ def xgcm_grid(model, grid_metrics=1, xperiodic=False, yperiodic=False):
                 coords=coords,
                 periodic=False,
                 metrics=metrics,
-                boundary='extend')
+                boundary='extend',
+                autoparse_metadata=False)
 
     model.xgrid = grid
     model.ds = ds
@@ -365,7 +368,8 @@ def fast_xgcm_grid(ds, grid_metrics=1, xperiodic=False, yperiodic=False):
     grid = Grid(ds, 
               coords=coords,
               periodic=False,
-              boundary='extend')
+              boundary='extend',
+              autoparse_metadata=False)
 
     if grid_metrics==0: return grid
 
@@ -398,7 +402,8 @@ def fast_xgcm_grid(ds, grid_metrics=1, xperiodic=False, yperiodic=False):
                     coords=coords,
                     periodic=False,
                     metrics=metrics,
-                    boundary='extend')
+                    boundary='extend',
+                    autoparse_metadata=False)
         return grid
 
     # Set z variables as coordinates
@@ -420,7 +425,8 @@ def fast_xgcm_grid(ds, grid_metrics=1, xperiodic=False, yperiodic=False):
                 coords=coords,
                 periodic=False,
                 metrics=metrics,
-                boundary='extend')
+                boundary='extend',
+                autoparse_metadata=False)
 
     return grid
     

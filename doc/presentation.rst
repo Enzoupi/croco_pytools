@@ -21,3 +21,25 @@ The repository consists of several parts :
 * **xcroco**: a toolbox for CROCO output analysis based on xarray and xgcm
 * **doc**: the associated documentation
 
+
+A global conda environment is available for the three parts in env.yml file.
+
+You can use your favorite python environment manager (e.g. conda, mamba, micromamba, miniforge) 
+to install the environment named ``croco_pyenv`` with this file.
+
+Example with micromamba :
+
+::
+
+    micromamba create -f env.yml
+    micromamba activate croco_pyenv
+
+Example with conda :
+
+::
+
+    conda env create -f env.yml
+    conda activate croco_pyenv
+
+
+    

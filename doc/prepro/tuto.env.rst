@@ -3,7 +3,7 @@ Install the environnement
 
 **croco_pytools/prepro** is a python toolbox for pre-processing CROCO input files. 
 
-It uses several python packages (see ``env/environment_tools.yml``), as well as some Fortran scripts 
+It uses several python packages (see ``env.yml``), as well as some Fortran scripts 
 which have been interfaced with python through `f2py <https://numpy.org/doc/stable/f2py/>`_ and must therefore be compiled. 
 The Fortran compilers are included in the python environment. 
 
@@ -16,10 +16,10 @@ Install the ``croco_pyenv`` environment
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
 Use your favorite python environment manager (e.g. conda, mamba, micromamba) to install the ``croco_pyenv`` 
-with the provided ``environment_tools.yml`` file (here the example is given with micromamba, but you can use any other python environment manager):
+with the provided ``env.yml`` file (here the example is given with micromamba, but you can use any other python environment manager):
 ::
 
-    micromamba create -f env/environment_tools.yml
+    micromamba create -f env.yml
 
 Activate the environment: 
 ::

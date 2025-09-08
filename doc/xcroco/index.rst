@@ -25,46 +25,32 @@ and 2 tutorials:
 -  tuto_xcroco.ipynb : a notebook with several examples of diagnostics
 -  tuto_movie.ipynb : a notebook how to make a movie
 
-Installation
-------------
 
-Install miniconda: Download Miniconda3 (i.e. for python3) from the [conda website](https://conda.io/miniconda.html) and run:
+Setup your python environment
+-----------------------------
+
+Use your favorite python environment manager (e.g. conda, mamba, micromamba) 
+to install ``croco_pyenv`` with the provided ``env.yml`` file.
+
 ::
 
-    ./Miniconda3-latest-Linux-x86_64.sh
+    micromamba create -f env.yml
+    micromamba activate croco_pyenv
 
-Download the repository:
+Here this example is given with micromamba, but you can use any other 
+python environment manager, for another example with conda :
+
 ::
 
-    git clone https://gitlab.inria.fr/croco-ocean/croco_tools.git
-    cd croco_tools/xcroco
-
-
-Install an appropriate conda-environment:
-::
-
-    conda env create -n xcroco -f doc/environment.yml
-
-or:
-::
-  
-    conda update -y conda
-    conda create -n xcroco -c conda-forge -y python=3.10
-    conda activate xcroco
-    conda install -y -c conda-forge dask dask-jobqueue dask-labextension \
-            xarray cf_xarray zarr netcdf4 jupyterlab ipywidgets cartopy \
-            geopandas nodejs intake-xarray xgcm numba jupyterhub \
-            kerchunk pyamg xrft \
-            ffmpeg memory_profiler
-
-    jupyter labextension install @jupyter-widgets/jupyterlab-manager \
-                             @pyviz/jupyterlab_pyviz \
-                             jupyter-leaflet
+    conda env create -f env.yml
+    conda activate croco_pyenv
+    
 
 Install the xcroco project in an editable mode in the conda environment:
 ::
 
-    cd croco-tools/xcroco; pip install -e .
+    cd croco_pytools/xcroco; pip install -e .
+
 
 First, customize your own class for your history files
 ------------------------------------------------------

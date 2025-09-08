@@ -4,26 +4,25 @@ Visualization tool (croco_pyvisu)
 Croco_pyvisu is a tool written in python to visualize history files genarated by 
 the Croco model.
 
-Setup your Miniconda environment
---------------------------------
+Setup your python environment
+-----------------------------
 
-* Download and install miniconda: download Miniconda from 
-  the `Conda website <https://docs.conda.io/en/latest/miniconda.html>`_. 
-  See the documentation for installation.
+Use your favorite python environment manager (e.g. conda, mamba, micromamba) 
+to install ``croco_pyenv`` with the provided ``env.yml`` file.
 
-* Put the path in your shell environment file (ex:.cshrc, .bashrc) 
+::
 
-  ::
+    micromamba create -f env.yml
+    micromamba activate croco_pyenv
 
-    source path_to_your_miniconda/etc/profile.d/conda.csh
+Here this example is given with micromamba, but you can use any other 
+python environment manager, for another example with conda :
 
-* Create your conda croco_pyvisu environment 
+::
 
-  ::
-
-    conda update conda
-    conda create -n croco_pyvisu -c conda-forge python=3.7 wxpython xarray matplotlib netcdf4 scipy ffmpeg
-    conda activate croco_pyvisu
+    conda env create -f env.yml
+    conda activate croco_pyenv
+    
 
 Croco_pyvisu directory
 ----------------------
