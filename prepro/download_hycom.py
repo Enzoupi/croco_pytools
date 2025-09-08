@@ -85,17 +85,34 @@ def main():
 
             print("start date is: ", start_date)
             print("end date is: ", end_date)
-            subset = ds[
-                ["water_temp", "salinity", "surf_el", "water_v", "water_u"]
-            ].sel(
-                time=slice(start_date, end_date),
-                lat=slice(latmin, latmax),
-                lon=slice(lonmin, lonmax),
-            )
 
-            # Save as NetCDF
-            subset.to_netcdf(outfile_nc)
-            print(f"Saved {outfile_nc}")
+            # collect daily subsets to avoid DAP error
+            day = start_date
+            daily_subsets = []
+
+            while day <= end_date:
+                try:
+                    subset_day = ds[
+                        ["water_temp", "salinity", "surf_el", "water_v", "water_u"]
+                    ].sel(
+                        time=slice(day, day),  # one day
+                        lat=slice(latmin, latmax),
+                        lon=slice(lonmin, lonmax),
+                    )
+                    daily_subsets.append(subset_day)
+                    print(f"Got {day.strftime('%Y-%m-%d')}")
+                except Exception as e:
+                    print(f"Failed {day.strftime('%Y-%m-%d')}: {e}")
+
+                day += timedelta(days=1)
+
+            # concatenate along time
+            if daily_subsets:
+                month_subset = xr.concat(daily_subsets, dim="time")
+                month_subset.to_netcdf(outfile_nc)
+                print(f"Saved {outfile_nc}")
+            else:
+                print(f"No data for {outfile_nc}")
 
 
 if __name__ == "__main__":
