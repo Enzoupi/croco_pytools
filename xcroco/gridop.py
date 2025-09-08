@@ -281,7 +281,8 @@ def xgcm_grid(model, grid_metrics=1, xperiodic=False, yperiodic=False):
                     coords=coords,
                     periodic=False,
                     metrics=metrics,
-                    boundary='extend')
+                    boundary='extend',
+                    autoparse_metadata=False)
         model.xgrid = grid
         model.ds = ds
         return ds, grid
