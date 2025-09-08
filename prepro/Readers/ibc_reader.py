@@ -72,6 +72,23 @@ def lookvar(input):
             "time": "time",
             "time_dim": "time",
         }
+    elif input == 'era5':
+        dico={ 'lon':'lon',\
+               'lat':'lat',\
+               'T2M':'T2M',\
+               'Q':'Q',\
+               'TP':'TP',\
+               'SSR':'SSR',\
+               'STRD':'STRD',\
+               'U10M':'U10M',\
+               'V10M':'V10M',\
+               'SWH':'VHM0_SW1',\
+               'MWD':'VMDR_SW1',\
+               'PP1D':'VTM01_SW',\
+               'LSM':'LSM',\
+               'time': 'time',\
+               'time_dim':'time'
+             }
     else:
         sys.exit(
             print(
