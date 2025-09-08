@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """
-    Download ocean files to build IBC from HYCOM
-    http://tds.hycom.org/thredds/dodsC/GLBy0.08/expt_93.0
+Download ocean files to build IBC from HYCOM
+http://tds.hycom.org/thredds/dodsC/GLBy0.08/expt_93.0
 """
 
 import os
@@ -12,6 +12,7 @@ from Modules.config_tools import load_ini
 import xarray as xr
 from datetime import datetime, timedelta
 import cftime
+
 
 def main():
     # Parse command-line arguments
@@ -54,9 +55,9 @@ def main():
 
     ds = xr.open_dataset(dataset, decode_times=False)
     ds = ds.drop_vars("tau")
-    units = ds['time'].attrs['units'] 
-    calendar = ds['time'].attrs.get('calendar', 'standard')
-    time_vals = cftime.num2date(ds['time'].values, units=units, calendar=calendar)
+    units = ds["time"].attrs["units"]
+    calendar = ds["time"].attrs.get("calendar", "standard")
+    time_vals = cftime.num2date(ds["time"].values, units=units, calendar=calendar)
 
     ds = ds.assign_coords(time=("time", time_vals))
 
@@ -71,7 +72,7 @@ def main():
 
             if M == mo_min:
                 start_date = datetime(Y, M, Dstart)
-            else :
+            else:
                 start_date = datetime(Y, M, 1)
             if M == mo_max:
                 end_date = datetime(Yend, Mend, Dend)
@@ -80,17 +81,20 @@ def main():
             else:
                 end_date = datetime(Y, M + 1, 1) - timedelta(hours=3)
 
-            print('start date is: ', start_date)
-            print('end date is: ', end_date)
-            subset = ds[["water_temp", "salinity", "surf_el", "water_v", "water_u"]].sel(
+            print("start date is: ", start_date)
+            print("end date is: ", end_date)
+            subset = ds[
+                ["water_temp", "salinity", "surf_el", "water_v", "water_u"]
+            ].sel(
                 time=slice(start_date, end_date),
                 lat=slice(latmin, latmax),
-                lon=slice(lonmin, lonmax)
+                lon=slice(lonmin, lonmax),
             )
 
             # Save as NetCDF
             subset.to_netcdf(outfile_nc)
             print(f"Saved {outfile_nc}")
+
 
 if __name__ == "__main__":
     main()
