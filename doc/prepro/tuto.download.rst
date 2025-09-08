@@ -5,6 +5,13 @@ Download some datasets
 
   Python API used here are included in conda environnement ``croco_pyenv``
 
+
+.. note:: 
+
+    These scripts are compatible with a croco grid passing through antimeridien.
+
+
+
 Download Glorys dataset
 ^^^^^^^^^^^^^^^^^^^^^^^
 
@@ -80,63 +87,85 @@ After completing all fields, lauch the script::
 Login and password will be asked and data downloaded on put inside ``output_dir``.
 
 
-Download river discharge
-^^^^^^^^^^^^^^^^^^^^^^^^
+Download atmospheric forcing from ERA5
+^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
-``download_glofas_river.py`` makes possible to download data for rivers discharges.
-Data are stored on `Climate Data Store website <https://cds.climate.copernicus.eu/cdsapp#!/home>`_ 
-It uses `CDS API <for data request <https://cds.climate.copernicus.eu/api-how-to#>`_ for data request. 
+``download_era5.py`` makes possible to download data for atmospheric forcing
+from ECMWF ERA5 reanalysis datasets from the Climate 
+Data Store (CDS) of Copernicus https://cds.climate.copernicus.eu
+    
+This script use the `CDS API <https://ewds.climate.copernicus.eu/how-to-api>`_ 
+to connect and download specific ERA5 variables, for a chosen area and monthly date 
+interval, required by CROCO to perform simulations with atmospheric forcing. 
+
+Furthermore, this script use ERA5 parameter names and not 
+parameter IDs as these did not result in stable downloads.
+
+This script perform also some reformating of the native file to be able 
+to use directly those files with CROCO.
+
+Note that native ERA5 file are keeped with _native.nc suffix.
+
 
 .. note:: 
 
-    Follow instructions on `CDS API <https://cds.climate.copernicus.eu/api-how-to#>`_ 
+    Follow instructions on `CDS API <https://ewds.climate.copernicus.eu/how-to-api>`_ 
     to create the file ``$HOME/.cdsapirc`` This file should contains your login and 
-    parssword informations
+    key informations like this :
 
-River discharge can be found `here <https://cds.climate.copernicus.eu/cdsapp#!/dataset/cems-glofas-historical?tab=overview>`_ 
-and is retreive from the Global Flood Awareness System (GloFAS).
+    ::
 
-.. note::
+      url: https://cds.climate.copernicus.eu/api
+      key: ***your key value***
 
-    User also need to have CDO to convert grib to netcdf format
 
-To use ``download_glofas_river.py``, **USER CHANGES** section 
-needs to be filled:
 
-* **Dates**:
-  ::
+Help on usage and details on configuration file can be found by doing
 
-    Ystart,Mstart = 2013,1 # Starting month
-    Yend,Mend = 2013,3    # Ending month 
+::
 
-Representing the starting and ending month of you simulation
+    python download_era5.py -h
 
-* **Product informations**:
-  ::
+This command also provide all short name of available variables.
 
-    product_id = 'cems-glofas-historical'
+An example of configuration file is given (download_glofas_river.ini) and
+details on each field can be found below :
 
-Other dataset of interest can be found on the website, look around and just put 
-the desired ``product_id``
+.. literalinclude:: ../../prepro/download_era5.ini
+   :language: ini
 
- **CROCO informations**:
-  ::
 
-    croco_dir = '../'
-    grd_file = 'croco_grd.nc'
+Download river discharge from GloFAS
+^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
-* **Output informations**:
-  ::
+``download_glofas_river.py`` makes possible to download data for rivers discharges 
+from Global Flood Awareness System (GloFAS) see
+`CMEMS-GLOFAS <https://ewds.climate.copernicus.eu/datasets/cems-glofas-historical?tab=overview>`_
 
-    convert2netcdf = True
-    output_dir = './DATA_RIVER/'
-    output_name = 'cems_glofas'
+It uses `CDS API <https://ewds.climate.copernicus.eu/how-to-api>`_ for data request. 
 
-If ``convert2netcdf`` is set to ``False`` data will be in grib format and no 
-conversion is done.
+.. note:: 
 
-To use this script use the command::
+    Follow instructions on `CDS API <https://ewds.climate.copernicus.eu/how-to-api>`_ 
+    to create the file ``$HOME/.cdsapirc`` This file should contains your login and 
+    key informations like this :
 
-    python download_glofas_river.py
+    ::
 
+      url: https://ewds.climate.copernicus.eu/api
+      key: ***your key value***
+    
+
+
+Help on usage and details on configuration file can be found by doing
+
+::
+
+    python download_glofas_river.py -h
+
+An example of configuration file is given (download_glofas_river.ini) and
+details on each field can be found below :
+
+.. literalinclude:: ../../prepro/download_glofas_river.ini
+   :language: ini
 

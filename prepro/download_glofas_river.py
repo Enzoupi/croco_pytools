@@ -11,6 +11,7 @@ https://ewds.climate.copernicus.eu/how-to-api
 import cdsapi
 import os
 import argparse
+import numpy as np
 from Modules.crocogrid import CrocoGrid
 from Modules.config_tools import load_ini
 
@@ -19,19 +20,42 @@ def main():
     # Parse command-line arguments
     parser = argparse.ArgumentParser(
         description="""
-            Download monthly files of daily river discharges from CMEMS-GLOFAS
-            https://ewds.climate.copernicus.eu/datasets/cems-glofas-historical?tab=overview
+Download monthly files of daily river discharges from CMEMS-GLOFAS
+https://ewds.climate.copernicus.eu/datasets/cems-glofas-historical?tab=overview
 
-            Require ECMWF CDS API for data request
-            https://ewds.climate.copernicus.eu/how-to-api
-        """
+Require ECMWF CDS API for data request
+https://ewds.climate.copernicus.eu/how-to-api
+""",
+        formatter_class=argparse.RawTextHelpFormatter,
     )
     parser.add_argument(
         "filePath",
         nargs="?",  # Makes it optional
         default="download_glofas_river.ini",  # Default value
         type=str,
-        help="Path to the download_glofas_river.ini file (default: download_glofas_river.ini)",
+        help="""
+        Path to the download_glofas_river.ini file
+        (default: download_glofas_river.ini)
+        Example : 
+
+        [Download_glofas]
+        Ystart = 2013 
+            # Requested start year (integer of 4 digits)
+        Mstart = 1 
+            # Requested start month (integer)
+        Yend = 2013 
+            # Requested end year (integer of 4 digits)
+        Mend = 1 
+            # Requested end month  (integer)
+        dataset = cems-glofas-historical 
+            # Name of the dataset requested
+        grd_file = ../results/CROCO_FILES/croco_grd.nc 
+            # Croco grid file use for request extend (with 1 degree buffer)
+        output_dir = ../data/DATA_RIVER/ 
+            # Path to the output directory
+        output_name = cems_glofas 
+            # Output prefix
+        """,
     )
     args = parser.parse_args()
 
@@ -50,11 +74,12 @@ def main():
 
     grd = CrocoGrid()
     grd.read(croco_grd)
+    dl = 1.0
     area = [
-        grd.latmax() + 1.0,
-        grd.lonmin() - 1.0,
-        grd.latmin() - 1.0,
-        grd.lonmax() + 1.0,
+        np.min([90.0, np.ceil(grd.latmax() + dl)]),
+        np.max([-180.0, np.floor(grd.lonmin() - dl)]),
+        np.max([-90.0, np.floor(grd.latmin() - dl)]),
+        np.min([360.0, np.ceil(grd.lonmax() + dl)]),
     ]
 
     client = cdsapi.Client()
@@ -83,6 +108,8 @@ def main():
 
             print(f"Requesting GLOFAS data for {Y}-{M:02d}, please wait...")
             client.retrieve(dataset, request, outfile_nc)
+
+    print("GLOFAS download done.")
 
 
 if __name__ == "__main__":

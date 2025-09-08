@@ -1,7 +1,6 @@
 # --- Dependencies ---------------------------------------------------------
 import os
 import configparser
-import ast
 
 # --- Functions ------------------------------------------------------------
 
@@ -28,15 +27,21 @@ def load_ini(filename):
     for section in config.sections():
         result[section] = {}
         for key, value in config[section].items():
+            if value is None:
+                result[section][key] = None
+                continue
+
+            value = value.strip()  # remove leading/trailing spaces
+
             try:
-                # Safely evaluate as Python literal
-                result[section][key] = ast.literal_eval(value)
-            except (ValueError, SyntaxError):
-                # Fallback: check for booleans manually
-                if value.lower() in ("true", "false"):
+                # Allow lists, numbers, arithmetic expressions
+                result[section][key] = eval(value, {"__builtins__": None})
+            except Exception:
+                # Fallback for booleans
+                if isinstance(value, str) and value.lower() in ("true", "false"):
                     result[section][key] = value.lower() == "true"
                 else:
-                    result[section][key] = value  # Leave as string
+                    result[section][key] = value  # leave as string
 
     return result
 

@@ -9,12 +9,6 @@ test:
     - ci.inria.fr
   image: registry.gitlab.inria.fr/croco-ocean/croco_docker/croco_pytools:2.0.0
   before_script:
-    - |
-      cat > ~/.cdsapirc <<EOF
-      url: https://ewds.climate.copernicus.eu/api
-      key: ${CDSAPI_KEY}
-      EOF
-    - chmod 600 ~/.cdsapirc
     - mkdir -p data/DATASETS_CROCOTOOLS/Topo
     - mkdir -p data/DATASETS_CROCOTOOLS/TPXO7
     - mkdir -p data/DATASETS_CROCOTOOLS/gshhs
@@ -50,11 +44,25 @@ test:
     - ./make_ini.py
     - ./make_bry.py
     - ./make_tides.py
+    - |
+      cat > ~/.cdsapirc <<EOF
+      url: https://ewds.climate.copernicus.eu/api
+      key: ${CDSAPI_KEY}
+      EOF
+    - chmod 600 ~/.cdsapirc
     - ./download_glofas_river.py
+    - |
+      cat > ~/.cdsapirc <<EOF
+      url: https://cds.climate.copernicus.eu/api
+      key: ${CDSAPI_KEY}
+      EOF
+    - chmod 600 ~/.cdsapirc
+    - ./download_era5.py
   artifacts:
     paths:
       - results
       - data/DATA_RIVER
+      - data/DATA_ERA5
     when: always
     expire_in: 1 day
 
