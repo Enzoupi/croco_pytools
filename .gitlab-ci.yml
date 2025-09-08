@@ -1,4 +1,7 @@
 
+variables:
+  release_branch: "release-v1.0.x"
+
 pages:
   tags:
     - ci.inria.fr
@@ -9,11 +12,11 @@ pages:
       - apt-get update && apt-get install -y curl  
   script:
     - |
-      if [ "$CI_COMMIT_REF_NAME" = "release" ]; then
+      if [ "$CI_COMMIT_REF_NAME" = "$release_branch" ]; then
         # for release, directly in public
         sphinx-build -b html doc public
       else
-        curl --verbose --location --output artifacts.zip --header "JOB-TOKEN:$CI_JOB_TOKEN" "https://gitlab.inria.fr/api/v4/projects/$CI_PROJECT_ID/jobs/artifacts/release/download?job=pages"
+        curl --verbose --location --output artifacts.zip --header "JOB-TOKEN:$CI_JOB_TOKEN" "https://gitlab.inria.fr/api/v4/projects/$CI_PROJECT_ID/jobs/artifacts/$release_branch/download?job=pages"
         # unzip last build
         unzip artifacts.zip
         # adding branch build
