@@ -22,7 +22,7 @@ test:
     - curl --location "https://data-croco.ifremer.fr/DATASETS/DATASETS_CROCOTOOLS/Topo/etopo2.nc" --output data/DATASETS_CROCOTOOLS/Topo/etopo2.nc --fail --show-error
     - curl --location "https://data-croco.ifremer.fr/DATASETS/DATASETS_CROCOTOOLS/TPXO7/TPXO7.nc" --output data/DATASETS_CROCOTOOLS/TPXO7/TPXO7.nc --fail --show-error
     - curl --location "http://www.soest.hawaii.edu/pwessel/gshhg/gshhg-shp-2.3.7.zip" --output data/DATASETS_CROCOTOOLS/gshhs/gshhg-shp-2.3.7.zip --fail --show-error
-    - curl --location "https://data-croco.ifremer.fr/CONFIGS_EXAMPLES/DATASETS_GLOB_INTER/CROCO/MERCATOR_GLOB_201301.tar.gz" --output data/GLOBAL_DATASETS/MERCATOR_GLOB_201301.tar.gz --fail --show-error
+    - curl --location "https://data-croco.ifremer.fr/CONFIGS_EXAMPLES/DATASETS_GLOB_INTER/CROCO/MERCATOR_GLOB_201301.tar.gz" --output data/DATA_IBC/MERCATOR_GLOB_201301.tar.gz --fail --show-error
     - cd data/DATASETS_CROCOTOOLS/gshhs
     - unzip gshhg-shp-2.3.7.zip
     - cd $CI_PROJECT_DIR/data/DATA_IBC
