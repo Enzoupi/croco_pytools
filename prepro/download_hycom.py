@@ -11,6 +11,7 @@ from Modules.crocogrid import CrocoGrid
 from Modules.config_tools import load_ini
 import xarray as xr
 from datetime import datetime, timedelta
+import cftime
 
 def main():
     # Parse command-line arguments
@@ -32,8 +33,10 @@ def main():
     config = load_ini(args.filePath)
     Ystart = config["Download_hycom"]["Ystart"]
     Mstart = config["Download_hycom"]["Mstart"]
+    Dstart = config["Download_hycom"]["Dstart"]
     Yend = config["Download_hycom"]["Yend"]
     Mend = config["Download_hycom"]["Mend"]
+    Dend = config["Download_hycom"]["Dend"]
     dataset = config["Download_hycom"]["dataset"]
     croco_grd = config["Download_hycom"]["grd_file"]
     output_dir = config["Download_hycom"]["output_dir"]
@@ -49,7 +52,13 @@ def main():
     latmin = grd.latmin() - 1.0
     latmax = grd.latmax() + 1.0
 
-    ds = xr.open_dataset(dataset)
+    ds = xr.open_dataset(dataset, decode_times=False)
+    ds = ds.drop_vars("tau")
+    units = ds['time'].attrs['units'] 
+    calendar = ds['time'].attrs.get('calendar', 'standard')
+    time_vals = cftime.num2date(ds['time'].values, units=units, calendar=calendar)
+
+    ds = ds.assign_coords(time=("time", time_vals))
 
     # === MAIN LOOP  ===
     for Y in range(Ystart, Yend + 1):
@@ -58,13 +67,21 @@ def main():
 
         for M in range(mo_min, mo_max + 1):
             outfile_nc = f"{output_dir}/{output_name}_Y{Y}_M{M:02d}.nc"
+            print(f"Processing {outfile_nc}")
 
-            start_date = datetime(Y, M, 1)
-            if M == 12:
+            if M == mo_min:
+                start_date = datetime(Y, M, Dstart)
+            else :
+                start_date = datetime(Y, M, 1)
+            if M == mo_max:
+                end_date = datetime(Yend, Mend, Dend)
+            elif M == 12:
                 end_date = datetime(Y + 1, 1, 1) - timedelta(hours=3)
             else:
                 end_date = datetime(Y, M + 1, 1) - timedelta(hours=3)
 
+            print('start date is: ', start_date)
+            print('end date is: ', end_date)
             subset = ds[["water_temp", "salinity", "surf_el", "water_v", "water_u"]].sel(
                 time=slice(start_date, end_date),
                 lat=slice(latmin, latmax),
