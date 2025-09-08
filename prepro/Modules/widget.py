@@ -385,3 +385,182 @@ def map_editor_widget(grid, field, shp_file=None, proj=ccrs.PlateCarree()):
     display(layout)
     # Clear "be patient..." message after loading
     init_status.value = ""
+
+
+# --- WIDGETS FOR SIGMA VISU ---
+
+
+def create_sigma_widget():
+    """
+    General editing widget for any field value (float or int).
+
+    Parameters:
+    - value_type: 'float' or 'int'
+    - on_update: callback function (old_value, new_value) -> None
+    """
+    desc_style = {"description_width": "180px"}
+    layout_small = widgets.Layout(width="300px")
+
+    theta_s_slider = widgets.FloatSlider(
+        value=5.0,
+        min=0.0,
+        max=10.0,
+        step=0.1,
+        description="theta_s (surface stretch)",
+        style=desc_style,
+        layout=layout_small,
+    )
+    theta_b_slider = widgets.FloatSlider(
+        value=0.4,
+        min=0.0,
+        max=1.0,
+        step=0.05,
+        description="theta_b (bottom stretch)",
+        style=desc_style,
+        layout=layout_small,
+    )
+    hc_slider = widgets.FloatSlider(
+        value=5.0,
+        min=0.1,
+        max=50.0,
+        step=0.5,
+        description="hc (critical depth)",
+        style=desc_style,
+        layout=layout_small,
+    )
+    rx0_slider = widgets.FloatSlider(
+        value=0.1,
+        min=0.01,
+        max=0.2,
+        step=0.005,
+        description="Smoothing tol. (rx0)",
+        style=desc_style,
+        layout=layout_small,
+    )
+    N_slider = widgets.IntSlider(
+        value=20,
+        min=5,
+        max=60,
+        step=1,
+        description="Vertical levels (N)",
+        style=desc_style,
+        layout=layout_small,
+    )
+    length_slider = widgets.IntSlider(
+        value=20,
+        min=2,
+        max=100,
+        step=2,
+        description="Number of grid points",
+        style=desc_style,
+        layout=layout_small,
+    )
+    Vtransform_toggle = widgets.ToggleButtons(
+        options=[1, 2],
+        value=2,
+        description="Vtransform",
+        style=desc_style,
+        layout=layout_small,
+    )
+
+    return {
+        "theta_s": theta_s_slider,
+        "theta_b": theta_b_slider,
+        "hc": hc_slider,
+        "rx0": rx0_slider,
+        "N": N_slider,
+        "length": length_slider,
+        "Vtransform": Vtransform_toggle,
+    }
+
+
+def sigma_editor_widgets(croco_mode=False, grid_shape=None):
+    """
+    Creates sigma editor widgets and arranges them into a layout.
+
+    Parameters:
+    - croco_mode (bool): Whether CROCO grid-specific controls should be included
+    - grid_shape (tuple): Required if croco_mode=True. Tuple (eta_rho, xi_rho)
+
+    Returns:
+    - editor_box: a VBox containing all widgets in proper layout
+    - widgets_dict: dictionary of all individual widgets for programmatic use
+    """
+    desc_style = {"description_width": "180px"}
+    layout_small = widgets.Layout(width="300px")
+
+    sigma_widgets = create_sigma_widget()
+    widgets_dict = sigma_widgets.copy()
+
+    layout_rows = []
+
+    # Row 1: theta_s, theta_b, hc
+    layout_rows.append(
+        widgets.HBox(
+            [widgets_dict["theta_s"], widgets_dict["theta_b"], widgets_dict["hc"]]
+        )
+    )
+
+    # Row 2: Vtransform, rx0, N
+    layout_rows.append(
+        widgets.HBox(
+            [widgets_dict["Vtransform"], widgets_dict["rx0"], widgets_dict["N"]]
+        )
+    )
+
+    # Row 3: Only length in non-CROCO, + others in CROCO
+    if croco_mode:
+        if grid_shape is None:
+            raise ValueError("grid_shape must be provided when croco_mode=True")
+
+        eta_rho, xi_rho = grid_shape
+
+        # CROCO-specific widgets
+        widgets_dict.update(
+            {
+                "direction": widgets.ToggleButtons(
+                    options=["Row", "Column"],
+                    description="Orientation:",
+                    value="Row",
+                    style=desc_style,
+                    layout=layout_small,
+                ),
+                "show_croco": widgets.ToggleButton(
+                    value=False,
+                    description="Show CROCO Grid Profile",
+                    layout=widgets.Layout(width="220px"),
+                    style={"button_color": "#007acc", "font_weight": "bold"},
+                ),
+                "i_idx": widgets.BoundedIntText(
+                    value=eta_rho // 2,
+                    min=0,
+                    max=eta_rho - 1,
+                    step=1,
+                    description="Index i (row):",
+                    style=desc_style,
+                    layout=widgets.Layout(width="250px"),
+                ),
+                "j_idx": widgets.BoundedIntText(
+                    value=xi_rho // 2,
+                    min=0,
+                    max=xi_rho - 1,
+                    step=1,
+                    description="Index j (col):",
+                    style=desc_style,
+                    layout=widgets.Layout(width="250px"),
+                ),
+            }
+        )
+
+        layout_rows.append(
+            widgets.HBox([widgets_dict["direction"], widgets_dict["length"]])
+        )
+        layout_rows.append(widgets.HBox([widgets_dict["i_idx"], widgets_dict["j_idx"]]))
+        layout_rows.append(widgets.HBox([widgets_dict["show_croco"]]))
+    else:
+        layout_rows.append(widgets.HBox([widgets_dict["length"]]))
+
+    # Final layout box
+    editor_box = widgets.VBox(layout_rows)
+
+    return editor_box, widgets_dict
